@@ -89,6 +89,7 @@ final class QueryServiceFactory: NSObject {
     var allServiceTypeIDs: [String] {
         // Installed translate plugins can be added to service lists like built-in services.
         allServiceTypes.map(\.rawValue)
+            + [CustomOpenAIService.bilibiliPresetID]
             + BobPluginManager.shared.plugins(in: .translate).map(\.serviceID)
     }
 
@@ -160,6 +161,16 @@ final class QueryServiceFactory: NSObject {
                 apiKeyRequirement: .none,
                 isStream: false,
                 // Every plugin shares the `BobPlugin` type; this keeps them from counting as duplicates.
+                allowsMultipleInstances: true
+            )
+        }
+        if typeIdIfHave == CustomOpenAIService.bilibiliPresetID {
+            return QueryServiceMetadata(
+                serviceType: .customOpenAI,
+                uuid: identifier.uuid,
+                title: title(for: .customOpenAI, uuid: identifier.uuid, fallbackKey: "service.bilibili_translate.name"),
+                apiKeyRequirement: .none,
+                isStream: true,
                 allowsMultipleInstances: true
             )
         }

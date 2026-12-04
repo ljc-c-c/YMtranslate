@@ -17,8 +17,9 @@ import OpenAI
 struct OpenAIStreamTransport: Sendable {
     // MARK: Lifecycle
 
-    init(session: URLSession = .shared) {
+    init(session: URLSession = .shared, userAgent: String? = nil) {
         self.session = session
+        self.userAgent = userAgent
     }
 
     // MARK: Internal
@@ -87,6 +88,9 @@ struct OpenAIStreamTransport: Sendable {
         )
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let userAgent {
+            request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        }
         if !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             request.setValue(apiKey, forHTTPHeaderField: "api-key")
@@ -143,6 +147,7 @@ struct OpenAIStreamTransport: Sendable {
     private static let maximumErrorBodySize = 64 * 1024
 
     private let session: URLSession
+    private let userAgent: String?
 
     private func completedEvent(from buffer: inout Data) -> Data? {
         let delimiterLength: Int

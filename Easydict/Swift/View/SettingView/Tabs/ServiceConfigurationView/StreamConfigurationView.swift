@@ -94,6 +94,7 @@ struct StreamConfigurationView: View {
         ServiceConfigurationSecretSectionView(
             service: service,
             observeKeys: service.observeKeys,
+            requiredKeys: service.apiKeyRequirement() == .none ? [] : nil,
             validationAction: validationAction,
             validationDisabled: validationDisabled
         ) {

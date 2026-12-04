@@ -44,6 +44,8 @@ public class BaseOpenAIService: StreamService {
         true
     }
 
+    var chatRequestUserAgent: String? { nil }
+
     override func contentStreamTranslate(
         _ text: String,
         from: Language,
@@ -169,7 +171,7 @@ public class BaseOpenAIService: StreamService {
             .text(.init(text: prompt)),
             .image(.init(imageUrl: .init(url: imageURL, detail: nil))),
         ])))
-        let transport = OpenAIStreamTransport()
+        let transport = OpenAIStreamTransport(userAgent: chatRequestUserAgent)
         let request = try transport.makeRequest(
             query: makeChatQuery(messages: [message]),
             url: endpoint,
@@ -220,7 +222,7 @@ public class BaseOpenAIService: StreamService {
         endpoint: URL,
         onResult: @escaping @Sendable (ChatStreamResult) -> ()
     ) async throws {
-        try await OpenAIStreamTransport().stream(
+        try await OpenAIStreamTransport(userAgent: chatRequestUserAgent).stream(
             query: query,
             url: endpoint,
             apiKey: apiKey,
@@ -437,6 +439,9 @@ public class BaseOpenAIService: StreamService {
         )
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let chatRequestUserAgent {
+            request.setValue(chatRequestUserAgent, forHTTPHeaderField: "User-Agent")
+        }
         if !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             request.setValue(apiKey, forHTTPHeaderField: "api-key")

@@ -587,7 +587,10 @@ private struct ServiceNameEditor: View {
 
     /// The name shown when no custom name is set.
     private var defaultName: String {
-        service.serviceType() == .customOpenAI ? NSLocalizedString("custom_openai", comment: "") : service.name()
+        if service.serviceType() == .customOpenAI, serviceID != CustomOpenAIService.bilibiliPresetID {
+            return String(localized: "custom_openai")
+        }
+        return service.name()
     }
 
     private func beginEditing() {

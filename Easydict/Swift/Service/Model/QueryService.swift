@@ -764,7 +764,7 @@ enum ServiceDisplayName {
 
     private static func key(serviceID: String) -> Defaults.Key<String> {
         let identifier = ServiceIdentifier(serviceID)
-        if identifier.serviceType == .customOpenAI {
+        if identifier.serviceType == .customOpenAI, serviceID != CustomOpenAIService.bilibiliPresetID {
             return serivceConfigurationKey(.name, serviceType: .customOpenAI, id: identifier.uuid, defaultValue: "")
         }
         return Defaults.Key<String>("YMServiceDisplayName.\(serviceID)", default: "")
