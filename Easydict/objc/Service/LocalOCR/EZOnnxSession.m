@@ -11,6 +11,12 @@ static NSString *const EZOnnxErrorDomain = @"com.ymtranslate.onnx";
 static const OrtApi *gOrtApi = NULL;
 static OrtEnv *gOrtEnv = NULL;
 
+static NSString *EZOnnxRuntimePath(void) {
+    // Bundled in Contents/Frameworks; YM_ONNXRUNTIME_PATH overrides it for command-line tests.
+    return NSProcessInfo.processInfo.environment[@"YM_ONNXRUNTIME_PATH"]
+        ?: [NSBundle.mainBundle.privateFrameworksPath stringByAppendingPathComponent:@"libonnxruntime.dylib"];
+}
+
 static NSError *EZOnnxError(NSString *message) {
     return [NSError errorWithDomain:EZOnnxErrorDomain code:-1 userInfo:@{NSLocalizedDescriptionKey : message}];
 }
@@ -42,6 +48,17 @@ static BOOL EZOnnxCheck(OrtStatus *status, NSError **error) {
     OrtSession *_session;
 }
 
++ (BOOL)isRuntimeAvailable {
+    if (@available(macOS 14.0, *)) {
+        NSString *path = EZOnnxRuntimePath();
+        NSFileManager *fileManager = NSFileManager.defaultManager;
+        BOOL isDirectory = NO;
+        return path && [fileManager fileExistsAtPath:path isDirectory:&isDirectory] && !isDirectory
+            && [fileManager isReadableFileAtPath:path];
+    }
+    return NO;
+}
+
 + (BOOL)loadRuntime:(NSError **)error {
     static dispatch_once_t onceToken;
     static NSString *loadError = nil;
@@ -51,9 +68,7 @@ static BOOL EZOnnxCheck(OrtStatus *status, NSError **error) {
             loadError = @"Local OCR requires macOS 14 or later.";
             return;
         }
-        // Bundled in Contents/Frameworks; YM_ONNXRUNTIME_PATH overrides it for command-line tests.
-        NSString *path = NSProcessInfo.processInfo.environment[@"YM_ONNXRUNTIME_PATH"]
-            ?: [NSBundle.mainBundle.privateFrameworksPath stringByAppendingPathComponent:@"libonnxruntime.dylib"];
+        NSString *path = EZOnnxRuntimePath();
         void *handle = dlopen(path.fileSystemRepresentation, RTLD_NOW | RTLD_LOCAL);
         if (!handle) {
             const char *reason = dlerror();

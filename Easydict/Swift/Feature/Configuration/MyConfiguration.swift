@@ -253,12 +253,11 @@ class MyConfiguration: NSObject {
         Defaults.publisher(.enableHTTPServer)
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
-            .sink { change in
-                let isOn = change.newValue
+            .sink { _ in
                 Task { @MainActor in
                     // Creating the server loads Vapor and SwiftNIO; skip that while it stays off.
-                    guard isOn || VaporServer.isCreated else { return }
-                    await VaporServer.shared.startServer(isOn: isOn)
+                    guard Defaults[.enableHTTPServer] || VaporServer.isCreated else { return }
+                    await VaporServer.shared.synchronizeWithPreference()
                 }
             }
             .store(in: &cancellables)

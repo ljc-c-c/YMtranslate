@@ -6,7 +6,7 @@
 //  Copyright © 2025 izual. All rights reserved.
 //
 
-import Foundation
+import AppKit
 
 extension NSScreen {
     /// Captures the display before any screenshot overlays are shown.
@@ -33,7 +33,12 @@ extension NSScreen {
             height: cropRect.height * verticalScale
         ).integral
         guard let croppedImage = displayImage.cropping(to: scaledCropRect) else { return nil }
-        return NSImage(cgImage: croppedImage, size: .zero)
+        if croppedImage.width == displayImage.width, croppedImage.height == displayImage.height {
+            return NSImage(cgImage: displayImage, size: .zero)
+        }
+        // A cropped CGImage still references the full-resolution display snapshot.
+        let selection = croppedImage.copyScreenshotPixels() ?? croppedImage
+        return NSImage(cgImage: selection, size: .zero)
     }
 
     var bounds: CGRect {
@@ -123,6 +128,26 @@ extension NSScreen {
     /// Get the current mouse screen
     class func currentMouseScreen() -> NSScreen? {
         screens.first { $0.frame.contains(NSEvent.mouseLocation) }
+    }
+}
+
+extension CGImage {
+    fileprivate func copyScreenshotPixels() -> CGImage? {
+        let space = colorSpace ?? CGColorSpaceCreateDeviceRGB()
+        let nativeContext = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: bitsPerComponent,
+            bytesPerRow: 0, space: space, bitmapInfo: bitmapInfo.rawValue
+        )
+        let fallbackSpace = space.model == .rgb ? space : CGColorSpaceCreateDeviceRGB()
+        guard let context = nativeContext ?? CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: 0, space: fallbackSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+
+        context.setBlendMode(.copy)
+        context.interpolationQuality = .none
+        context.draw(self, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
     }
 }
 

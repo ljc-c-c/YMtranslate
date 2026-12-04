@@ -11,14 +11,6 @@
 #import "NSView+EZAnimatedHidden.h"
 
 
-@interface EZDetectLanguageButton ()
-
-@property (nonatomic, strong, nullable) NSMenu *customMenu;
-
-@property (nonatomic, strong) MMOrderedDictionary*languageDict;
-
-@end
-
 @implementation EZDetectLanguageButton
 
 - (instancetype)initWithFrame:(NSRect)frameRect {
@@ -43,7 +35,6 @@
 }
 
 - (void)setDetectedLanguage:(EZLanguage)detectedLanguage {
-    EZLanguage oldDetectedLanguage = self.detectedLanguage;
     _detectedLanguage = detectedLanguage;
     
     if (!self.showAutoLanguage && [detectedLanguage isEqualToString:EZLanguageAuto]) {
@@ -77,48 +68,20 @@
     [self mas_updateConstraints:^(MASConstraintMaker *make) {
         make.width.mas_equalTo(width + 16);
     }];
-    
-    if ([self.languageDict.allKeys containsObject:detectedLanguage]) {
-        [self updateLanguageMenuItem:oldDetectedLanguage state:NSControlStateValueOff];
-        [self updateLanguageMenuItem:detectedLanguage state:NSControlStateValueOn];
-    }
 }
 
 
 #pragma mark -
 
-- (void)setupMenu {
-    if (!self.customMenu) {
-        self.customMenu = [NSMenu new];
-    }
-    [self.customMenu removeAllItems];
-    
-    NSArray *showingLanguages = [EZLanguageManager.shared allLanguages];
-    self.languageDict = [[MMOrderedDictionary alloc] init];
-    for (EZLanguage language in showingLanguages) {
-        if (![language isEqualToString:EZLanguageAuto]) {
-            NSString *languageNameWithFlag = [EZLanguageManager.shared showingLanguageNameWithFlag:language];
-            [self.languageDict setObject:languageNameWithFlag forKey:language];
-        }
-    }
-    
-    [self.languageDict enumerateKeysAndObjectsUsingBlock:^(EZLanguage _Nonnull key, NSString *_Nonnull obj, NSUInteger idx, BOOL *_Nonnull stop) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:obj action:@selector(clickItem:) keyEquivalent:@""];
-        item.tag = idx;
-        item.target = self;
-        [self.customMenu addItem:item];
-    }];
-    
-    [self updateLanguageMenuItem:self.detectedLanguage state:NSControlStateValueOn];
-}
-
 /// Language list in the app's popup menu; the detected language is checked.
 - (void)showLanguageMenu {
-    [self setupMenu];
-    NSArray<EZLanguage> *languages = self.languageDict.sortedKeys;
-    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray array];
+    EZLanguageManager *languageManager = EZLanguageManager.shared;
+    NSMutableArray<EZLanguage> *languages = [languageManager.allLanguages mutableCopy];
+    [languages removeObject:EZLanguageAuto];
+    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray arrayWithCapacity:languages.count];
     for (EZLanguage language in languages) {
-        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:[self.languageDict objectForKey:language]
+        NSString *languageNameWithFlag = [languageManager showingLanguageNameWithFlag:language];
+        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:languageNameWithFlag
                                                          checked:[language isEqualToString:self.detectedLanguage]]];
     }
     mm_weakify(self);
@@ -130,23 +93,6 @@
         }
     }];
 }
-
-- (void)clickItem:(NSMenuItem *)item {
-    EZLanguage selectedLanguage = self.languageDict.sortedKeys[item.tag];
-    self.detectedLanguage = selectedLanguage;
-    
-    if (self.menuItemSeletedBlock) {
-        self.menuItemSeletedBlock(self.detectedLanguage);
-    }
-    self.customMenu = nil;
-}
-
-- (void)updateLanguageMenuItem:(EZLanguage)language state:(BOOL)state {
-    NSInteger index = [self.languageDict.sortedKeys indexOfObject:language];
-    NSMenuItem *selectedItem = [self.customMenu itemWithTag:index];
-    selectedItem.state = state;
-}
-
 
 - (void)drawRect:(NSRect)dirtyRect {
     [super drawRect:dirtyRect];

@@ -257,23 +257,42 @@ final class LocalOCREngine {
             elementType: .float,
             shape: [1, 3, NSNumber(value: targetHeight), NSNumber(value: inputWidth)]
         )
-        guard let output = outputs.first, output.shape.count == 3 else {
+        guard let output = outputs.first, output.elementType == .float,
+              output.shape.count == 3, output.shape[0].intValue == 1 else {
             throw LocalOCRError(message: "Unexpected recognition model output")
         }
         let steps = output.shape[1].intValue, classes = output.shape[2].intValue
+        let data = output.data
+        let byteWidth = MemoryLayout<Float>.stride
+        let valueCount = data.count / byteWidth
+        guard steps >= 0, classes > 0, data.count % byteWidth == 0,
+              valueCount / classes == steps, valueCount % classes == 0 else {
+            throw LocalOCRError(message: "Unexpected recognition model output")
+        }
+
         // Index 0 is the CTC blank; a trailing extra class is the space character.
         var table = ["" /* blank */ ] + characters
         if classes == characters.count + 2 { table.append(" ") }
 
-        let probabilities = output.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
-        var text = "", previous = -1
-        for step in 0 ..< steps {
-            let row = probabilities[(step * classes) ..< ((step + 1) * classes)]
-            let best = row.indices.max { row[$0] < row[$1] }.map { $0 - step * classes } ?? 0
-            if best != 0, best != previous, best < table.count { text += table[best] }
-            previous = best
+        // Borrow the output bytes to avoid copying the full probability tensor.
+        return data.withUnsafeBytes { bytes in
+            var text = "", previous = -1
+            for step in 0 ..< steps {
+                let rowStart = step * classes * byteWidth
+                var best = 0
+                var bestScore = bytes.loadUnaligned(fromByteOffset: rowStart, as: Float.self)
+                for index in 1 ..< classes {
+                    let score = bytes.loadUnaligned(fromByteOffset: rowStart + index * byteWidth, as: Float.self)
+                    if bestScore < score {
+                        best = index
+                        bestScore = score
+                    }
+                }
+                if best != 0, best != previous, best < table.count { text += table[best] }
+                previous = best
+            }
+            return text
         }
-        return text
     }
 
     /// Draws the image at the given size (high-quality interpolation) and returns RGBA bytes, top row first.

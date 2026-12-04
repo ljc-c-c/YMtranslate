@@ -198,15 +198,18 @@ struct ReverseTranslationTests {
         result.isShowing = true
         cell.setValue(service, forKey: "service")
         cell.setValue(result, forKey: "result")
+        cell.layoutSubtreeIfNeeded()
+        let header = try #require(cell.value(forKey: "topBarView") as? NSView)
+        let headerHeight = header.frame.height
         let body = try #require(cell.value(forKey: "wordResultView") as? NSView)
         let views = body.subviews.map(ObjectIdentifier.init)
         let expandedHeight = result.viewHeight
-        #expect(expandedHeight > 30)
+        #expect(expandedHeight > headerHeight)
         #expect(!views.isEmpty)
 
         result.isShowing = false
         cell.perform(NSSelectorFromString("updateExpandedState"))
-        #expect(result.viewHeight == 30)
+        #expect(result.viewHeight == headerHeight)
         #expect(body.subviews.map(ObjectIdentifier.init) == views)
 
         result.isShowing = true

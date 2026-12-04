@@ -318,7 +318,7 @@ static EZWindowManager *_instance;
                      autoQuery:(BOOL)autoQuery
                     actionType:(EZActionType)actionType {
     self.windowType = windowType;
-    CGPoint point = [self floatingWindowLocationWithType:windowType];
+    CGPoint point = [self floatingWindowLocationWithType:windowType actionType:actionType];
     [self showFloatingWindowType:windowType queryText:queryText autoQuery:autoQuery actionType:actionType atPoint:point completionHandler:nil];
 }
 
@@ -451,9 +451,9 @@ static EZWindowManager *_instance;
 }
 
 /// Return top-left point.
-- (CGPoint)floatingWindowLocationWithType:(EZWindowType)type {
+- (CGPoint)floatingWindowLocationWithType:(EZWindowType)type actionType:(EZActionType)actionType {
     // Screenshot translation: show the window next to where the selection ended.
-    BOOL isSnipTranslate = [self.actionType isEqualToString:EZActionTypeOCRQuery];
+    BOOL isSnipTranslate = [actionType isEqualToString:EZActionTypeOCRQuery];
     if (isSnipTranslate && type != EZWindowTypeMain && MyConfiguration.shared.ocrWindowFollowsMouse) {
         return [self locationRightOfMouseForWindow:[self windowWithType:type]];
     }

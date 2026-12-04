@@ -6,6 +6,7 @@
 //  Copyright © 2024 izual. All rights reserved.
 //
 
+import AppKit
 import Defaults
 import Logging
 import NIOCore
@@ -45,62 +46,75 @@ class VaporServer {
     /// Whether `shared` exists, so a disabled server is never created just to be stopped.
     private(set) static var isCreated = false
 
-    var app: Vapor.Application?
-    var env: Environment?
+    /// Reconciles the latest preference after each async start or stop.
+    func synchronizeWithPreference() async {
+        guard !isSynchronizing else { return }
+        isSynchronizing = true
+        defer { isSynchronizing = false }
 
-    var httpPort: Int {
-        Int(Defaults[.httpPort]) ?? 8080
-    }
-
-    var enableHTTPServer: Bool {
-        get { Defaults[.enableHTTPServer] }
-        set { Defaults[.enableHTTPServer] = newValue }
-    }
-
-    func startServer(isOn: Bool) async {
-        logInfo("Start server: \(isOn)")
-
-        if isOn {
-            do {
-                try await start()
-                logInfo("Server started on http://localhost:\(httpPort)")
-            } catch {
-                enableHTTPServer = false
-
-                logError("Failed to start server: \(error)")
-                showAlert(error: error)
+        while true {
+            let enabled = Defaults[.enableHTTPServer]
+            guard enabled != (app != nil) else { return }
+            if enabled {
+                do {
+                    try await start()
+                } catch {
+                    app?.logger.report(error: error)
+                    let shouldReport = Defaults[.enableHTTPServer]
+                    if shouldReport { Defaults[.enableHTTPServer] = false }
+                    await stop()
+                    if shouldReport, !Defaults[.enableHTTPServer] {
+                        logError("Failed to start server: \(error)")
+                        showAlert(error: error)
+                    }
+                }
+            } else {
+                await stop()
             }
-        } else {
-            await stop()
-            logInfo("Server stopped")
         }
     }
 
     // MARK: Private
 
+    private var app: Vapor.Application?
+    private var env: Environment?
+    private var isSynchronizing = false
+
+    private var httpPort: Int {
+        Int(Defaults[.httpPort]) ?? 8080
+    }
+
     private func start() async throws {
         guard let env else {
+            Defaults[.enableHTTPServer] = false
             return
         }
 
         let app = try await Application.make(env)
         self.app = app
-
-        app.http.server.configuration.port = httpPort
-
-        do {
-            try await configure(app)
-        } catch {
-            app.logger.report(error: error)
-            try? await app.asyncShutdown()
-            throw error
+        guard Defaults[.enableHTTPServer] else {
+            await stop()
+            return
         }
 
-        try await app.execute()
+        let port = httpPort
+        app.http.server.configuration.port = port
+        try await configure(app)
+
+        guard Defaults[.enableHTTPServer] else {
+            await stop()
+            return
+        }
+
+        try await app.startup()
+        logInfo("Server started on http://localhost:\(port)")
     }
 
     private func stop() async {
-        try? await app?.asyncShutdown()
+        guard let app else { return }
+        self.app = nil
+        try? await app.asyncShutdown()
+        logInfo("Server stopped")
     }
 
     // Show alert when error

@@ -146,18 +146,23 @@ final class PopupMenu: NSObject {
         let contentHeight = items.reduce(Metrics.inset * 2) { height, item in
             height + Metrics.rowHeight + (item.hasSeparatorBefore ? Metrics.separatorHeight : 0)
         }
-        let height = min(contentHeight, Metrics.maxHeight)
 
-        // Place under the anchor, or above it when there is no room below.
+        // Keep the menu on the anchor's display, including when the parent spans two displays.
         let anchorRect = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
-        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? .infinite
-        var opensUpward = false
-        var origin = NSPoint(x: anchorRect.minX, y: anchorRect.minY - Metrics.gap - height)
-        if origin.y < visible.minY {
-            opensUpward = true
-            origin.y = anchorRect.maxY + Metrics.gap
-        }
-        origin.x = min(max(origin.x, visible.minX + 4), visible.maxX - width - 4)
+        let anchorCenter = NSPoint(x: anchorRect.midX, y: anchorRect.midY)
+        let screen = NSScreen.screens.first { $0.frame.contains(anchorCenter) } ?? window.screen ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? .infinite
+        let belowTop = min(anchorRect.minY - Metrics.gap, visible.maxY)
+        let aboveBottom = max(anchorRect.maxY + Metrics.gap, visible.minY)
+        let availableBelow = max(0, belowTop - visible.minY)
+        let availableAbove = max(0, visible.maxY - aboveBottom)
+        let preferredHeight = min(contentHeight, Metrics.maxHeight)
+        let opensUpward = preferredHeight > availableBelow && availableAbove > availableBelow
+        let height = min(preferredHeight, opensUpward ? availableAbove : availableBelow)
+        let origin = NSPoint(
+            x: min(max(anchorRect.minX, visible.minX + 4), visible.maxX - width - 4),
+            y: opensUpward ? aboveBottom : belowTop - height
+        )
 
         let panel = PopupMenuPanel(
             contentRect: NSRect(origin: origin, size: NSSize(width: width, height: height)),

@@ -96,26 +96,38 @@ final class BobPluginService: QueryService {
     }
 
     override func translate(_ text: String, from: Language, to: Language) async throws -> QueryResult {
-        try await runTranslate(text, from: from, to: to, onPartial: nil)
+        let (target, generation) = updateResultLock.withLock {
+            (result ?? QueryResult(), QueryService.queryGeneration ?? resultGeneration)
+        }
+        let translation = try await runTranslate(text, from: from, to: to, onPartial: nil)
+        return try updateResultLock.withLock {
+            try Task.checkCancellation()
+            guard generation == resultGeneration else { throw CancellationError() }
+            try applyTranslation(translation, to: target)
+            return target
+        }
     }
 
     override func translateStream(
         _ text: String, from: Language, to: Language
     )
         -> AsyncThrowingStream<QueryResult, Error> {
-        let generation = updateResultLock.withLock { resultGeneration }
+        let (target, generation) = updateResultLock.withLock { (result ?? QueryResult(), resultGeneration) }
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let target = try await self.runTranslate(text, from: from, to: to) { target in
+                    let translation = try await self.runTranslate(text, from: from, to: to) { paragraphs in
                         self.updateResultLock.withLock {
                             guard generation == self.resultGeneration else { return }
+                            target.translatedResults = paragraphs
                             target.isStreamFinished = false
                             continuation.yield(target)
                         }
                     }
-                    self.updateResultLock.withLock {
-                        guard generation == self.resultGeneration else { return }
+                    try self.updateResultLock.withLock {
+                        try Task.checkCancellation()
+                        guard generation == self.resultGeneration else { throw CancellationError() }
+                        try self.applyTranslation(translation, to: target)
                         target.isStreamFinished = true
                         target.isLoading = false
                         continuation.yield(target)
@@ -274,13 +286,12 @@ final class BobPluginService: QueryService {
         return file.path
     }
 
-    /// Calls the plugin's `translate`; `onPartial` receives the result after each `query.onStream`.
+    /// Decodes plugin output without mutating the shared result from the JavaScript queue.
     private func runTranslate(
-        _ text: String, from: Language, to: Language, onPartial: ((QueryResult) -> ())?
+        _ text: String, from: Language, to: Language, onPartial: (([String]) -> ())?
     ) async throws
-        -> QueryResult {
+        -> (paragraphs: [String], word: EZTranslateWordResult?) {
         let manager = BobPluginManager.shared
-        let target = result ?? QueryResult()
         let detectedFrom = from == .auto ? queryModel.detectedLanguage : from
         let query: [String: Any] = [
             "text": text,
@@ -299,21 +310,24 @@ final class BobPluginService: QueryService {
                     guard let payload = streamed["result"] as? [String: Any] else { return }
                     let paragraphs = Self.paragraphs(from: payload)
                     guard !paragraphs.isEmpty else { return }
-                    target.translatedResults = paragraphs
-                    onPartial(target)
+                    onPartial(paragraphs)
                 }
             }
         )
         let payload = response["result"] as? [String: Any] ?? [:]
-        let paragraphs = Self.paragraphs(from: payload)
-        target.translatedResults = paragraphs.isEmpty ? nil : paragraphs
-        if let dictionary = payload["toDict"] as? [String: Any] {
-            target.wordResult = Self.wordResult(from: dictionary)
-        }
-        if paragraphs.isEmpty, target.wordResult == nil {
+        let word = (payload["toDict"] as? [String: Any]).map(Self.wordResult(from:))
+        return (Self.paragraphs(from: payload), word)
+    }
+
+    /// The caller holds `updateResultLock` and has verified the current query generation.
+    private func applyTranslation(
+        _ translation: (paragraphs: [String], word: EZTranslateWordResult?), to target: QueryResult
+    ) throws {
+        target.translatedResults = translation.paragraphs.isEmpty ? nil : translation.paragraphs
+        target.wordResult = translation.word
+        if translation.paragraphs.isEmpty, translation.word == nil {
             throw QueryError(type: .noResult)
         }
-        return target
     }
 
     /// Bob requires concrete `detectFrom` / `detectTo` / `lang` codes; fall back to the first language.

@@ -54,10 +54,16 @@ struct OCRServicePage: View {
             } header: {
                 Text("local_ocr.section.header")
             } footer: {
-                Text("local_ocr.section.footer")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    if EZOnnxSession.isRuntimeAvailable() {
+                        Text("local_ocr.section.footer")
+                    } else {
+                        Text("unsupported_service_type_error")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section {
@@ -225,6 +231,7 @@ private struct LocalOCRModelRow: View {
                     systemImage: "arrow.down.circle"
                 )
             }
+            .disabled(!EZOnnxSession.isRuntimeAvailable())
         case let .downloading(progress):
             HStack(spacing: 8) {
                 ProgressView(value: progress)

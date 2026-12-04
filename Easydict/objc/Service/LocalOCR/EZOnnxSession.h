@@ -29,6 +29,9 @@ typedef NS_ENUM(NSInteger, EZOnnxElementType) {
 /// launches where it cannot be loaded (it requires macOS 14).
 @interface EZOnnxSession : NSObject
 
+/// Checks the operating system and library path without loading the runtime.
++ (BOOL)isRuntimeAvailable;
+
 /// Loads the runtime if needed; returns NO with an error when it is missing or unsupported.
 + (BOOL)loadRuntime:(NSError **)error;
 

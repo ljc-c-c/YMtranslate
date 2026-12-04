@@ -152,11 +152,12 @@ final class LocalOCRModelStore: ObservableObject {
     }
 
     func download(_ model: LocalOCRModel) {
-        guard downloads[model] == nil else { return }
+        guard EZOnnxSession.isRuntimeAvailable(), downloads[model] == nil else { return }
+        let downloadID = UUID()
         states[model] = .downloading(0)
-        downloads[model] = Task {
+        let task = Task {
             do {
-                try await fetch(model)
+                try await fetch(model, downloadID: downloadID)
                 states[model] = .downloaded
                 OCRModeSwitcher.add(model.serviceID)
                 logInfo("Downloaded local OCR model \(model.rawValue)")
@@ -171,17 +172,18 @@ final class LocalOCRModelStore: ObservableObject {
             downloads[model] = nil
             NotificationCenter.default.post(name: .ocrModesDidChange, object: nil)
         }
+        downloads[model] = (downloadID, task)
     }
 
     func cancelDownload(_ model: LocalOCRModel) {
-        downloads[model]?.cancel()
+        downloads[model]?.task.cancel()
     }
 
     /// Deletes the model files and every selection that uses the model.
     func delete(_ model: LocalOCRModel) {
         cancelDownload(model)
-        LocalOCRService.discardEngine(for: model)
         try? FileManager.default.removeItem(at: model.directory)
+        LocalOCRService.discardEngine(for: model)
         states[model] = .notDownloaded
         OCRModeSwitcher.remove(model.serviceID)
         logInfo("Deleted local OCR model \(model.rawValue)")
@@ -190,7 +192,7 @@ final class LocalOCRModelStore: ObservableObject {
 
     // MARK: Private
 
-    private var downloads: [LocalOCRModel: Task<(), Never>] = [:]
+    private var downloads: [LocalOCRModel: (id: UUID, task: Task<(), Never>)] = [:]
 
     private nonisolated static func sha256(of url: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
@@ -236,7 +238,7 @@ final class LocalOCRModelStore: ObservableObject {
     }
 
     /// Downloads every file into a staging folder, verifies it, then moves the folder into place.
-    private func fetch(_ model: LocalOCRModel) async throws {
+    private func fetch(_ model: LocalOCRModel, downloadID: UUID) async throws {
         let fileManager = FileManager.default
         let staging = Self.rootDirectory.appendingPathComponent(".\(model.rawValue)-\(UUID().uuidString)")
         try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
@@ -250,7 +252,8 @@ final class LocalOCRModelStore: ObservableObject {
             let destination = staging.appendingPathComponent(file.name)
             try await Self.downloadFile(file.url, to: destination) { [weak self] received in
                 Task { @MainActor in
-                    guard let self, case let .downloading(shown) = self.states[model] else { return }
+                    guard let self, self.downloads[model]?.id == downloadID,
+                          case let .downloading(shown) = self.states[model] else { return }
                     let fraction = min(1, Double(base + received) / total)
                     // Redraw at most every half percent.
                     if fraction - shown >= 0.005 || fraction >= 1 {
@@ -259,6 +262,7 @@ final class LocalOCRModelStore: ObservableObject {
                 }
             }
             let digest = try await Task.detached { try Self.sha256(of: destination) }.value
+            try Task.checkCancellation()
             guard digest == file.sha256 else {
                 throw LocalOCRError(message: String(localized: "local_ocr.error.checksum") + " (\(file.name))")
             }
@@ -338,7 +342,11 @@ final class OCRModeSwitcher: NSObject {
     }
 
     static var currentServiceID: String {
-        Defaults[.ocrServiceID]
+        let identifier = Defaults[.ocrServiceID]
+        if LocalOCRModel(serviceID: identifier) != nil, !EZOnnxSession.isRuntimeAvailable() {
+            return ServiceType.apple.rawValue
+        }
+        return identifier
     }
 
     static var currentTitle: String {

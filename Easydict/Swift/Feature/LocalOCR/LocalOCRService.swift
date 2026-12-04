@@ -28,7 +28,7 @@ final class LocalOCRService: QueryService {
     }
 
     public override func supportsOCR() -> Bool {
-        model?.isDownloaded == true
+        EZOnnxSession.isRuntimeAvailable() && model?.isDownloaded == true
     }
 
     // MARK: Internal
@@ -42,13 +42,15 @@ final class LocalOCRService: QueryService {
     }
 
     override func ocr(_ image: NSImage, from: Language, to _: Language) async throws -> EZOCRResult? {
-        guard let model, model.isDownloaded else {
+        guard EZOnnxSession.isRuntimeAvailable() else {
+            throw QueryError(type: .unsupportedServiceType)
+        }
+        guard let model, let engine = Self.engine(for: model) else {
             throw QueryError(type: .parameter, message: String(localized: "local_ocr.error.not_downloaded"))
         }
         guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
             throw QueryError(type: .parameter, message: "Cannot read the image")
         }
-        let engine = Self.engine(for: model)
         // Inference is CPU heavy; keep it off the caller's actor.
         let work = Task.detached(priority: .userInitiated) {
             try Task.checkCancellation()
@@ -82,31 +84,54 @@ final class LocalOCRService: QueryService {
         return result
     }
 
-    /// Releases the loaded model (e.g. before its files are deleted).
+    /// Drops the cached engine after its model files are deleted.
     static func discardEngine(for model: LocalOCRModel) {
-        lock.lock()
-        engines[model] = nil
-        lock.unlock()
+        let previousEngine = lock.withLock { () -> LocalOCREngine? in
+            let engine = engineReferences.removeValue(forKey: model)?.value
+            if engine === cachedEngine { cachedEngine = nil }
+            return engine
+        }
+        // ONNX session teardown can block; release after unlocking.
+        withExtendedLifetime(previousEngine) {}
     }
 
     // MARK: Private
 
+    private final class EngineReference {
+        // MARK: Lifecycle
+
+        init(_ engine: LocalOCREngine) {
+            self.value = engine
+        }
+
+        // MARK: Internal
+
+        weak var value: LocalOCREngine?
+    }
+
     private static let lock = NSLock()
-    private static var engines: [LocalOCRModel: LocalOCREngine] = [:]
+    private static var engineReferences: [LocalOCRModel: EngineReference] = [:]
+    private static var cachedEngine: LocalOCREngine?
 
     private var model: LocalOCRModel? {
         LocalOCRModel(rawValue: uuid)
     }
 
-    /// One engine per model, so its ONNX session is loaded once.
-    private static func engine(for model: LocalOCRModel) -> LocalOCREngine {
-        lock.lock()
-        defer { lock.unlock() }
-        if let engine = engines[model] {
-            return engine
+    /// Keeps the last engine warm and reuses other engines while an OCR request is still using them.
+    private static func engine(for model: LocalOCRModel) -> LocalOCREngine? {
+        let (engine, previousEngine) = lock.withLock { () -> (LocalOCREngine?, LocalOCREngine?) in
+            guard model.isDownloaded else { return (nil, nil) }
+            let engine: LocalOCREngine
+            if let existingEngine = engineReferences[model]?.value {
+                engine = existingEngine
+            } else {
+                engine = LocalOCREngine(directory: model.directory)
+                engineReferences[model] = EngineReference(engine)
+            }
+            let previousEngine = cachedEngine
+            cachedEngine = engine
+            return (engine, previousEngine)
         }
-        let engine = LocalOCREngine(directory: model.directory)
-        engines[model] = engine
-        return engine
+        return withExtendedLifetime(previousEngine) { engine }
     }
 }

@@ -115,20 +115,19 @@ final class BobPluginRuntime {
                     }
                     pending[callId] = Pending(continuation: continuation, onStream: onStream)
                     context.objectForKeyedSubscript("__invoke")?.call(withArguments: [callId, name, queryJSON])
+                    guard pending[callId] != nil else { return }
                     queue.asyncAfter(deadline: .now() + timeout) { [weak self] in
-                        self?.finish(callId, .failure(BobPluginError(
+                        self?.cancelCall(callId, with: BobPluginError(
                             type: "network",
                             message: "The plugin did not respond within \(Int(timeout)) seconds"
-                        )))
+                        ))
                     }
                 }
             }
         } onCancel: { [weak self] in
             isCancelled.withLock { $0 = true }
             self?.queue.async { [weak self] in
-                guard let self, pending[callId] != nil else { return }
-                finish(callId, .failure(CancellationError()))
-                context?.objectForKeyedSubscript("__cancel")?.call(withArguments: [callId])
+                self?.cancelCall(callId, with: CancellationError())
             }
         }
 
@@ -321,6 +320,13 @@ final class BobPluginRuntime {
     private func finish(_ callId: String, _ result: Result<Any, Error>) {
         guard let pending = pending.removeValue(forKey: callId) else { return }
         pending.continuation.resume(with: result)
+    }
+
+    private func cancelCall(_ callId: String, with error: Error) {
+        guard pending[callId] != nil else { return }
+        // Signal listeners may synchronously complete the plugin call.
+        finish(callId, .failure(error))
+        context?.objectForKeyedSubscript("__cancel")?.call(withArguments: [callId])
     }
 
     // MARK: Timers

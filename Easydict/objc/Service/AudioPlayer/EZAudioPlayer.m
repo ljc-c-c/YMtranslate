@@ -25,8 +25,11 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
 @property (nonatomic, strong) AVPlayerItem *playerItem;
 
 @property (nonatomic, assign) BOOL isPlaying;
+/// Invalidates callbacks from stopped or superseded audio requests. Accessed on the main thread.
+@property (nonatomic, assign) NSUInteger playbackGeneration;
 
 @property (nonatomic, strong) EZQueryService *defaultTTSService;
+@property (nonatomic, copy, nullable) NSString *defaultTTSServiceID;
 
 @property (nonatomic, copy) NSString *text;
 @property (nonatomic, copy) EZLanguage language;
@@ -122,13 +125,13 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
 
 // Note that user may change it when using, so we need to read it every time.
 - (EZQueryService *)defaultTTSService {
-    EZServiceType defaultTTSServiceType = MyConfiguration.shared.defaultTTSServiceType;
-    if (![_defaultTTSService.serviceType isEqualToString:defaultTTSServiceType]) {
-        EZQueryService *defaultTTSService = [QueryServiceFactory.shared serviceWithTypeId:defaultTTSServiceType];
+    NSString *serviceID = MyConfiguration.shared.defaultTTSServiceType;
+    if (!_defaultTTSService || ![_defaultTTSServiceID isEqualToString:serviceID]) {
+        EZQueryService *defaultTTSService = [QueryServiceFactory.shared serviceWithTypeId:serviceID];
         _defaultTTSService = defaultTTSService;
-        _defaultTTSService.audioPlayer = self;
+        _defaultTTSServiceID = [serviceID copy];
 
-        if (defaultTTSServiceType == EZServiceTypeApple) {
+        if ([serviceID isEqualToString:EZServiceTypeApple]) {
             self.appleService = (EZAppleService *)defaultTTSService;
         }
     }
@@ -136,10 +139,7 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
 }
 
 - (EZQueryService *)service {
-    if (!_service) {
-        _service = self.defaultTTSService;
-    }
-    return _service;
+    return _service ?: self.defaultTTSService;
 }
 
 
@@ -184,11 +184,19 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
              audioURL:(nullable NSString *)audioURL
     designatedService:(nullable EZQueryService *)designatedService
              forceURL:(BOOL)forceURL {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self playTextAudio:text language:language accent:accent audioURL:audioURL
+              designatedService:designatedService forceURL:forceURL];
+        });
+        return;
+    }
     if (!text.length) {
         MMLogWarn(@"play text is empty");
         return;
     }
 
+    NSUInteger generation = ++self.playbackGeneration;
     self.isPlaying = YES;
     self.serviceType = designatedService.serviceType ?: self.service.serviceType;
 
@@ -220,28 +228,37 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
     EZQueryService *service = designatedService ?: self.service;
 
     // 3. get service text audio URL, and play.
+    __weak typeof(self) weakSelf = self;
     [service textToAudio:text fromLanguage:language accent:accent completionHandler:^(NSString *_Nullable url, NSError *_Nullable error) {
-        self.currentServiceType = service.serviceType;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            EZAudioPlayer *player = weakSelf;
+            if (!player || generation != player.playbackGeneration) {
+                return;
+            }
+            player.currentServiceType = service.serviceType;
 
-        if (!error && url.length) {
-            [self playTextAudio:text
-                         language:language
-                           accent:accent
-                         audioURL:url
-                designatedService:service
-                         forceURL:forceURL];
-        } else {
-            MMLogError(@"Get audio URL failed (%@, %ld)", error.domain, (long)error.code);
-
-            // e.g. if service get audio url failed, try to use default tts, such as Google.
-            [self playFallbackTTSWithFailedServiceType:service.serviceType];
-        }
+            if (!error && url.length) {
+                [player playTextAudio:text
+                             language:language
+                               accent:accent
+                             audioURL:url
+                    designatedService:service
+                             forceURL:forceURL];
+            } else {
+                MMLogError(@"Get audio URL failed (%@, %ld)", error.domain, (long)error.code);
+                [player playFallbackTTSWithFailedServiceType:service.serviceType];
+            }
+        });
     }];
 }
 
 
 - (void)stop {
-    //    MMLogInfo(@"stop play");
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self stop]; });
+        return;
+    }
+    self.playbackGeneration++;
 
     // !!!: This method won't post play end notification.
     [_player pause];
@@ -349,6 +366,7 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
                  language:(EZLanguage)language
                    accent:(nullable NSString *)accent
               serviceType:(EZServiceType)serviceType {
+    NSUInteger generation = self.playbackGeneration;
     NSURLRequest *request = [NSURLRequest requestWithURL:URL];
     NSURLSessionConfiguration *configuration = [NSURLSessionConfiguration defaultSessionConfiguration];
     configuration.timeoutIntervalForRequest = AppConstants.networkTimeoutInterval;
@@ -383,7 +401,9 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
         MMLogInfo(@"Download file to: %@", destinationURL.path);
         if (autoPlay) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                [self playLocalAudioFile:destinationURL.path];
+                if (generation == self.playbackGeneration) {
+                    [self playLocalAudioFile:destinationURL.path];
+                }
             });
         }
 
@@ -472,13 +492,19 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
 
     // TODO: maybe we need to pre-load audio url, then play when user click.
 
+    NSUInteger generation = self.playbackGeneration;
     NSURL *URL = [NSURL URLWithString:urlString];
+    __weak typeof(self) weakSelf = self;
     [self loadAudioURL:URL completion:^(AVAsset *_Nullable asset) {
+        EZAudioPlayer *player = weakSelf;
+        if (!player || generation != player.playbackGeneration) {
+            return;
+        }
         if (asset) {
             AVPlayerItem *playerItem = [AVPlayerItem playerItemWithAsset:asset];
-            [self playWithPlayerItem:playerItem];
+            [player playWithPlayerItem:playerItem];
         } else {
-            [self playFallbackTTSWithFailedServiceType:self.currentServiceType];
+            [player playFallbackTTSWithFailedServiceType:player.currentServiceType];
         }
     }];
 }
@@ -506,18 +532,15 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
 - (void)playFallbackTTSWithFailedServiceType:(EZServiceType)failedServiceType {
     MMLogInfo(@"play fallback TTS with failed service: %@", failedServiceType);
 
-    EZAudioPlayer *audioPlayer = self.service.audioPlayer;
-    if (![failedServiceType isEqualToString:audioPlayer.defaultTTSService.serviceType]) {
-        EZAudioPlayer *defaultTTSAudioPlayer = audioPlayer.defaultTTSService.audioPlayer;
-        [defaultTTSAudioPlayer playTextAudio:self.text
-                                    language:self.language
-                                      accent:self.accent
-                                    audioURL:nil
-                           designatedService:defaultTTSAudioPlayer.defaultTTSService];
-    } else {
-        if (self.useSystemTTSWhenPlayFailed) {
-            [self playSystemTextAudio:self.text language:self.language];
-        }
+    EZQueryService *defaultTTSService = self.defaultTTSService;
+    if (defaultTTSService && ![failedServiceType isEqualToString:defaultTTSService.serviceType]) {
+        [self playTextAudio:self.text
+                   language:self.language
+                     accent:self.accent
+                   audioURL:nil
+          designatedService:defaultTTSService];
+    } else if (self.useSystemTTSWhenPlayFailed) {
+        [self playSystemTextAudio:self.text language:self.language];
     }
 }
 

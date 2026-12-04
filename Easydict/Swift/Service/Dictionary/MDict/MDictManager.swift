@@ -65,18 +65,23 @@ final class MDictManager: ObservableObject {
 
     func dictionariesForLookup() async -> [MDictDictionary] {
         let enabledRecords = records.filter(\.enabled)
-        let enabledPaths = Set(enabledRecords.map(\.mdxPath))
-        let loaded = loadedDictionaries.filter { enabledPaths.contains($0.mdxURL.path) }
-        let loadedPaths = Set(loaded.map(\.mdxURL.path))
+        let loadedPaths = Set(loadedDictionaries.map(\.mdxURL.path))
         let missingRecords = enabledRecords.filter { !loadedPaths.contains($0.mdxPath) }
-        guard !missingRecords.isEmpty else {
-            return orderedLoadedDictionaries(for: enabledRecords)
-        }
 
         let tasks = missingRecords.map { loadingTask(for: $0) }
-        let (loadedMissing, errors) = await collectLoadedDictionaries(from: tasks)
-        mergeLoadedDictionaries(loadedMissing, errors: errors)
-        return orderedLoadedDictionaries(for: enabledRecords)
+        for (path, id, task) in tasks {
+            let result = await task.value
+            guard loadingTasks[path]?.id == id else { continue }
+            loadingTasks.removeValue(forKey: path)
+            switch result {
+            case let .success(dictionary):
+                loadErrors.removeValue(forKey: path)
+                loadedDictionaries.append(dictionary)
+            case let .failure(error):
+                loadErrors[path] = error
+            }
+        }
+        return enabledDictionaries
     }
 
     // MARK: - Import
@@ -96,10 +101,9 @@ final class MDictManager: ObservableObject {
     // MARK: - Remove
 
     func removeDictionary(at offsets: IndexSet) {
-        let pathsToRemove = Set(offsets.map { records[$0].mdxPath })
+        let pathsToRemove = offsets.map { records[$0].mdxPath }
         records.remove(atOffsets: offsets)
-        loadedDictionaries.removeAll { pathsToRemove.contains($0.mdxURL.path) }
-        for path in pathsToRemove { loadErrors.removeValue(forKey: path) }
+        for path in pathsToRemove { invalidateDictionary(at: path) }
         persist()
     }
 
@@ -113,6 +117,9 @@ final class MDictManager: ObservableObject {
     func setEnabled(_ enabled: Bool, for record: MDictDictionaryRecord) {
         guard let idx = records.firstIndex(where: { $0.id == record.id }) else { return }
         records[idx].enabled = enabled
+        if !enabled {
+            invalidateDictionary(at: record.mdxPath)
+        }
         persist()
     }
 
@@ -135,6 +142,7 @@ final class MDictManager: ObservableObject {
     ) async
         -> Result<MDictDictionary, Error> {
         do {
+            try Task.checkCancellation()
             let dict = try MDictDictionary(
                 mdxURL: record.mdxURL,
                 mddURLs: record.mddURLs
@@ -154,8 +162,7 @@ final class MDictManager: ObservableObject {
                 records[index].mddPaths,
                 with: mddURLs
             )
-            loadedDictionaries.removeAll { $0.mdxURL.path == path }
-            loadErrors.removeValue(forKey: path)
+            invalidateDictionary(at: path)
             persist()
             return
         }
@@ -188,24 +195,10 @@ final class MDictManager: ObservableObject {
         return (record.mdxPath, id, task)
     }
 
-    private func collectLoadedDictionaries(
-        from tasks: [(String, UUID, Task<Result<MDictDictionary, Error>, Never>)]
-    ) async
-        -> ([MDictDictionary], [String: Error]) {
-        var dictionaries: [MDictDictionary] = []
-        var errors: [String: Error] = [:]
-        for (path, id, task) in tasks {
-            switch await task.value {
-            case let .success(dictionary):
-                dictionaries.append(dictionary)
-            case let .failure(error):
-                errors[path] = error
-            }
-            if loadingTasks[path]?.id == id {
-                loadingTasks.removeValue(forKey: path)
-            }
-        }
-        return (dictionaries, errors)
+    private func invalidateDictionary(at path: String) {
+        loadingTasks.removeValue(forKey: path)?.task.cancel()
+        loadedDictionaries.removeAll { $0.mdxURL.path == path }
+        loadErrors.removeValue(forKey: path)
     }
 
     private func importMDD(_ mddURL: URL) throws {
@@ -217,8 +210,7 @@ final class MDictManager: ObservableObject {
                 records[index].mddPaths,
                 with: [mddURL]
             )
-            loadedDictionaries.removeAll { $0.mdxURL.path == records[index].mdxPath }
-            loadErrors.removeValue(forKey: records[index].mdxPath)
+            invalidateDictionary(at: records[index].mdxPath)
             persist()
             return
         }
@@ -271,17 +263,6 @@ final class MDictManager: ObservableObject {
         guard normalized != records else { return }
         records = normalized
         Defaults[.mdictDictionaries] = records
-    }
-
-    private func mergeLoadedDictionaries(
-        _ dictionaries: [MDictDictionary],
-        errors: [String: Error]
-    ) {
-        let replacementPaths = Set(dictionaries.map(\.mdxURL.path)).union(errors.keys)
-        loadedDictionaries.removeAll { replacementPaths.contains($0.mdxURL.path) }
-        for path in replacementPaths { loadErrors.removeValue(forKey: path) }
-        loadedDictionaries.append(contentsOf: dictionaries)
-        loadErrors.merge(errors) { _, new in new }
     }
 
     private func persist() {

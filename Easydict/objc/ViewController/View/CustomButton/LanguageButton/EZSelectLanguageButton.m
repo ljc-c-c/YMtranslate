@@ -13,9 +13,6 @@
 
 @property (nonatomic, strong) NSTextField *textField;
 @property (nonatomic, strong) NSImageView *imageView;
-@property (nonatomic, strong, nullable) NSMenu *customMenu;
-
-@property (nonatomic, strong) MMOrderedDictionary *languageDict;
 
 @end
 
@@ -29,7 +26,6 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
         [self setupUI];
         
         self.title = @"";
-        [self setupMenu];
         self.autoSelectedLanguage = EZLanguageAuto;
         
         mm_weakify(self)
@@ -104,47 +100,23 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
 
 #pragma mark -
 
-- (void)setupMenu {
-    EZLanguageManager *languageManager = [EZLanguageManager shared];
-    NSArray *allLanguages = [languageManager allLanguages];
-    self.languageDict = [[MMOrderedDictionary alloc] init];
-    for (EZLanguage language in allLanguages) {
+/// Language list in the app's popup menu; the selected language is checked.
+- (void)showLanguageMenu {
+    EZLanguageManager *languageManager = EZLanguageManager.shared;
+    NSArray<EZLanguage> *languages = languageManager.allLanguages;
+    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray arrayWithCapacity:languages.count];
+    for (EZLanguage language in languages) {
         NSString *languageName = [languageManager showingLanguageName:language];
         NSString *languageFlag = [languageManager languageFlagEmoji:language];
-        
+
         if ([language isEqualToString:EZLanguageAuto]) {
             if (EZI18nHelper.shared.isSimplifiedChineseLocalize && self.autoChineseSelectedTitle.length) {
                 languageName = self.autoChineseSelectedTitle;
             }
         }
-        
-        NSString *languageNameWithFlag = [NSString stringWithFormat:@"%@ %@", languageFlag, languageName];
-        
-        [self.languageDict setObject:languageNameWithFlag forKey:language];
-    }
-    
-    if (!self.customMenu) {
-        self.customMenu = [NSMenu new];
-    }
-    [self.customMenu removeAllItems];
-    
-    [self.languageDict enumerateKeysAndObjectsUsingBlock:^(EZLanguage _Nonnull key, NSString *_Nonnull obj, NSUInteger idx, BOOL *_Nonnull stop) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:obj action:@selector(clickItem:) keyEquivalent:@""];
-        item.tag = idx;
-        item.target = self;
-        [self.customMenu addItem:item];
-    }];
-    
-    [self updateLanguageMenuItem:self.selectedLanguage state:NSControlStateValueOn];
-}
 
-/// Language list in the app's popup menu; the selected language is checked.
-- (void)showLanguageMenu {
-    [self setupMenu];
-    NSArray<EZLanguage> *languages = self.languageDict.sortedKeys;
-    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray array];
-    for (EZLanguage language in languages) {
-        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:[self.languageDict objectForKey:language]
+        NSString *languageNameWithFlag = [NSString stringWithFormat:@"%@ %@", languageFlag, languageName];
+        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:languageNameWithFlag
                                                          checked:[language isEqualToString:self.selectedLanguage]]];
     }
     mm_weakify(self);
@@ -159,28 +131,13 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
     }];
 }
 
-- (void)clickItem:(NSMenuItem *)item {
-    EZLanguage selectedLanguage = self.languageDict.sortedKeys[item.tag];
-    self.selectedLanguage = selectedLanguage;
-    
-    if (self.selectedMenuItemBlock) {
-        MMLogInfo(@"selecct: %@", selectedLanguage);
-        self.selectedMenuItemBlock(selectedLanguage);
-    }
-    self.customMenu = nil;
-}
-
-
 #pragma mark - Setter
 
 - (void)setSelectedLanguage:(EZLanguage)selectedLanguage {
-    EZLanguage oldSelectedLanguage = self.selectedLanguage;
-    
     _selectedLanguage = selectedLanguage;
-    
-    if ([self.languageDict.allKeys containsObject:selectedLanguage]) {
-        EZLanguageManager *languageManager = [EZLanguageManager shared];
-        
+
+    EZLanguageManager *languageManager = EZLanguageManager.shared;
+    if (selectedLanguage && [languageManager languageModelFromLanguage:selectedLanguage]) {
         NSString *languageName = [languageManager showingLanguageName:selectedLanguage];
         NSString *languageFlag = [languageManager languageFlagEmoji:selectedLanguage];
         
@@ -200,18 +157,9 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
         
         self.textField.stringValue = languageNameWithFlag;
         self.toolTip = toolTip;
-        
-        [self updateLanguageMenuItem:oldSelectedLanguage state:NSControlStateValueOff];
-        [self updateLanguageMenuItem:selectedLanguage state:NSControlStateValueOn];
-        
+
         [self setNeedsUpdateConstraints:YES];
     }
-}
-
-- (void)updateLanguageMenuItem:(EZLanguage)language state:(BOOL)state {
-    NSInteger index = [self.languageDict.sortedKeys indexOfObject:language];
-    NSMenuItem *selectedItem = [self.customMenu itemWithTag:index];
-    selectedItem.state = state;
 }
 
 - (void)setAutoSelectedLanguage:(EZLanguage)selectedLanguage {
