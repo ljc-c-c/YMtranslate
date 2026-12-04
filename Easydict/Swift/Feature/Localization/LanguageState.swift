@@ -26,6 +26,10 @@ class LanguageState: ObservableObject {
 
         // MARK: Internal
 
+        /// Interface languages offered in settings. The other localizations are inherited from
+        /// Easydict and do not cover YMtranslate's own features, so they are not offered.
+        static let selectable: [LanguageType] = [.simplifiedChinese, .english]
+
         var name: String {
             switch self {
             case .english:

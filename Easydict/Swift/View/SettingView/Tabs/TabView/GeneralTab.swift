@@ -100,7 +100,7 @@ struct GeneralTab: View {
                 title: "setting.general.language",
                 selection: $languageState.language
             ) {
-                ForEach(LanguageState.LanguageType.allCases, id: \.rawValue) { language in
+                ForEach(LanguageState.LanguageType.selectable, id: \.rawValue) { language in
                     Text(language.name)
                         .tag(language)
                 }

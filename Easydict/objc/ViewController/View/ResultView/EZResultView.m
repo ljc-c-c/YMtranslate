@@ -364,6 +364,17 @@
 
         [self.promptModeButton sizeToFit];
         promptModeButtonWidth = MIN(self.promptModeButton.width + 12, 76 * [self windowWidthRatio]);
+
+        // Longer names (such as English service names) must not push the chips under the trailing
+        // buttons: shrink the model chip, which truncates its title, so the row fits.
+        CGFloat nameWidth = MIN(self.serviceNameLabel.intrinsicContentSize.width, 127 * [self windowWidthRatio]);
+        CGFloat leadingWidth = 12 + 18 + 7 + nameWidth + 8;
+        // Arrow button (8 + 24) and stop/retry button (2 + 24), plus a small gap.
+        CGFloat trailingWidth = 8 + 24 + 2 + 24 + 4;
+        CGFloat availableWidth = self.width - leadingWidth - 5 - promptModeButtonWidth - trailingWidth;
+        if (self.width > 0) {
+            modelButtonWidth = MAX(MIN(modelButtonWidth, availableWidth), 36);
+        }
     }
 
     [self.serviceModelButton mas_updateConstraints:^(MASConstraintMaker *make) {

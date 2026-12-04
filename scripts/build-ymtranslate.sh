@@ -28,7 +28,7 @@ case "${1:-}" in
 esac
 
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DERIVED="$HOME/Library/Developer/Xcode/DerivedData/YMtranslate"
+DERIVED="${YM_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/YMtranslate}"
 DEST="/Applications/YMtranslate.app"
 BUNDLE_ID="com.ymtranslate.app"
 STAGE="$(mktemp -d /tmp/ymtranslate-stage.XXXXXX)"

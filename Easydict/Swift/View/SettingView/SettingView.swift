@@ -174,7 +174,7 @@ private struct SettingContentView: View {
                     minHeight: 480, idealHeight: 660, maxHeight: .infinity
                 )
                 .environment(\.settingFocus, route.focus)
-                .navigationTitle(Text(route.page.titleKey))
+                .navigationTitle(NSLocalizedString(route.page.titleCatalogKey, comment: ""))
                 .overlay(alignment: .bottom) {
                     SettingToastOverlay(center: feedback)
                 }

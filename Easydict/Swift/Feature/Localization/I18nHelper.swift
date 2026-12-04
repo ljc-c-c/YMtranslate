@@ -14,7 +14,11 @@ import SwiftUI
 @objc(EZI18nHelper)
 class I18nHelper: NSObject {
     static let languagePreferenceChangedNotification = "LanguagePreferenceChangedNotification"
-    static let shared = I18nHelper()
+    static let shared: I18nHelper = {
+        let helper = I18nHelper()
+        helper.normalizeSavedLanguage()
+        return helper
+    }()
 
     var localizedBundle: Bundle {
         // zh-Hans.lproj, zh-Hant.lproj, en.lproj, en-CA.lproj
@@ -25,24 +29,30 @@ class I18nHelper: NSObject {
         return bundle
     }
 
+    /// The chosen interface language: Simplified Chinese unless English was picked in settings.
     var localizeCode: String {
         if let code = UserDefaults.standard.string(forKey: languagePreferenceLocalKey),
-           LanguageState.LanguageType(rawValue: code) != nil {
+           let type = LanguageState.LanguageType(rawValue: code),
+           LanguageState.LanguageType.selectable.contains(type) {
             return code
         }
-
-        if let localLanguageType = Locale.current.languageType {
-            return localLanguageType.rawValue
-        }
-
-        return LanguageState.LanguageType.english.rawValue
+        return LanguageState.LanguageType.simplifiedChinese.rawValue
     }
 
     var languageType: LanguageState.LanguageType {
-        LanguageState.LanguageType(rawValue: localizeCode) ?? .english
+        LanguageState.LanguageType(rawValue: localizeCode) ?? .simplifiedChinese
     }
 
     var isSimplifiedChineseLocalize: Bool {
         localizeCode == LanguageState.LanguageType.simplifiedChinese.rawValue
+    }
+
+    /// Replaces a saved language that is no longer offered, so the settings picker shows a valid choice.
+    func normalizeSavedLanguage() {
+        let defaults = UserDefaults.standard
+        guard let code = defaults.string(forKey: languagePreferenceLocalKey) else { return }
+        if LanguageState.LanguageType(rawValue: code).map(LanguageState.LanguageType.selectable.contains) != true {
+            defaults.set(LanguageState.LanguageType.simplifiedChinese.rawValue, forKey: languagePreferenceLocalKey)
+        }
     }
 }
