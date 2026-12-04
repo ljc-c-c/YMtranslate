@@ -74,7 +74,7 @@ final class OCRHistoryStore: NSObject, ObservableObject {
 
     private override init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let bundleID = Bundle.main.bundleIdentifier ?? "Easydict"
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.ymtranslate.app"
         self.directory = support.appendingPathComponent(bundleID).appendingPathComponent("OCRHistory")
         super.init()
         load()

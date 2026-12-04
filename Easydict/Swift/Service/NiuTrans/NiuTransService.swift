@@ -152,7 +152,7 @@ class NiuTransService: QueryService {
     // MARK: - Private Properties
 
     private var apiKey: String {
-        // easydict://writeKeyValue?EZNiuTransAPIKey=
+        // ymtranslate://writeKeyValue?EZNiuTransAPIKey=
         let key = Defaults[.niuTransAPIKey]
         if key.isEmpty {
             return niutransAPIKey
@@ -180,7 +180,7 @@ extension NiuTransService {
             "src_text": text.truncated(5000),
             "from": sourceLangCode,
             "to": targetLangCode,
-            "source": "Easydict",
+            "source": "YMtranslate",
         ]
 
         let request = AF.request(

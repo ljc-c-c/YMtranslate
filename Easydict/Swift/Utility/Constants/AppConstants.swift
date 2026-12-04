@@ -15,19 +15,6 @@ import Foundation
 /// Keep constants used by a single module inside that module instead.
 @objcMembers
 final class AppConstants: NSObject {
-    // MARK: - App
-
-    static let bundleID = "com.izual.Easydict"
-    static let debugBundleID = "com.izual.Easydict-debug"
-
-    // MARK: - Repository
-
-    /// Repository full name, eg. tisfeng/Easydict
-    static let repoName = "tisfeng/Easydict"
-    static let repoURL = URL(string: "https://github.com/\(repoName)")!
-    static let releasesURL = repoURL.appending(path: "releases")
-    static let issuesURL = repoURL.appending(path: "issues")
-
     // MARK: - Network
 
     /// Default timeout for translation requests, in seconds.

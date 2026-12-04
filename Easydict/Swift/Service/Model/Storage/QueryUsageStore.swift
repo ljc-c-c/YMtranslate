@@ -40,13 +40,6 @@ final class QueryUsageStore {
         if currentCount == 0 || newLevel != currentLevel {
             let levelTitle = queryLevelTitle(newLevel)
             logInfo("new level: \(levelTitle)")
-
-            let dict: [String: String] = [
-                "count": "\(newCount)",
-                "level": "\(newLevel)",
-                "title": levelTitle,
-            ]
-            AnalyticsService.logEvent(withName: "query_count", parameters: dict)
         }
 
         queryCount = newCount
@@ -62,8 +55,6 @@ final class QueryUsageStore {
         record.queryCount += 1
         record.queryCharacterCount += queryLength
         setQueryServiceRecord(record, serviceType: serviceType)
-
-        AnalyticsService.logQueryService(service)
     }
 
     /// Checks whether a service has free quota left for the current user.

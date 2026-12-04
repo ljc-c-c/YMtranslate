@@ -12,12 +12,12 @@
 
 #pragma mark - Public
 
-/// Open Easydict URL Scheme.
+/// Open an app URL scheme.
 - (void)openURLScheme:(NSString *)URLScheme completion:(void (^)(BOOL isSuccess, NSString *_Nullable returnValue, NSString *_Nullable actionKey))completion {
     NSString *text = [URLScheme ns_trim];
     
     if (![self isEasydictScheme:text]) {
-        completion(NO, @"Invalid Easydict Scheme", nil);
+        completion(NO, @"Invalid URL Scheme", nil);
         return;
     }
     
@@ -34,7 +34,7 @@
             [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:URLScheme]];
             completion(YES, nil, nil);
         } else {
-            completion(NO, @"Invalid Easydict Action", nil);
+            completion(NO, @"Invalid URL Action", nil);
         }
     
         return;
@@ -96,7 +96,7 @@
     };
 }
 
-/// Write key value to NSUserDefaults. easydict://writeKeyValue?EZOpenAIAPIKey=sk-zob
+/// Write key value to NSUserDefaults. ymtranslate://writeKeyValue?EZOpenAIAPIKey=sk-zob
 - (BOOL)writeKeyValues:(NSDictionary *)keyValues {
     BOOL handled = NO;
     for (NSString *key in keyValues) {
@@ -117,7 +117,7 @@
     return handled;
 }
 
-/// Read value of key from NSUserDefaults. easydict://readValueOfKey?EZOpenAIAPIKey
+/// Read value of key from NSUserDefaults. ymtranslate://readValueOfKey?EZOpenAIAPIKey
 - (nullable NSString *)readValueOfKey:(NSString *)key {
     if ([self enabledReadWriteKey:key]) {
         return [[NSUserDefaults standardUserDefaults] objectForKey:key];
@@ -133,7 +133,7 @@
     }
     
     NSArray *allServiceTypes = [QueryServiceFactory.shared allServiceTypes];
-    // easydict://writeKeyValue?Google-IntelligentQueryTextType=0
+    // ymtranslate://writeKeyValue?Google-IntelligentQueryTextType=0
     NSArray *arr = [key componentsSeparatedByString:@"-"];
     if (arr.count) {
         NSString *keyString = arr.firstObject;
@@ -146,7 +146,7 @@
 }
 
 - (void)resetUserDefaultsData {
-    // easydict://resetUserDefaultsData
+    // ymtranslate://resetUserDefaultsData
     [MyConfiguration.shared resetUserDefaultsData];
     
     [EZLocalStorage destroySharedInstance];
@@ -154,7 +154,7 @@
 }
 
 - (void)saveUserDefaultsDataToDownloadFolder {
-    // easydict://saveUserDefaultsDataToDownloadFolder
+    // ymtranslate://saveUserDefaultsDataToDownloadFolder
     [MyConfiguration.shared saveUserDefaultsDataToDownloadFolder];
 }
 
@@ -162,27 +162,27 @@
 /// Return allowed write keys to NSUserDefaults.
 - (NSArray *)allowedReadWriteKeys {
     /**
-     easydict://writeKeyValue?EZBetaFeatureKey=1
+     ymtranslate://writeKeyValue?EZBetaFeatureKey=1
      
-     easydict://writeKeyValue?EZOpenAIAPIKey=sk-zob
-     easydict://writeKeyValue?EZOpenAIServiceUsageStatusKey=1
-     easydict://writeKeyValue?EZOpenAIModelKey=gpt-3.5-turbo
-     easydict://writeKeyValue?EZOpenAIEndPointKey=https://api.ohmygpt.com/azure/v1/chat/completions
-     easydict://writeKeyValue?EZOpenAIDictionaryKey=0
-     easydict://writeKeyValue?EZOpenAISentenceKey=0
+     ymtranslate://writeKeyValue?EZOpenAIAPIKey=sk-zob
+     ymtranslate://writeKeyValue?EZOpenAIServiceUsageStatusKey=1
+     ymtranslate://writeKeyValue?EZOpenAIModelKey=gpt-3.5-turbo
+     ymtranslate://writeKeyValue?EZOpenAIEndPointKey=https://api.ohmygpt.com/azure/v1/chat/completions
+     ymtranslate://writeKeyValue?EZOpenAIDictionaryKey=0
+     ymtranslate://writeKeyValue?EZOpenAISentenceKey=0
      
-     easydict://writeKeyValue?EZDeepLAuthKey=xxx
-     easydict://writeKeyValue?EZDeepLTranslationAPIKey=1
+     ymtranslate://writeKeyValue?EZDeepLAuthKey=xxx
+     ymtranslate://writeKeyValue?EZDeepLTranslationAPIKey=1
      
      // Youdao TTS
-     easydict://writeKeyValue?EZDefaultTTSServiceKey=Youdao
+     ymtranslate://writeKeyValue?EZDefaultTTSServiceKey=Youdao
      
      // Intelligent Query Mode, enable mini window
-     easydict://writeKeyValue?IntelligentQueryMode-window1=1
+     ymtranslate://writeKeyValue?IntelligentQueryMode-window1=1
      
      // Intelligent Query
-     easydict://writeKeyValue?Google-IntelligentQueryTextType=5  // translation | sentence
-     easydict://writeKeyValue?Youdao-IntelligentQueryTextType=2  // dictionary
+     ymtranslate://writeKeyValue?Google-IntelligentQueryTextType=5  // translation | sentence
+     ymtranslate://writeKeyValue?Youdao-IntelligentQueryTextType=2  // dictionary
      */
     
     NSArray *readWriteKeys = @[
@@ -211,10 +211,10 @@
 - (NSArray *)allowedExecuteActionKeys {
     NSArray *actionKeys = @[
 
-        // easydict://saveUserDefaultsDataToDownloadFolder
+        // ymtranslate://saveUserDefaultsDataToDownloadFolder
         EZSaveUserDefaultsDataToDownloadFolderKey,
         
-        // easydict://resetUserDefaultsData
+        // ymtranslate://resetUserDefaultsData
         EZResetUserDefaultsDataKey,
     ];
     

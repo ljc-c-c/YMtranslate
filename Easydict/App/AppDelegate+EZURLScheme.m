@@ -28,11 +28,11 @@
         NSURL *URL = parameters[JLRouteURLKey];
 
         /**
-         Recommend use easydict://query?text=xxx, easydict://xxx is a bit ambiguous and complex.
+         Recommend use ymtranslate://query?text=xxx, ymtranslate://xxx is a bit ambiguous and complex.
 
-         easydict://good
-         easydict://query?text=good
-         easydict://good%2Fgirl  (easydict://good/girl)
+         ymtranslate://good
+         ymtranslate://query?text=good
+         ymtranslate://good%2Fgirl  (ymtranslate://good/girl)
          */
         if (!([action isEqualToString:EZQueryKey] && queryText.length)) {
             // Ukraine may get another Patriot battery.
@@ -77,7 +77,7 @@
                                actionType:EZActionTypeInvokeQuery];
 }
 
-/// Get query text from URL scheme, easydict://good%2Fgirl --> good%2Fgirl
+/// Get query text from URL scheme, ymtranslate://good%2Fgirl --> good%2Fgirl
 - (NSString *)extractQueryTextFromURL:(NSURL *)URL {
     NSString *queryText = [URL.resourceSpecifier stringByReplacingOccurrencesOfString:@"//" withString:@"" options:NSLiteralSearch range:NSMakeRange(0, 2)];
     return [queryText ns_decode];
@@ -101,12 +101,12 @@
      We need to encode some special characters, such as '&'.
      Fix: https://github.com/tisfeng/Easydict/issues/761
 
-     easydict://query?text=Agent Mode & Auto Context
+     ymtranslate://query?text=Agent Mode & Auto Context
 
      */
     NSURL *URL = [NSURL URLWithString:[urlString ns_encodeIncludingAmpersandSafely]];
 
-    // easydict://query?text=good, easydict://query?text=你好
+    // ymtranslate://query?text=good, ymtranslate://query?text=你好
     if ([URL.scheme containsString:EZAppScheme]) {
         MMLogInfo(@"handle URL: %@", URL);
     }

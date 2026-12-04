@@ -265,7 +265,7 @@ final class BobPluginService: QueryService {
     /// Writes plugin audio to a cache file and returns its path, which the audio player plays.
     private static func cacheAudio(_ audio: Data, key: String) throws -> String {
         let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "Easydict")
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.ymtranslate.app")
             .appendingPathComponent("PluginTTS")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let hash = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()

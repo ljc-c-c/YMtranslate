@@ -12,7 +12,7 @@ import Vapor
 
 func routes(_ app: Application) throws {
     app.get { _ async in
-        "Hello, Welcome to Easydict server!"
+        "Hello, Welcome to \(Bundle.main.applicationName) server!"
     }
 
     /// Translate text

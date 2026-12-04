@@ -66,7 +66,7 @@ public final class CaiyunService: QueryService {
             "source": text.split(separator: "\n", omittingEmptySubsequences: false),
             "trans_type": transType.rawValue,
             "media": "text",
-            "request_id": "Easydict",
+            "request_id": "YMtranslate",
             "detect": transType.rawValue.hasPrefix("auto"),
         ]
         let headers: HTTPHeaders = [
@@ -119,7 +119,7 @@ public final class CaiyunService: QueryService {
 
     private var apiEndPoint = "https://api.interpreter.caiyunai.com/v1/translator"
 
-    // easydict://writeKeyValue?EZCaiyunToken=
+    // ymtranslate://writeKeyValue?EZCaiyunToken=
     private var token: String {
         let token = Defaults[.caiyunToken]
         if !token.isEmpty {

@@ -10,9 +10,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Easydict Scheme: easydict://
-static NSString *const EZAppScheme = @"easydict";
-static NSString *const EZAppDebugScheme = @"easydictd";
+/// App URL scheme: ymtranslate://
+static NSString *const EZAppScheme = @"ymtranslate";
+static NSString *const EZAppDebugScheme = @"ymtranslated";
 
 static NSString *const EZWriteKeyValueKey = @"writeKeyValue";
 static NSString *const EZReadValueOfKeyKey = @"readValueOfKey";
@@ -23,10 +23,10 @@ static NSString *const EZQueryKey = @"query";
 
 @interface EZSchemeParser : NSObject
 
-// Check if text started with easydict://
+// Check if text started with ymtranslate://
 - (BOOL)isEasydictScheme:(NSString *)text;
 
-/// Open Easydict URL Schema.
+/// Open an app URL scheme.
 - (void)openURLScheme:(NSString *)URLScheme completion:(void (^)(BOOL isSuccess, NSString *_Nullable returnValue, NSString *_Nullable actionKey))completion;
 
 - (BOOL)isWriteActionKey:(NSString *)actionKey;

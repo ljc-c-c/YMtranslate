@@ -722,7 +722,7 @@ final class AnkiConnectClient: NSObject {
             "options": [
                 "allowDuplicate": false,
             ],
-            "tags": ["easydict"],
+            "tags": ["ymtranslate"],
         ]
     }
 }

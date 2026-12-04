@@ -98,7 +98,7 @@ final class VocabularyNotebookService: NSObject {
     private static let fileName = "words.jsonl"
 
     /// Serializes appends so UI and HTTP writes never interleave in a single process.
-    private let appendQueue = DispatchQueue(label: "com.izual.Easydict.vocabulary-notebook")
+    private let appendQueue = DispatchQueue(label: "com.ymtranslate.vocabulary-notebook")
 
     private static func append(_ entry: VocabularyEntry, to directory: String) throws {
         let directoryURL = URL(fileURLWithPath: directory, isDirectory: true)

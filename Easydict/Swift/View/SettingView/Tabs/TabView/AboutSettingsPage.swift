@@ -20,22 +20,6 @@ struct AboutSettingsPage: View {
                 .modifier(SettingEntrance(order: 1))
             SettingCard(order: 2) {
                 linkRow(
-                    glyph: .pageFavorites,
-                    tint: .amber,
-                    title: "setting.about.github_link"
-                ) {
-                    open("https://github.com/tisfeng/Easydict")
-                }
-                SettingDivider()
-                linkRow(
-                    glyph: .pageAbout,
-                    tint: .peach,
-                    title: "setting.about.contributor_link"
-                ) {
-                    open("https://github.com/tisfeng/Easydict/graphs/contributors")
-                }
-                SettingDivider()
-                linkRow(
                     glyph: .statement,
                     tint: .blue,
                     title: "setting.about.acknowledgements"
@@ -115,11 +99,6 @@ struct AboutSettingsPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SettingPressButtonStyle())
-    }
-
-    private func open(_ address: String) {
-        guard let url = URL(string: address) else { return }
-        NSWorkspace.shared.open(url)
     }
 
     /// One short wiggle of the mascot, on arrival and on click.

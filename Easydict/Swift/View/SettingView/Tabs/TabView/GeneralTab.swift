@@ -16,41 +16,12 @@ import SwiftUI
 struct GeneralTab: View {
     // MARK: Internal
 
-    class CheckUpdaterViewModel: ObservableObject {
-        // MARK: Lifecycle
-
-        init() {
-            updater
-                .publisher(for: \.automaticallyChecksForUpdates)
-                .assign(to: &$autoChecksForUpdates)
-        }
-
-        // MARK: Internal
-
-        @Published var autoChecksForUpdates = true {
-            didSet {
-                updater.automaticallyChecksForUpdates = autoChecksForUpdates
-            }
-        }
-
-        // MARK: Private
-
-        private let updater = MyConfiguration.shared.updater
-    }
-
     var body: some View {
         SettingPageScaffold(page: .general) {
             languageCard
             interfaceCard
             fontCard
             startupCard
-            if Bundle.main.isUpdateCheckEnabled {
-                updateCard
-            }
-        }
-        .task(id: includeBetaUpdates) {
-            guard Bundle.main.isUpdateCheckEnabled else { return }
-            lastestVersion = await GitHubReleaseFetcher.latestVersion(includePrerelease: includeBetaUpdates)
         }
         .alert("hide_menu_bar_icon", isPresented: $showRefuseAlert) {
             Button("ok") {
@@ -85,10 +56,6 @@ struct GeneralTab: View {
     @State private var showHideMenuBarIconAlert = false
     @State private var launchesAtLogin = LaunchAtLogin.isEnabled
 
-    @StateObject private var checkUpdaterViewModel = CheckUpdaterViewModel()
-
-    @State private var lastestVersion: String?
-
     // Query language
     @Default(.languageDetectOptimize) private var languageDetectOptimize
 
@@ -97,20 +64,6 @@ struct GeneralTab: View {
     @Default(.selectedMenuBarIcon) private var selectedMenuBarIcon
     @Default(.fontSizeOptionIndex) private var fontSizeOptionIndex
     @Default(.enableMarkdownRendering) private var enableMarkdownRendering
-
-    @Default(.includeBetaUpdates) private var includeBetaUpdates
-
-    private var version: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-    }
-
-    /// Never lower than the running version.
-    private var displayedLatestVersion: String {
-        guard let lastestVersion, GitHubReleaseFetcher.isNewer(lastestVersion, than: version) else {
-            return version
-        }
-        return lastestVersion
-    }
 
     private var shortcutsHaveSetuped: Bool {
         Defaults[.inputShortcut] != nil || Defaults[.selectionShortcut] != nil
@@ -270,41 +223,6 @@ struct GeneralTab: View {
         }
     }
 
-    private var updateCard: some View {
-        SettingCard(title: "setting.general.card.update", order: 5) {
-            SettingRow(
-                glyph: .checkUpdate,
-                tint: .blue,
-                title: "check_for_updates",
-                subtitle: "lastest_version \(displayedLatestVersion)"
-            ) {
-                Button("check_now") {
-                    MyConfiguration.shared.updater.checkForUpdates()
-                }
-            }
-            SettingDivider()
-            SettingToggleRow(
-                glyph: .autoUpdate,
-                tint: .teal,
-                title: "auto_check_update ",
-                isOn: $checkUpdaterViewModel.autoChecksForUpdates
-            )
-            SettingDivider()
-            SettingToggleRow(
-                glyph: .beta,
-                tint: .purple,
-                title: "setting.general.startup_and_update.include_beta",
-                subtitle: "setting.general.startup_and_update.include_beta.description",
-                isOn: $includeBetaUpdates.didSet(execute: { state in
-                    logSettings(["include_beta_updates": state])
-                    if state {
-                        MyConfiguration.shared.updater.checkForUpdates()
-                    }
-                })
-            )
-        }
-    }
-
     private func select(appearance: AppearanceType) {
         guard appearance != appearanceType else { return }
         appearanceType = appearance
@@ -321,12 +239,7 @@ struct GeneralTab: View {
         LaunchAtLogin.isEnabled = enabled
         // Read back: registration can be refused by the system.
         launchesAtLogin = LaunchAtLogin.isEnabled
-        logSettings(["launch_at_startup": launchesAtLogin])
         feedback?.show(launchesAtLogin ? .enabled : .disabled, title: Text("launch_at_startup"))
-    }
-
-    private func logSettings(_ parameters: [String: Any]) {
-        AnalyticsService.logEvent(withName: "settings", parameters: parameters)
     }
 }
 

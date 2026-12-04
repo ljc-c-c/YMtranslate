@@ -169,9 +169,9 @@ struct CodexRuntime {
     private func translationConfigurationArguments(includeDeveloperInstructions: Bool) -> [String] {
         var configuration = [
             "model_catalog_json": Self.quoted(catalogURL.path),
-            "default_permissions": Self.quoted("easydict-translation"),
-            "permissions.easydict-translation.filesystem": "{\(Self.quoted(workingDirectory.path))=\"read\"}",
-            "permissions.easydict-translation.network.enabled": "false",
+            "default_permissions": Self.quoted("ymtranslate-translation"),
+            "permissions.ymtranslate-translation.filesystem": "{\(Self.quoted(workingDirectory.path))=\"read\"}",
+            "permissions.ymtranslate-translation.network.enabled": "false",
             "web_search": Self.quoted("disabled"),
             "project_doc_max_bytes": "0",
             "skills.include_instructions": "false",

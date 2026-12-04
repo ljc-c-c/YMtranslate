@@ -112,7 +112,7 @@ final class BobPluginManager {
 
     private init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "Easydict")
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.ymtranslate.app")
         self.pluginsDirectory = support.appendingPathComponent("Plugins")
         self.sandboxRoot = support.appendingPathComponent("PluginSandbox")
         reload()

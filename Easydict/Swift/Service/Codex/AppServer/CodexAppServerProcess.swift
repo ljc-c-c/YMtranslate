@@ -123,7 +123,7 @@ final class CodexAppServerProcess: @unchecked Sendable {
     private let stateLock = NSLock()
     private let writeLock = NSLock()
     private let ioQueue = DispatchQueue(
-        label: "com.easydict.codex-managed-app-server-io",
+        label: "com.ymtranslate.codex-managed-app-server-io",
         qos: .userInitiated
     )
     private var process: Process?

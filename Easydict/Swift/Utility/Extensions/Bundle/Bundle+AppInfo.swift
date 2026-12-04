@@ -9,12 +9,6 @@
 import Foundation
 
 extension Bundle {
-    /// False when the app's Info.plist sets `EZUpdatesDisabled`, e.g. for a locally renamed build
-    /// whose updates must not come from the official Easydict release feed.
-    var isUpdateCheckEnabled: Bool {
-        !(object(forInfoDictionaryKey: "EZUpdatesDisabled") as? Bool ?? false)
-    }
-
     var applicationName: String {
         if let displayName: String = object(forInfoDictionaryKey: "CFBundleDisplayName") as? String {
             return displayName

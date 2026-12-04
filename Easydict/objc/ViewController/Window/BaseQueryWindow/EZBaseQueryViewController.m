@@ -140,8 +140,6 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     if (!self.isUpdatingWindowFrameInternally) {
         [self applyWindowHeightAnimated:NO];
     }
-
-    [EZAnalyticsService logWindowAppear:self.windowType];
 }
 
 
@@ -662,17 +660,11 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
             return;
         }
 
-        // !!!: inputText should be used here, not queryText, queryText may be modified, such as easydict://query?text=xxx
+        // !!!: inputText should be used here, not queryText, queryText may be modified, such as ymtranslate://query?text=xxx
         NSString *inputText = queryModel.inputText;
         if (saveOCRLocally && MyConfiguration.shared.localAutoSave && inputText.length && !error) {
             MMLogInfo(@"ocr result: %@", inputText);
         }
-
-        NSDictionary *dict = @{
-            @"detectedLanguage" : queryModel.detectedLanguage,
-            @"actionType" : actionType,
-        };
-        [EZAnalyticsService logEventWithName:@"ocr" parameters:dict];
 
         if (error) {
             [self.queryView startLoadingAnimation:NO];
@@ -1762,12 +1754,6 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
             [self retryQueryWithLanguage:language];
 
             [self updateSelectLanguageCell];
-
-            NSDictionary *dict = @{
-                @"autoDetect" : detectedLanguage,
-                @"userSelect" : language,
-            };
-            [EZAnalyticsService logEventWithName:@"change_detected_language" parameters:dict];
         }
     }];
 

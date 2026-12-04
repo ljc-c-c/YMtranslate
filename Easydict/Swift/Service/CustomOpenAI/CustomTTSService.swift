@@ -218,7 +218,7 @@ final class CustomTTSService: QueryService {
     private static func cacheFileURL(for key: String) throws -> URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         let directory = caches
-            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "Easydict")
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.ymtranslate.app")
             .appendingPathComponent("CustomTTS")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let hash = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()

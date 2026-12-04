@@ -287,7 +287,7 @@ final class CodexCLIRunner: @unchecked Sendable {
 
     /// Shared serial queue for all I/O handler dispatches across invocations.
     private static let ioQueue = DispatchQueue(
-        label: "com.easydict.codex-cli-runner-io",
+        label: "com.ymtranslate.codex-cli-runner-io",
         qos: .userInitiated
     )
 

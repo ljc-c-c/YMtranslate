@@ -37,31 +37,12 @@ struct PrivacyTab: View {
                     isOn: $localAutoSave
                 )
             }
-            SettingCard(title: "setting.privacy.card.diagnostics", order: 3) {
-                SettingToggleRow(
-                    glyph: .crashLog,
-                    tint: .red,
-                    title: "crash_log",
-                    subtitle: "allow_collect_crash_log",
-                    isOn: $allowCollectCrashLog
-                )
-                SettingDivider()
-                SettingToggleRow(
-                    glyph: .analytics,
-                    tint: .purple,
-                    title: "analytics",
-                    subtitle: "allow_collect_analytics",
-                    isOn: $allowCollectAnalytics
-                )
-            }
         }
     }
 
     // MARK: Private
 
     @Default(.localAutoSave) private var localAutoSave
-    @Default(.allowCrashLog) private var allowCollectCrashLog
-    @Default(.allowAnalytics) private var allowCollectAnalytics
 }
 
 #Preview {

@@ -2762,53 +2762,6 @@
         }
       }
     },
-    "setting.general.card.update" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Software Update"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualización de software"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ソフトウェア更新"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktualizácia softvéru"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سافٹ ویئر اپ ڈیٹ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "软件更新"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "軟體更新"
-          }
-        }
-      }
-    },
     "setting.general.font.preview_sample" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3275,53 +3228,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本機資料"
-          }
-        }
-      }
-    },
-    "setting.privacy.card.diagnostics" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostics & Analytics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnóstico y analíticas"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "診断と分析"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostika a analytika"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تشخیص اور تجزیات"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "诊断与统计"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "診斷與統計"
           }
         }
       }
@@ -6255,144 +6161,6 @@
         }
       }
     },
-    "allow_collect_analytics" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow collection of analytics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permitir recopilación de análisis"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分析データの収集を許可"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Povoliť zbieranie analytických údajov"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استعمال کے اعداد و شمار جمع کرنے کی اجازت دیں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允许收集匿名统计数据"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允許收集分析數據"
-          }
-        }
-      }
-    },
-    "allow_collect_crash_log" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow collection of crash logs"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permitir recopilación de registros de errores"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラッシュログの収集を許可"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Povoliť zbieranie záznamov o pádoch"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "کریش لاگز جمع کرنے کی اجازت دیں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允许收集应用崩溃日志"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允許收集崩潰日誌"
-          }
-        }
-      }
-    },
-    "analytics" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analytics:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Análisis:"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分析:"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analytika:"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استعمال کے اعداد و شمار:"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匿名统计："
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分析："
-          }
-        }
-      }
-    },
     "anki.connect.add_button" : {
       "localizations" : {
         "en" : {
@@ -7817,52 +7585,6 @@
         }
       }
     },
-    "auto_check_update " : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatically check for app updates"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar actualizaciones automáticamente"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリのアップデートを自動的に確認"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automaticky kontrolovať pre aktualizácie"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ایپ کی اپ ڈیٹس خودکار طور پر چیک کریں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动检查应用更新"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動檢查應用程式更新"
-          }
-        }
-      }
-    },
     "auto_copy_first_translated_text" : {
       "localizations" : {
         "en" : {
@@ -8499,144 +8221,6 @@
         }
       }
     },
-    "check_for_updates" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check for updates"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar actualizaciones"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アップデートを確認"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skontrolovať aktualizácie"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اپ ڈیٹس چیک کریں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检查更新"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檢查更新"
-          }
-        }
-      }
-    },
-    "check_now" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check Now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar ahora"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今すぐ確認"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skontrolovať teraz"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ابھی چیک کریں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "立即检查"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "立即檢查"
-          }
-        }
-      }
-    },
-    "check_updates" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check for Updates"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar actualizaciones"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アップデートを確認"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skontrolovať aktualizácie"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اپ ڈیٹس چیک کریں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检查更新"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檢查更新"
-          }
-        }
-      }
-    },
     "chinese_phonetic" : {
       "localizations" : {
         "en" : {
@@ -9095,52 +8679,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷貝文本"
-          }
-        }
-      }
-    },
-    "crash_log" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crash Log:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registro de errores:"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラッシュログ:"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Záznam o páde:"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "کریش لاگ:"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩溃日志："
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩潰日誌："
           }
         }
       }
@@ -10455,52 +9993,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收藏夾"
-          }
-        }
-      }
-    },
-    "Feedback" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feedback"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comentarios"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フィードバック"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spätná väzba"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "رائے دیں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "反馈问题"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "意見回饋"
           }
         }
       }
@@ -12047,52 +11539,6 @@
         }
       }
     },
-    "lastest_version %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Latest version %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última versión %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最新バージョン %@"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Najnovšia verzia %@"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تازہ ترین ورژن %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最新版本 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最新版本 %@"
-          }
-        }
-      }
-    },
     "launch_at_startup" : {
       "localizations" : {
         "en" : {
@@ -12354,52 +11800,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "記憶體故障"
-          }
-        }
-      }
-    },
-    "menu_feedback" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feedback"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comentarios"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フィードバック"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spätná väzba"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "رائے دیں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "反馈"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "意見回饋"
           }
         }
       }
@@ -14252,43 +13652,43 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easydict uses Sentry and Firebase to collect crash logs (for bug fixes) and anonymous analytics data, but these data will not be associated with your identity, only for improving user experience, and will never be shared with other platforms.\n\nEasydict is open source software, if you are interested, you can check the code."
+            "value" : "Easydict does not collect crash logs or usage analytics, and does not check for updates online. Crash logs are kept only on this Mac. The text you look up is sent only to the services you enable.\n\nEasydict is open source software, if you are interested, you can check the code."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easydict usa Sentry y Firebase para recopilar registros de errores (para corrección de errores) y datos analíticos anónimos, pero estos datos no se asociarán con tu identidad, solo para mejorar la experiencia del usuario, y nunca se compartirán con otras plataformas.\n\nEasydict es software de código abierto, si estás interesado, puedes verificar el código."
+            "value" : "Easydict no recopila registros de fallos ni estadísticas de uso, y no busca actualizaciones en línea. Los registros de fallos se guardan solo en este Mac. El texto que consultas se envía únicamente a los servicios que activas.\n\nEasydict es software de código abierto; si te interesa, puedes revisar el código."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easydict は Sentry と Firebase を使用してクラッシュログ（バグ修正用）と匿名の分析データを収集しますが、これらのデータはあなたの個人情報と関連付けられることはなく、ユーザー体験の向上のみに使用され、他のプラットフォームと共有されることは一切ありません。\n\nEasydict はオープンソースソフトウェアです。ご興味があればコードをご確認いただけます。"
+            "value" : "Easydict はクラッシュログや利用統計を収集せず、オンラインでのアップデート確認も行いません。クラッシュログはこの Mac にのみ保存されます。調べたテキストは、有効にしたサービスにのみ送信されます。\n\nEasydict はオープンソースソフトウェアです。興味があればコードをご覧ください。"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easydict používa Sentry a Firebase na zbieranie záznamov o pádoch (pre opravy chýb) a anonymných analytických údajov. Tieto údaje však nie sú spájané s tvojou identitou, slúžia iba na vylepšenie aplikácie a nikdy nebudú zdieľané s tretími stranami.\n\nEasydict je open source softvér. V prípade záujmu si môžeš skontrolovať kód."
+            "value" : "Easydict nezhromažďuje záznamy o zlyhaní ani štatistiky používania a nekontroluje aktualizácie online. Záznamy o zlyhaní sa ukladajú iba v tomto Macu. Text, ktorý vyhľadávate, sa odosiela iba službám, ktoré zapnete.\n\nEasydict je softvér s otvoreným zdrojovým kódom, ak vás zaujíma, môžete si pozrieť kód."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easydict کریش لاگز (خرابیوں کو درست کرنے کے لیے) اور استعمال کے گمنام اعداد و شمار جمع کرنے کے لیے Sentry اور Firebase استعمال کرتا ہے۔ یہ ڈیٹا آپ کی شناخت سے منسلک نہیں ہوتا، صرف صارف کے تجربے کو بہتر بنانے کے لیے استعمال ہوتا ہے، اور کبھی دوسرے پلیٹ فارمز کے ساتھ شیئر نہیں کیا جاتا۔\n\nEasydict اوپن سورس سافٹ ویئر ہے۔ دلچسپی ہو تو آپ اس کا کوڈ دیکھ سکتے ہیں۔"
+            "value" : "Easydict کریش لاگز یا استعمال کے اعداد و شمار جمع نہیں کرتا، اور آن لائن اپ ڈیٹس بھی چیک نہیں کرتا۔ کریش لاگز صرف اسی میک پر محفوظ رہتے ہیں۔ آپ جو متن تلاش کرتے ہیں وہ صرف ان سروسز کو بھیجا جاتا ہے جنہیں آپ فعال کرتے ہیں۔\n\nEasydict اوپن سورس سافٹ ویئر ہے، اگر آپ دلچسپی رکھتے ہیں تو کوڈ دیکھ سکتے ہیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easydict 使用了 Sentry 和 Firebase，它们会收集用户的崩溃日志（用于修复 bug）和匿名统计数据，但这些数据都不会关联到您的身份，仅用于改进用户体验，绝不会分享给其他平台。\n\nEasydict 是开源软件，如果你感兴趣，可以查看代码。"
+            "value" : "Easydict 不收集崩溃日志和使用统计，也不会联网检查更新。崩溃日志只保存在本机；你查询的文字只会发送给你启用的服务。\n\nEasydict 是开源软件，如果你感兴趣，可以查看代码。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easydict 使用了 Sentry 和 Firebase 來收集當機記錄（用於修復錯誤）和匿名分析資料，但這些資料不會與您的身分有關聯，僅用於改善使用者體驗，絕不會與其他平台分享。\n\nEasydict 是開放原始碼軟體，如果您有興趣，可以查看程式碼。"
+            "value" : "Easydict 不收集當機記錄和使用統計，也不會連網檢查更新。當機記錄只保存在本機；你查詢的文字只會傳送給你啟用的服務。\n\nEasydict 是開源軟體，如果你感興趣，可以查看程式碼。"
           }
         }
       }
@@ -16759,49 +16159,49 @@
         }
       }
     },
-    "service.codex_cli.isolation_failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex isolation checks failed. No text or image was sent."
+    "service.codex_cli.isolation_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex isolation checks failed. No text or image was sent."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudieron verificar las restricciones de Codex. No se envió ningún texto ni imagen."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron verificar las restricciones de Codex. No se envió ningún texto ni imagen."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex の隔離状態を確認できませんでした。テキストや画像は送信されていません。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex の隔離状態を確認できませんでした。テキストや画像は送信されていません。"
           }
         },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kontrola izolácie Codexu zlyhala. Nebol odoslaný žiadny text ani obrázok."
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrola izolácie Codexu zlyhala. Nebol odoslaný žiadny text ani obrázok."
           }
         },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex کی علیحدگی کی جانچ ناکام ہو گئی۔ کوئی متن یا تصویر نہیں بھیجی گئی۔"
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex کی علیحدگی کی جانچ ناکام ہو گئی۔ کوئی متن یا تصویر نہیں بھیجی گئی۔"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex 隔离检查未通过，未发送文本或图片。"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex 隔离检查未通过，未发送文本或图片。"
           }
         },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex 隔離檢查未通過，未傳送文字或圖片。"
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex 隔離檢查未通過，未傳送文字或圖片。"
           }
         }
       }
@@ -24477,98 +23877,6 @@
         }
       }
     },
-    "setting.about.contributor_link" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contributors"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colaboradores"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "貢献者"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prispeli"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعاون کرنے والے"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "贡献者"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "貢獻者"
-          }
-        }
-      }
-    },
-    "setting.about.github_link" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        }
-      }
-    },
     "setting.advance.anki_add_mapping" : {
       "localizations" : {
         "en" : {
@@ -29397,98 +28705,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快速連結"
-          }
-        }
-      }
-    },
-    "setting.general.startup_and_update.include_beta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Include Beta versions"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incluir versiones beta"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ベータ版を含める"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zahrnúť beta verzie"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بیٹا ورژن شامل کریں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包括 Beta 版本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包括 Beta 版本"
-          }
-        }
-      }
-    },
-    "setting.general.startup_and_update.include_beta.description" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Get early access to new features, but may be unstable"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtener acceso anticipado a nuevas funciones, pero puede ser inestable"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新機能にいち早くアクセスできますが、不安定な場合があります"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Získajte skorý prístup k novým funkciám, ale môže byť nestabilné"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نئی خصوصیات تک جلد رسائی پائیں، لیکن یہ غیر مستحکم ہو سکتی ہیں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抢先体验新功能，但可能不稳定"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搶先體驗新功能，但可能不穩定"
           }
         }
       }

@@ -51,15 +51,7 @@ extension SettingSearchEntry {
                 SettingSearchEntry(.shortcut, action.glyph, action.localizedStringKey(), shortcutScope: scope)
             }
         }
-        var entries = pages + general + query + selection + window + others + shortcuts
-        if Bundle.main.isUpdateCheckEnabled {
-            entries += [
-                .init(.general, .checkUpdate, "check_for_updates"),
-                .init(.general, .autoUpdate, "auto_check_update "),
-                .init(.general, .beta, "setting.general.startup_and_update.include_beta"),
-            ]
-        }
-        return entries
+        return pages + general + query + selection + window + others + shortcuts
     }
 
     private static var general: [SettingSearchEntry] {
@@ -145,8 +137,6 @@ extension SettingSearchEntry {
             .init(.vocabulary, .folder, "setting.advance.vocabulary_notebook_directory"),
             .init(.privacy, .statement, "privacy_statement"),
             .init(.privacy, .localSave, "setting.privacy.local_auto_save"),
-            .init(.privacy, .crashLog, "crash_log"),
-            .init(.privacy, .analytics, "analytics"),
             .init(.advanced, .beta, "setting.advance.enable_beta_feature"),
             .init(.advanced, .httpServer, "setting.advance.enable_http_server"),
             .init(.advanced, .httpPort, "setting.advance.http_port"),

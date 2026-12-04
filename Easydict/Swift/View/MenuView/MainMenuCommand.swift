@@ -15,12 +15,8 @@ struct EasydictMainMenu: Commands {
         // Shortcuts
         MainMenuShortcutCommand()
 
-        // Override Help
-        CommandGroup(replacing: .help) {
-            Button("menu_feedback") {
-                openURL(AppConstants.issuesURL)
-            }
-        }
+        // No online help or feedback page; drop the default Help item.
+        CommandGroup(replacing: .help) {}
 
         // Override About
         CommandGroup(replacing: .appInfo) {
@@ -30,21 +26,9 @@ struct EasydictMainMenu: Commands {
                 Text("menubar.about")
             }
         }
-
-        // Check for updates
-        CommandGroup(after: .appInfo, addition: {
-            if Bundle.main.isUpdateCheckEnabled {
-                Button {
-                    MyConfiguration.shared.updater.checkForUpdates()
-                } label: {
-                    Text("check_updates")
-                }
-            }
-        })
     }
 
     // MARK: Private
 
-    @Environment(\.openURL) private var openURL
     @Environment(\.openWindow) private var openWindow
 }

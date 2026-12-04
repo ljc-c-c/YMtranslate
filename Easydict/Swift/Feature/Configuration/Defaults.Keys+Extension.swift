@@ -92,7 +92,6 @@ extension Defaults.Keys {
         "EZConfiguration_kShowSettingQuickLink", default: true
     )
     static let hideMenuBarIcon = Key<Bool>("EZConfiguration_kHideMenuBarIconKey", default: false)
-    static let includeBetaUpdates = Key<Bool>("EZConfiguration_kIncludeBetaUpdatesKey", default: false)
     static let fixedWindowPosition = Key<EZShowWindowPosition>(
         "EZConfiguration_kShowFixedWindowPositionKey",
         default: .right
@@ -117,9 +116,6 @@ extension Defaults.Keys {
     static let pinWindowWhenDisplayed = Key<Bool>(
         "EZConfiguration_kPinWindowWhenDisplayed", default: false
     )
-
-    static let allowCrashLog = Key<Bool>("EZConfiguration_kAllowCrashLogKey", default: true)
-    static let allowAnalytics = Key<Bool>("EZConfiguration_kAllowAnalyticsKey", default: true)
 
     static let clearQueryWhenInputTranslate = Key<Bool>(
         "EZConfiguration_kClearInputKey", default: false

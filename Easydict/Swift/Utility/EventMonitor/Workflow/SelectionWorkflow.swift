@@ -171,7 +171,7 @@ final class SelectionWorkflow {
 
     private func tryForceGetSelectedText(_ completion: @escaping (SelectedTextSnapshot?) -> ()) {
         if isFrontmostAppSelf() {
-            logInfo("Frontmost app is Easydict, skip force get selected text")
+            logInfo("Frontmost app is this app, skip force get selected text")
             completion(nil)
             return
         }
@@ -330,7 +330,7 @@ final class SelectionWorkflow {
         let application = contextProvider?.frontmostApplication
         let bundleID = application?.bundleIdentifier ?? ""
         if isFrontmostAppSelf() {
-            logInfo("Frontmost app is Easydict, skip force get selected text")
+            logInfo("Frontmost app is this app, skip force get selected text")
             return false
         }
 

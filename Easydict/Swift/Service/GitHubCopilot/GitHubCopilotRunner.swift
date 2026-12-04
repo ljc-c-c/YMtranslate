@@ -192,7 +192,7 @@ final class GitHubCopilotRunner: @unchecked Sendable {
     /// left behind for the caller to miss.
     static func makeSandboxDirectory() throws -> Sandbox {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("easydict-copilot-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("ymtranslate-copilot-\(UUID().uuidString)", isDirectory: true)
         let home = root.appendingPathComponent("home", isDirectory: true)
         let working = root.appendingPathComponent("work", isDirectory: true)
         let logs = root.appendingPathComponent("logs", isDirectory: true)
@@ -647,7 +647,7 @@ private struct GitHubCopilotInvocationContext: @unchecked Sendable {
     let stopProcess: () -> ()
     let usageSink: (GitHubCopilotUsage?) -> ()
     let buffers = GitHubCopilotOutputBuffers()
-    let ioQueue = DispatchQueue(label: "com.easydict.github-copilot-output", qos: .userInitiated)
+    let ioQueue = DispatchQueue(label: "com.ymtranslate.github-copilot-output", qos: .userInitiated)
 }
 
 // MARK: - GitHubCopilotOutputBuffers

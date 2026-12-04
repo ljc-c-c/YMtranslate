@@ -414,7 +414,7 @@ final class ClaudeCodeRunner: @unchecked Sendable {
     /// Shared serial queue for all I/O handler dispatches across invocations.
     /// Reusing one queue avoids the overhead of creating a new DispatchQueue per translation.
     private static let ioQueue = DispatchQueue(
-        label: "com.easydict.claude-code-runner-io",
+        label: "com.ymtranslate.claude-code-runner-io",
         qos: .userInitiated
     )
 

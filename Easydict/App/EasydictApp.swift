@@ -9,7 +9,6 @@
 import Combine
 import Defaults
 import SettingsAccess
-import Sparkle
 import SwiftUI
 
 // MARK: - EasydictCmpatibilityEntry
@@ -20,10 +19,8 @@ enum EasydictCmpatibilityEntry {
         AppPathMigration.prepareForLaunch()
         parseArmguments()
 
-        // Capturing crash logs must be placed first.
+        // Capturing crash logs must be placed first. Logs stay on this Mac.
         MMCrash.registerHandler()
-        AnalyticsService.setupCrashService()
-        AnalyticsService.logAppInfo()
 
         // Workaround for macOS 26 Tahoe WindowServer high GPU load: NSWindow subclasses
         // that directly override `_cornerMask` defeat AppKit's mask cache and force the

@@ -9,7 +9,6 @@
 import Defaults
 import SettingsAccess
 import SFSafeSymbols
-import Sparkle
 import SwiftUI
 import ZipArchive
 
@@ -23,10 +22,6 @@ struct MenuItemView: View {
         // 比如 Stepper、Slider 等，像基本的 Button、Text、Divider、Image 等还是能正常显示的。
         // Button 和Label的systemImage是不会渲染的
         Group {
-            versionItem
-
-            Divider()
-
             inputItem.keyboardShortcut(.inputTranslate)
             selectWordItem.keyboardShortcut(.selectTranslate)
             pasteboardTranslateItem.keyboardShortcut(.pasteboardTranslate)
@@ -54,18 +49,11 @@ struct MenuItemView: View {
             Divider()
 
             settingItem.keyboardShortcut(.init(","))
-            if Bundle.main.isUpdateCheckEnabled {
-                checkUpdateItem
-            }
             helpItem
 
             Divider()
 
             quitItem.keyboardShortcut(.init("q"))
-        }
-        .task(id: includeBetaUpdates) {
-            guard Bundle.main.isUpdateCheckEnabled else { return }
-            latestVersion = await GitHubReleaseFetcher.latestVersion(includePrerelease: includeBetaUpdates)
         }
     }
 
@@ -77,28 +65,9 @@ struct MenuItemView: View {
 
     // MARK: Private
 
-    @ObservedObject private var store = MenuItemStore()
-
-    @State private var currentVersion =
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-
-    @State private var latestVersion: String?
-
-    @Environment(\.openURL) private var openURL
-
     @Default(.showOCRMenuItems) private var showOCRMenuItems
     @Default(.mouseSelectTranslateWindowType) private var mouseSelectTranslateWindowType
     @Default(.shortcutSelectTranslateWindowType) private var shortcutSelectTranslateWindowType
-    @Default(.includeBetaUpdates) private var includeBetaUpdates
-
-    private var versionString: String {
-        let defaultLabel = "\(Bundle.main.applicationName)  \(currentVersion)"
-        if let latestVersion, GitHubReleaseFetcher.isNewer(latestVersion, than: currentVersion) {
-            return defaultLabel + "  (✨\(latestVersion) )"
-        } else {
-            return defaultLabel
-        }
-    }
 
     @ViewBuilder private var screenshotItem: some View {
         menuItem(for: .snipTranslate)
@@ -142,13 +111,6 @@ struct MenuItemView: View {
 
     // MARK: - Other Items
 
-    /// Version item
-    @ViewBuilder private var versionItem: some View {
-        Button(versionString) {
-            openURL(AppConstants.releasesURL)
-        }
-    }
-
     /// Settings item
     @ViewBuilder private var settingItem: some View {
         let titleKey = LocalizedStringKey("Settings...")
@@ -174,16 +136,6 @@ struct MenuItemView: View {
         }
     }
 
-    /// Check Updates item
-    @ViewBuilder private var checkUpdateItem: some View {
-        Button("check_updates") {
-            logInfo("Check Updates")
-            NSApp.activateApp()
-            MyConfiguration.shared.updater.checkForUpdates()
-        }
-        .disabled(!store.canCheckForUpdates)
-    }
-
     /// Quit item
     @ViewBuilder private var quitItem: some View {
         Button("quit") {
@@ -195,10 +147,6 @@ struct MenuItemView: View {
     /// Help item
     @ViewBuilder private var helpItem: some View {
         Menu("Help") {
-            Button("Feedback") {
-                logInfo("Open Feedback")
-                openURL(AppConstants.issuesURL)
-            }
             Button("Export Log") {
                 exportLogAction()
             }
@@ -223,7 +171,7 @@ struct MenuItemView: View {
         let downloadDirectory = FileManager.default.urls(
             for: .downloadsDirectory, in: .userDomainMask
         )[0]
-        let zipPath = downloadDirectory.appendingPathComponent("Easydict log \(dataString).zip")
+        let zipPath = downloadDirectory.appendingPathComponent("\(Bundle.main.applicationName) log \(dataString).zip")
             .path(percentEncoded: false)
         let success = SSZipArchive.createZipFile(
             atPath: zipPath,
@@ -290,22 +238,6 @@ private struct MenuItemBuilder: View {
             }
         }
     }
-}
-
-// MARK: - MenuItemStore
-
-final class MenuItemStore: ObservableObject {
-    // MARK: Lifecycle
-
-    init() {
-        MyConfiguration.shared.updater
-            .publisher(for: \.canCheckForUpdates)
-            .assign(to: &$canCheckForUpdates)
-    }
-
-    // MARK: Internal
-
-    @Published var canCheckForUpdates = false
 }
 
 #Preview {

@@ -44,26 +44,6 @@ struct AboutTab: View {
 
                 HStack(spacing: 15) {
                     Button {
-                        NSWorkspace.shared.open(
-                            URL(string: "https://github.com/tisfeng/Easydict")!
-                        )
-                    } label: {
-                        Label("setting.about.github_link", systemSymbol: .starFill)
-                    }
-
-                    Button {
-                        NSWorkspace.shared
-                            .open(
-                                URL(
-                                    string:
-                                    "https://github.com/tisfeng/Easydict/graphs/contributors"
-                                )!
-                            )
-                    } label: {
-                        Label("setting.about.contributor_link", systemSymbol: .person3Fill)
-                    }
-
-                    Button {
                         HostWindowManager.shared.showAcknowWindow()
                     } label: {
                         Label("setting.about.acknowledgements", systemSymbol: .checkmarkSealFill)

@@ -42,17 +42,15 @@
 
     NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
     NSString *bundleID = app.bundleIdentifier;
-    NSString *textLengthRange = [EZAnalyticsService textLengthRange:replacementString];
     BOOL useCompatibilityMode = MyConfiguration.shared.enableCompatibilityReplace;
 
     NSDictionary *parameters = @{
         @"floating_window_type" : @(EZWindowManager.shared.floatingWindowType),
         @"app_name" : app.localizedName,
         @"bundle_id" : bundleID,
-        @"text_length" : textLengthRange,
+        @"text_length" : @(replacementString.length),
         @"use_compatibility_mode" : @(useCompatibilityMode)
     };
-    [EZAnalyticsService logEventWithName:@"replace_selected_text" parameters:parameters];
     MMLogInfo(@"repalce selected text: %@", parameters);
 
     /**

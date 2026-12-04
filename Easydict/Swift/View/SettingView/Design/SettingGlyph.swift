@@ -19,8 +19,8 @@ enum SettingGlyph: String {
     case translate, textScan, speech
 
     // General
-    case firstLanguage, secondLanguage, detectLanguage, markdown, globe, appearance, checkUpdate
-    case autoUpdate, beta, launch, menuBarHide, menuBarIcon, fontSize
+    case firstLanguage, secondLanguage, detectLanguage, markdown, globe, appearance
+    case beta, launch, menuBarHide, menuBarIcon, fontSize
 
     // Query
     case autoQuerySelected, autoQueryOCR, autoQueryPasted, autoQueryTyping, autoPlay, pronunciation
@@ -42,7 +42,7 @@ enum SettingGlyph: String {
     case anki, notebook, folder, endpoint, deck, cardModel, fieldMapping, preview
 
     // Advanced, privacy and lists
-    case httpServer, httpPort, localSave, crashLog, analytics, statement, youdaoVoice, history, search
+    case httpServer, httpPort, localSave, statement, youdaoVoice, history, search
 
     // Shortcut actions
     case scInputTranslate, scSnipTranslate, scSelectTranslate, scMiniWindow, scPasteTranslate
