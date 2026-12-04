@@ -64,4 +64,6 @@ enum ServiceConfigurationKey: String {
     case codexAccessMode
     case codexManagedModel
     case codexManagedReasoningEffort
+    case useCustomAPI
+    case builtInModel
 }

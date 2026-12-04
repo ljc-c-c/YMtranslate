@@ -25,12 +25,18 @@ struct StreamConfigurationView: View {
         showSupportedModelsSection: Bool = true,
         showUsedModelSection: Bool = true,
         showCustomPromptSection: Bool = true,
+        showPromptModesSection: Bool? = nil,
+        promptModeScope: PromptModeScope = .translation,
         showTranslationToggle: Bool = true,
         showSentenceToggle: Bool = true,
         showDictionaryToggle: Bool = true,
         showUsageStatusPicker: Bool = true,
         showThinkTagContent: Bool = true,
         showStreamingToggle: Bool = false,
+        staticModelSelectionKey: Defaults.Key<String>? = nil,
+        staticModelValues: [String]? = nil,
+        requiredKeysOverride: [Defaults.Key<String>]? = nil,
+        topAccessory: AnyView? = nil,
         validationAction: (() -> ())? = nil,
         validationDisabled: Bool = false
     ) {
@@ -42,12 +48,18 @@ struct StreamConfigurationView: View {
         self.showSupportedModelsSection = showSupportedModelsSection
         self.showUsedModelSection = showUsedModelSection
         self.showCustomPromptSection = showCustomPromptSection
+        self.showPromptModesSection = showPromptModesSection ?? showCustomPromptSection
+        self.promptModeScope = promptModeScope
         self.showTranslationToggle = showTranslationToggle
         self.showSentenceToggle = showSentenceToggle
         self.showDictionaryToggle = showDictionaryToggle
         self.showUsageStatusPicker = showUsageStatusPicker
         self.showThinkTagSection = showThinkTagContent
         self.showStreamingToggle = showStreamingToggle
+        self.staticModelSelectionKey = staticModelSelectionKey
+        self.staticModelValues = staticModelValues
+        self.requiredKeysOverride = requiredKeysOverride
+        self.topAccessory = topAccessory
         self.validationAction = validationAction
         self.validationDisabled = validationDisabled
 
@@ -71,12 +83,18 @@ struct StreamConfigurationView: View {
     let showSupportedModelsSection: Bool
     let showUsedModelSection: Bool
     let showCustomPromptSection: Bool
+    let showPromptModesSection: Bool
+    let promptModeScope: PromptModeScope
     let showTranslationToggle: Bool
     let showSentenceToggle: Bool
     let showDictionaryToggle: Bool
     let showUsageStatusPicker: Bool
     let showThinkTagSection: Bool
     let showStreamingToggle: Bool
+    let staticModelSelectionKey: Defaults.Key<String>?
+    let staticModelValues: [String]?
+    let requiredKeysOverride: [Defaults.Key<String>]?
+    let topAccessory: AnyView?
     let validationAction: (() -> ())?
     let validationDisabled: Bool
 
@@ -94,10 +112,14 @@ struct StreamConfigurationView: View {
         ServiceConfigurationSecretSectionView(
             service: service,
             observeKeys: service.observeKeys,
-            requiredKeys: service.apiKeyRequirement() == .none ? [] : nil,
+            requiredKeys: requiredKeysOverride ?? (service.apiKeyRequirement() == .none ? [] : nil),
             validationAction: validationAction,
             validationDisabled: validationDisabled
         ) {
+            if let topAccessory {
+                topAccessory
+            }
+
             if showCustomNameSection {
                 InputCell(
                     textFieldTitleKey: "service.configuration.custom_openai.name.title",
@@ -165,11 +187,19 @@ struct StreamConfigurationView: View {
             }
 
             if showUsedModelSection {
-                PickerCell(
-                    titleKey: "service.configuration.openai.model.title",
-                    selectionKey: service.modelKey,
-                    valuesKey: service.validModelsKey
-                )
+                if let staticModelSelectionKey, let staticModelValues {
+                    StaticStringPickerCell(
+                        titleKey: "service.configuration.openai.model.title",
+                        selectionKey: staticModelSelectionKey,
+                        values: staticModelValues
+                    )
+                } else {
+                    PickerCell(
+                        titleKey: "service.configuration.openai.model.title",
+                        selectionKey: service.modelKey,
+                        valuesKey: service.validModelsKey
+                    )
+                }
             }
 
             if service.supportsReasoningEffort {
@@ -180,9 +210,11 @@ struct StreamConfigurationView: View {
                 )
             }
 
-            if showCustomPromptSection {
-                TranslationPromptModesSection()
+            if showPromptModesSection {
+                TranslationPromptModesSection(scope: promptModeScope)
+            }
 
+            if showCustomPromptSection {
                 ToggleCell(
                     titleKey: "service.configuration.openai.enable_custom_prompt.title",
                     key: service.enableCustomPromptKey,
@@ -643,4 +675,187 @@ private struct RemoteModelRow: Identifiable {
     let id: String
     let exists: Bool
     let groupName: String?
+}
+
+// MARK: - StaticStringPickerCell
+
+private struct StaticStringPickerCell: View {
+    // MARK: Lifecycle
+
+    init(
+        titleKey: LocalizedStringKey,
+        selectionKey: Defaults.Key<String>,
+        values: [String]
+    ) {
+        self.titleKey = titleKey
+        self._selection = .init(selectionKey)
+        self.values = values
+    }
+
+    // MARK: Internal
+
+    let titleKey: LocalizedStringKey
+    let values: [String]
+
+    @Default var selection: String
+
+    var body: some View {
+        Picker(titleKey, selection: $selection) {
+            ForEach(values, id: \.self) { value in
+                Text(value).tag(value)
+            }
+        }
+    }
+}
+
+// MARK: - AIToolConfigurationView
+
+/// Configuration view for AI Tools (Polishing, Summary, Explain):
+/// lets users switch between built-in free AI and their own OpenAI-compatible API,
+/// import credentials from an existing configured service, sync across all three tools,
+/// and customize/switch prompt styles per tool.
+struct AIToolConfigurationView: View {
+    // MARK: Lifecycle
+
+    init(service: AIToolService) {
+        self.service = service
+        self._useCustomAPI = .init(service.useCustomAPIKey)
+        self._apiKey = .init(service.apiKeyKey)
+        self._endpoint = .init(service.endpointKey)
+    }
+
+    // MARK: Internal
+
+    let service: AIToolService
+
+    var body: some View {
+        StreamConfigurationView(
+            service: service,
+            showCustomNameSection: false,
+            showAPIKeySection: useCustomAPI,
+            showEndpointSection: useCustomAPI,
+            showSupportedModelsSection: useCustomAPI,
+            showUsedModelSection: true,
+            showCustomPromptSection: false,
+            showPromptModesSection: true,
+            promptModeScope: service.promptModeScope,
+            showTranslationToggle: false,
+            showSentenceToggle: false,
+            showDictionaryToggle: false,
+            showUsageStatusPicker: true,
+            showThinkTagContent: true,
+            showStreamingToggle: useCustomAPI,
+            staticModelSelectionKey: useCustomAPI ? nil : service.builtInModelKey,
+            staticModelValues: useCustomAPI ? nil : AIToolService.builtInModels,
+            requiredKeysOverride: useCustomAPI ? nil : [],
+            topAccessory: AnyView(apiSourceSection)
+        )
+        .id("\(service.serviceType().rawValue)-\(useCustomAPI)")
+    }
+
+    // MARK: Private
+
+    @State private var feedbackMessage = ""
+    @State private var feedbackResetTask: Task<(), Never>?
+
+    @Default private var useCustomAPI: Bool
+    @Default private var apiKey: String
+    @Default private var endpoint: String
+
+    private var apiSourceBinding: Binding<Bool> {
+        Binding(
+            get: { useCustomAPI },
+            set: { newValue in
+                service.useCustomAPI = newValue
+            }
+        )
+    }
+
+    private var canSyncToAllTools: Bool {
+        !apiKey.trim().isEmpty && !endpoint.trim().isEmpty
+    }
+
+    private var apiSourceSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("service.configuration.ai_tool.api_source.title")
+                Spacer()
+                Picker(selection: apiSourceBinding) {
+                    Text("service.configuration.ai_tool.api_source.built_in").tag(false)
+                    Text("service.configuration.ai_tool.api_source.custom").tag(true)
+                } label: {
+                    EmptyView()
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 210)
+            }
+
+            if useCustomAPI {
+                let importSources = service.availableImportableAPISources()
+                HStack(spacing: 8) {
+                    Menu {
+                        if importSources.isEmpty {
+                            Text("service.configuration.ai_tool.import_empty")
+                        } else {
+                            ForEach(importSources) { source in
+                                Button(source.title) {
+                                    service.importAPIConfiguration(from: source)
+                                    showTemporaryFeedback(
+                                        String(
+                                            format: String(localized: "service.configuration.ai_tool.imported_format"),
+                                            source.title
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    } label: {
+                        Label("service.configuration.ai_tool.import_from_existing", systemSymbol: .squareAndArrowDown)
+                    }
+                    .controlSize(.small)
+                    .disabled(importSources.isEmpty)
+
+                    Button {
+                        service.syncCustomAPIToAllAITools()
+                        showTemporaryFeedback(String(localized: "service.configuration.ai_tool.synced_all"))
+                    } label: {
+                        Label("service.configuration.ai_tool.sync_to_all", systemSymbol: .arrowClockwise)
+                    }
+                    .controlSize(.small)
+                    .disabled(!canSyncToAllTools)
+                    .help(Text("service.configuration.ai_tool.sync_to_all.help"))
+
+                    Spacer()
+
+                    if !feedbackMessage.isEmpty {
+                        HStack(spacing: 4) {
+                            Image(systemSymbol: .checkmarkCircleFill)
+                                .foregroundStyle(.green)
+                            Text(feedbackMessage)
+                                .foregroundStyle(.secondary)
+                        }
+                        .font(.caption)
+                        .transition(.opacity)
+                    }
+                }
+            }
+        }
+    }
+
+    private func showTemporaryFeedback(_ message: String) {
+        feedbackResetTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.15)) {
+            feedbackMessage = message
+        }
+        feedbackResetTask = Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    feedbackMessage = ""
+                }
+            }
+        }
+    }
 }

@@ -11,14 +11,24 @@ import SwiftUI
 
 // MARK: - TranslationPromptModesSection
 
-/// Shared prompt-mode selector and editor embedded inside LLM service configuration forms.
+/// Prompt-mode selector and editor embedded inside LLM and AI tool service configuration forms.
 struct TranslationPromptModesSection: View {
+    // MARK: Lifecycle
+
+    init(scope: PromptModeScope = .translation) {
+        self.scope = scope
+        self._storedModes = .init(scope.modesKey)
+        self._activeModeID = .init(scope.activeModeIDKey)
+    }
+
     // MARK: Internal
+
+    let scope: PromptModeScope
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("prompt_mode.section.title")
+                Text(LocalizedStringKey(scope.sectionTitleKey))
                 Spacer()
                 Picker(selection: activeModeSelection) {
                     ForEach(modes) { mode in
@@ -44,7 +54,7 @@ struct TranslationPromptModesSection: View {
                 .controlSize(.small)
             }
 
-            Text("prompt_mode.section.footnote")
+            Text(LocalizedStringKey(scope.sectionFootnoteKey))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -76,13 +86,13 @@ struct TranslationPromptModesSection: View {
     @State private var draftSystemPrompt = ""
     @State private var draftUserPrompt = ""
 
-    @Default(.translationPromptModes) private var storedModes
-    @Default(.activeTranslationPromptModeID) private var activeModeID
+    @Default private var storedModes: [TranslationPromptMode]
+    @Default private var activeModeID: String
 
     private var modes: [TranslationPromptMode] {
         var list = storedModes
         let existing = Set(list.map(\.id))
-        let missing = TranslationPromptMode.builtInDefaults.filter { !existing.contains($0.id) }
+        let missing = scope.builtInDefaults.filter { !existing.contains($0.id) }
         if !missing.isEmpty {
             list = missing + list
         }
@@ -92,14 +102,14 @@ struct TranslationPromptModesSection: View {
     private var currentEditingMode: TranslationPromptMode {
         modes.first(where: { $0.id == editingModeID })
             ?? modes.first(where: { $0.id == activeModeID })
-            ?? .defaultMode
+            ?? scope.defaultMode
     }
 
     private var activeModeSelection: Binding<String> {
         Binding(
-            get: { TranslationPromptModeStore.activeModeID },
+            get: { TranslationPromptModeStore.activeModeID(for: scope) },
             set: { newID in
-                TranslationPromptModeStore.selectMode(id: newID)
+                TranslationPromptModeStore.selectMode(id: newID, for: scope)
                 loadDraft(for: newID)
             }
         )
@@ -113,8 +123,8 @@ struct TranslationPromptModesSection: View {
                         modeTabButton(mode)
                     }
                     Button {
-                        let created = TranslationPromptModeStore.addCustomMode()
-                        TranslationPromptModeStore.selectMode(id: created.id)
+                        let created = TranslationPromptModeStore.addCustomMode(for: scope)
+                        TranslationPromptModeStore.selectMode(id: created.id, for: scope)
                         loadDraft(for: created.id)
                     } label: {
                         Label("prompt_mode.action.add", systemSymbol: .plus)
@@ -165,7 +175,7 @@ struct TranslationPromptModesSection: View {
                     .foregroundStyle(.secondary)
                 TextEditorWithPlaceholder(
                     text: $draftUserPrompt,
-                    placeholder: "prompt_mode.field.user_prompt.placeholder",
+                    placeholder: LocalizedStringKey(scope.userPromptPlaceholderKey),
                     font: .callout,
                     lineSpacing: 3
                 )
@@ -182,26 +192,26 @@ struct TranslationPromptModesSection: View {
             }
 
             HStack {
-                if currentEditingMode.id != TranslationPromptModeStore.activeModeID {
+                if currentEditingMode.id != TranslationPromptModeStore.activeModeID(for: scope) {
                     Button("prompt_mode.action.use_now") {
-                        TranslationPromptModeStore.selectMode(id: currentEditingMode.id)
+                        TranslationPromptModeStore.selectMode(id: currentEditingMode.id, for: scope)
                     }
                     .controlSize(.small)
                 }
 
                 Spacer()
 
-                if currentEditingMode.isBuiltIn {
+                if currentEditingMode.isBuiltIn(in: scope) {
                     Button("prompt_mode.action.reset") {
-                        TranslationPromptModeStore.resetBuiltInMode(id: currentEditingMode.id)
+                        TranslationPromptModeStore.resetBuiltInMode(id: currentEditingMode.id, for: scope)
                         loadDraft(for: currentEditingMode.id)
                     }
                     .controlSize(.small)
                 } else {
                     Button("prompt_mode.action.delete", role: .destructive) {
                         let idToDelete = currentEditingMode.id
-                        TranslationPromptModeStore.deleteMode(id: idToDelete)
-                        loadDraft(for: TranslationPromptModeStore.activeModeID)
+                        TranslationPromptModeStore.deleteMode(id: idToDelete, for: scope)
+                        loadDraft(for: TranslationPromptModeStore.activeModeID(for: scope))
                     }
                     .controlSize(.small)
                 }
@@ -217,7 +227,7 @@ struct TranslationPromptModesSection: View {
 
     private func modeTabButton(_ mode: TranslationPromptMode) -> some View {
         let isEditing = mode.id == currentEditingMode.id
-        let isActive = mode.id == TranslationPromptModeStore.activeModeID
+        let isActive = mode.id == TranslationPromptModeStore.activeModeID(for: scope)
         return Button {
             loadDraft(for: mode.id)
         } label: {
@@ -241,7 +251,7 @@ struct TranslationPromptModesSection: View {
     }
 
     private func loadDraft(for id: String) {
-        let target = modes.first(where: { $0.id == id }) ?? .defaultMode
+        let target = modes.first(where: { $0.id == id }) ?? scope.defaultMode
         editingModeID = target.id
         draftName = target.name
         draftSystemPrompt = target.systemPrompt
@@ -257,6 +267,6 @@ struct TranslationPromptModesSection: View {
             userPrompt: draftUserPrompt
         )
         guard updated != mode else { return }
-        TranslationPromptModeStore.updateMode(updated)
+        TranslationPromptModeStore.updateMode(updated, for: scope)
     }
 }

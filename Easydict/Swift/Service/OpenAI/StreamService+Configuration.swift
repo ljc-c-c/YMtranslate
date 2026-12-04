@@ -40,6 +40,25 @@ extension StreamService {
                 self?.supportedModelsTextDidChanged($0.newValue)
             }
             .store(in: &cancellables)
+
+        if let aiTool = self as? AIToolService {
+            Defaults.publisher(aiTool.useCustomAPIKey, options: [])
+                .removeDuplicates()
+                .throttle(for: 0.1, scheduler: DispatchQueue.main, latest: true)
+                .sink { [weak aiTool] _ in
+                    aiTool?.notifyServiceConfigurationChanged(autoQuery: false)
+                }
+                .store(in: &cancellables)
+
+            Defaults.publisher(aiTool.builtInModelKey, options: [])
+                .removeDuplicates()
+                .throttle(for: 0.1, scheduler: DispatchQueue.main, latest: true)
+                .sink { [weak aiTool] _ in
+                    guard let aiTool, !aiTool.useCustomAPI else { return }
+                    aiTool.notifyServiceConfigurationChanged(autoQuery: true)
+                }
+                .store(in: &cancellables)
+        }
     }
 
     func cancelSubscribers() {

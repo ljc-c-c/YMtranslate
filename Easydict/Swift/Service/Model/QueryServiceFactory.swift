@@ -176,6 +176,13 @@ final class QueryServiceFactory: NSObject {
         }
         guard let registration = registration(for: identifier.serviceType) else { return nil }
 
+        let apiKeyRequirement: ServiceAPIKeyRequirement = if AIToolService.allToolServiceTypes
+            .contains(registration.serviceType) {
+            AIToolService.isUsingCustomAPI(for: registration.serviceType) ? .userProvided : .builtIn
+        } else {
+            registration.apiKeyRequirement
+        }
+
         return QueryServiceMetadata(
             serviceType: registration.serviceType,
             uuid: identifier.uuid,
@@ -184,7 +191,7 @@ final class QueryServiceFactory: NSObject {
                 uuid: identifier.uuid,
                 fallbackKey: registration.titleKey
             ),
-            apiKeyRequirement: registration.apiKeyRequirement,
+            apiKeyRequirement: apiKeyRequirement,
             isStream: registration.serviceClass is StreamService.Type,
             allowsMultipleInstances: registration.allowsMultipleInstances
         )

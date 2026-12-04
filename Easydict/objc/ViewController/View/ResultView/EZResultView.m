@@ -552,9 +552,10 @@
         return;
     }
 
-    NSArray<NSString *> *titles = EZTranslationPromptModeStore.optionTitles;
-    NSArray<NSString *> *modeIDs = EZTranslationPromptModeStore.optionIDs;
-    NSString *currentID = EZTranslationPromptModeStore.activeModeID;
+    NSString *serviceType = service.serviceType ?: @"";
+    NSArray<NSString *> *titles = [EZTranslationPromptModeStore optionTitlesForServiceType:serviceType];
+    NSArray<NSString *> *modeIDs = [EZTranslationPromptModeStore optionIDsForServiceType:serviceType];
+    NSString *currentID = [EZTranslationPromptModeStore activeModeIDForServiceType:serviceType];
     NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray arrayWithCapacity:titles.count];
     for (NSUInteger i = 0; i < titles.count; i++) {
         [items addObject:[[EZPopupMenuItem alloc] initWithTitle:titles[i]
@@ -568,8 +569,8 @@
             return;
         }
         NSString *selectedID = modeIDs[index];
-        BOOL changed = ![selectedID isEqualToString:EZTranslationPromptModeStore.activeModeID];
-        [EZTranslationPromptModeStore selectModeWithID:selectedID];
+        BOOL changed = ![selectedID isEqualToString:[EZTranslationPromptModeStore activeModeIDForServiceType:serviceType]];
+        [EZTranslationPromptModeStore selectModeWithID:selectedID forServiceType:serviceType];
         [self updatePromptModeButton];
         if (changed && self.retryBlock && self.result && self.result.queryModel.queryText.length > 0) {
             self.retryBlock(self.result);
@@ -578,11 +579,14 @@
 }
 
 - (EZGlassChipTone)currentPromptModeTone {
-    NSString *modeID = EZTranslationPromptModeStore.activeModeID;
-    if ([modeID isEqualToString:@"default"]) {
+    NSString *serviceType = self.service.serviceType ?: @"";
+    NSString *modeID = [EZTranslationPromptModeStore activeModeIDForServiceType:serviceType];
+    if ([modeID isEqualToString:@"default"]
+        || [modeID isEqualToString:@"daily"]
+        || [modeID isEqualToString:@"concise"]) {
         return EZGlassChipToneBlue;
     }
-    if ([modeID isEqualToString:@"manga"]) {
+    if ([modeID isEqualToString:@"manga"] || [modeID isEqualToString:@"detailed"]) {
         return EZGlassChipToneOrange;
     }
     if ([modeID isEqualToString:@"academic"]) {
@@ -606,7 +610,8 @@
         return;
     }
     self.promptModeButton.hidden = NO;
-    NSString *modeName = EZTranslationPromptModeStore.currentTitle;
+    NSString *serviceType = self.service.serviceType ?: @"";
+    NSString *modeName = [EZTranslationPromptModeStore currentTitleForServiceType:serviceType];
     NSString *title = [NSString stringWithFormat:@"%@ ▾", modeName];
     self.promptModeButton.title = title;
     self.promptModeButton.hoverTitle = title;
