@@ -159,6 +159,8 @@ struct StreamConfigurationView: View {
             }
 
             if showCustomPromptSection {
+                TranslationPromptModesSection()
+
                 ToggleCell(
                     titleKey: "service.configuration.openai.enable_custom_prompt.title",
                     key: service.enableCustomPromptKey,

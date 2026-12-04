@@ -271,7 +271,8 @@ public class StreamService: QueryService {
     /// Compared only in memory; credentials must never be logged or persisted in request records.
     @nonobjc
     var ocrTranslationConfiguration: [String] {
-        [
+        let promptMode = TranslationPromptModeStore.activeMode
+        return [
             String(reflecting: type(of: self)),
             serviceTypeWithUniqueIdentifier(),
             uuid,
@@ -280,6 +281,7 @@ public class StreamService: QueryService {
             apiKey,
             configuredReasoningEffort.rawValue,
             String(enableCustomPrompt), String(enableStreaming),
+            promptMode.id, promptMode.systemPrompt, promptMode.userPrompt,
         ]
     }
 

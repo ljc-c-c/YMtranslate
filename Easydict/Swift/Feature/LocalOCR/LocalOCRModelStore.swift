@@ -363,6 +363,7 @@ final class OCRModeSwitcher: NSObject {
     static func select(_ serviceID: String, in window: NSWindow?) {
         guard Defaults[.ocrServiceID] != serviceID else { return }
         Defaults[.ocrServiceID] = serviceID
+        TranslationPromptModeStore.syncWithOCRServiceChange(to: serviceID)
         NotificationCenter.default.post(name: .ocrModesDidChange, object: window)
     }
 
@@ -381,6 +382,7 @@ final class OCRModeSwitcher: NSObject {
         Defaults[.ocrSwitcherServiceIDs].removeAll { $0 == serviceID }
         if Defaults[.ocrServiceID] == serviceID {
             Defaults[.ocrServiceID] = ServiceType.apple.rawValue
+            TranslationPromptModeStore.syncWithOCRServiceChange(to: ServiceType.apple.rawValue)
         }
     }
 }

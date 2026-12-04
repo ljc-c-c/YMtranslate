@@ -105,7 +105,8 @@ struct OCRServicePage: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .bobPluginsDidChange)) { _ in refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .ocrModesDidChange)) { _ in refresh() }
-        .onChange(of: ocrServiceID) { _ in
+        .onChange(of: ocrServiceID) { newValue in
+            TranslationPromptModeStore.syncWithOCRServiceChange(to: newValue)
             NotificationCenter.default.post(name: .ocrModesDidChange, object: nil)
         }
         .onReceive(NotificationCenter.default.publisher(for: .serviceHasUpdated)) { _ in refresh() }

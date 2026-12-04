@@ -23,6 +23,7 @@
 @property (nonatomic, strong) NSImageView *serviceIcon;
 @property (nonatomic, strong) NSTextField *serviceNameLabel;
 @property (nonatomic, strong) EZButton *serviceModelButton;
+@property (nonatomic, strong) EZButton *promptModeButton;
 @property (nonatomic, strong) NSImageView *errorImageView;
 @property (nonatomic, strong) EZLoadingAnimationView *loadingView;
 @property (nonatomic, strong) EZHoverButton *arrowButton;
@@ -45,6 +46,10 @@
     [NSNotificationCenter.defaultCenter addObserver:self
                                           selector:@selector(copilotModelsDidChange:)
                                               name:NSNotification.githubCopilotModelsDidChange
+                                            object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                          selector:@selector(promptModeDidChange:)
+                                              name:EZTranslationPromptModeStore.didChangeNotificationName
                                             object:nil];
     [self ez_applyGlassRole:EZGlassRoleCard cornerRadius:EZGlassCardCornerRadius];
     
@@ -97,6 +102,18 @@
         button.titleColor = NSColor.secondaryLabelColor;
     }];
     self.serviceModelButton.mas_key = @"modelButton";
+
+    self.promptModeButton = [[EZButton alloc] init];
+    [self addSubview:self.promptModeButton];
+    self.promptModeButton.bordered = NO;
+    self.promptModeButton.titleFont = [NSFont systemFontOfSize:10.5 weight:NSFontWeightMedium];
+    self.promptModeButton.lineBreakMode = NSLineBreakByTruncatingTail;
+    [EZGlassStyle styleChipButton:self.promptModeButton];
+    [self.promptModeButton executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
+        button.titleColor = NSColor.secondaryLabelColor;
+    }];
+    self.promptModeButton.mas_key = @"promptModeButton";
+    self.promptModeButton.hidden = YES;
     
     self.errorImageView = [NSImageView mm_make:^(NSImageView *imageView) {
         mm_strongify(self);
@@ -191,15 +208,21 @@
         make.centerY.equalTo(self.topBarView);
         make.height.mas_equalTo(18);
     }];
+
+    [self.promptModeButton mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.left.equalTo(self.serviceModelButton.mas_right).offset(5);
+        make.centerY.equalTo(self.topBarView);
+        make.height.mas_equalTo(18);
+    }];
     
     [self.errorImageView mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.serviceModelButton.mas_right).offset(5);
+        make.left.equalTo(self.promptModeButton.mas_right).offset(5);
         make.centerY.equalTo(self.topBarView);
         make.size.mas_equalTo(iconSize);
     }];
     
     [self.loadingView mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.serviceModelButton.mas_right).offset(3);
+        make.left.equalTo(self.promptModeButton.mas_right).offset(3);
         make.centerY.equalTo(self.topBarView);
         make.height.equalTo(self.topBarView);
     }];
@@ -268,10 +291,15 @@
     
     if ([self isLLLStreamService:service]) {
         [self updateServiceModelButton];
+        [self updatePromptModeButton];
 
         [self.serviceModelButton setClickBlock:^(EZButton *_Nonnull button) {
             mm_strongify(self);
             [self showModelSelectionMenu:button];
+        }];
+        [self.promptModeButton setClickBlock:^(EZButton *_Nonnull button) {
+            mm_strongify(self);
+            [self showPromptModeSelectionMenu:button];
         }];
     } else {
         self.serviceModelButton.title = @"";
@@ -279,6 +307,13 @@
         self.serviceModelButton.highlightTitle = @"";
         self.serviceModelButton.toolTip = nil;
         self.serviceModelButton.clickBlock = nil;
+
+        self.promptModeButton.hidden = YES;
+        self.promptModeButton.title = @"";
+        self.promptModeButton.hoverTitle = @"";
+        self.promptModeButton.highlightTitle = @"";
+        self.promptModeButton.toolTip = nil;
+        self.promptModeButton.clickBlock = nil;
     }
     
     self.wordResultView.service = service;
@@ -321,14 +356,20 @@
     }];
     
     CGFloat modelButtonWidth = 0;
+    CGFloat promptModeButtonWidth = 0;
     if ([self isLLLStreamService:self.service]) {
         [self.serviceModelButton sizeToFit];
-        // 120 is fit for model name `llama-3.1-70b-versatile`; 12 pt of side padding for the button fill.
-        modelButtonWidth = MIN(self.serviceModelButton.width + 12, 120 * [self windowWidthRatio]);
+        modelButtonWidth = MIN(self.serviceModelButton.width + 12, 112 * [self windowWidthRatio]);
+
+        [self.promptModeButton sizeToFit];
+        promptModeButtonWidth = MIN(self.promptModeButton.width + 12, 76 * [self windowWidthRatio]);
     }
 
     [self.serviceModelButton mas_updateConstraints:^(MASConstraintMaker *make) {
         make.width.mas_equalTo(modelButtonWidth);
+    }];
+    [self.promptModeButton mas_updateConstraints:^(MASConstraintMaker *make) {
+        make.width.mas_equalTo(promptModeButtonWidth);
     }];
     
     [super updateConstraints];
@@ -488,6 +529,64 @@
     self.serviceModelButton.highlightTitle = title;
     self.serviceModelButton.toolTip = [service modelSelectionTitleFor:service.model];
     [self setNeedsUpdateConstraints:YES];
+}
+
+- (void)showPromptModeSelectionMenu:(EZButton *)sender {
+    EZStreamService *service = (EZStreamService *)self.service;
+    if (![self isLLLStreamService:service]) {
+        return;
+    }
+
+    NSArray<NSString *> *titles = EZTranslationPromptModeStore.optionTitles;
+    NSArray<NSString *> *modeIDs = EZTranslationPromptModeStore.optionIDs;
+    NSString *currentID = EZTranslationPromptModeStore.activeModeID;
+    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray arrayWithCapacity:titles.count];
+    for (NSUInteger i = 0; i < titles.count; i++) {
+        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:titles[i]
+                                                        checked:[modeIDs[i] isEqualToString:currentID]]];
+    }
+
+    mm_weakify(self);
+    [EZPopupMenu showItems:items fromView:sender onSelect:^(NSInteger index) {
+        mm_strongify(self);
+        if (index < 0 || index >= (NSInteger)modeIDs.count || self.service != service) {
+            return;
+        }
+        NSString *selectedID = modeIDs[index];
+        BOOL changed = ![selectedID isEqualToString:EZTranslationPromptModeStore.activeModeID];
+        [EZTranslationPromptModeStore selectModeWithID:selectedID];
+        [self updatePromptModeButton];
+        if (changed && self.retryBlock && self.result && self.result.queryModel.queryText.length > 0) {
+            self.retryBlock(self.result);
+        }
+    }];
+}
+
+- (void)updatePromptModeButton {
+    if (![self isLLLStreamService:self.service]) {
+        self.promptModeButton.hidden = YES;
+        return;
+    }
+    self.promptModeButton.hidden = NO;
+    NSString *modeName = EZTranslationPromptModeStore.currentTitle;
+    NSString *title = [NSString stringWithFormat:@"%@ ▾", modeName];
+    self.promptModeButton.title = title;
+    self.promptModeButton.hoverTitle = title;
+    self.promptModeButton.highlightTitle = title;
+    self.promptModeButton.toolTip = [NSString stringWithFormat:@"%@: %@",
+                                     NSLocalizedString(@"prompt_mode.switcher.tooltip", nil),
+                                     modeName];
+    [self setNeedsUpdateConstraints:YES];
+}
+
+- (void)promptModeDidChange:(NSNotification *)notification {
+    if ([self isLLLStreamService:self.service]) {
+        [self updatePromptModeButton];
+    }
+}
+
+- (void)dealloc {
+    [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
 - (void)copilotModelsDidChange:(NSNotification *)notification {
