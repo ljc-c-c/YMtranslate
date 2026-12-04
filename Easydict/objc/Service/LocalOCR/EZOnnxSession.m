@@ -34,6 +34,19 @@ static BOOL EZOnnxCheck(OrtStatus *status, NSError **error) {
     return NO;
 }
 
+/// Give back unused CPU arena memory after inference while keeping the model loaded.
+static OrtRunOptions *EZOnnxCreateRunOptions(void) {
+    OrtRunOptions *options = NULL;
+    if (!EZOnnxCheck(gOrtApi->CreateRunOptions(&options), NULL)) {
+        return NULL;
+    }
+    if (!EZOnnxCheck(gOrtApi->AddRunConfigEntry(options, "memory.enable_memory_arena_shrinkage", "cpu:0"), NULL)) {
+        gOrtApi->ReleaseRunOptions(options);
+        return NULL;
+    }
+    return options;
+}
+
 @interface EZOnnxTensor ()
 @property (nonatomic, copy, readwrite) NSString *name;
 @property (nonatomic, copy, readwrite) NSData *data;
@@ -189,7 +202,11 @@ static BOOL EZOnnxCheck(OrtStatus *status, NSError **error) {
         outputNames[i] = self.outputNames[i].UTF8String;
     }
     const OrtValue *inputs[1] = {input};
-    status = gOrtApi->Run(_session, NULL, inputNames, inputs, 1, outputNames, outputCount, outputs);
+    OrtRunOptions *runOptions = EZOnnxCreateRunOptions();
+    status = gOrtApi->Run(_session, runOptions, inputNames, inputs, 1, outputNames, outputCount, outputs);
+    if (runOptions) {
+        gOrtApi->ReleaseRunOptions(runOptions);
+    }
     gOrtApi->ReleaseValue(input);
 
     NSMutableArray<EZOnnxTensor *> *results = nil;
