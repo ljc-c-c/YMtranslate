@@ -2091,13 +2091,10 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     NSScreen *currentScreen = window.screen ?: [EZCoordinateUtils screenForRect:window.frame] ?: NSScreen.mainScreen;
     CGRect screenVisibleFrame = currentScreen.visibleFrame;
 
-    // Keep the window top fixed: content only extends downward, and scrolls once it reaches the screen bottom,
-    // instead of pushing the whole window up.
+    // Extend downward while room remains below; when opened near the screen bottom, allow the
+    // window to shift upward into screenVisibleFrame so both the input and translation results fit.
     CGFloat windowTop = NSMaxY(window.frame);
-    CGFloat heightToScreenBottom = windowTop - NSMinY(screenVisibleFrame);
-    CGFloat minimumWindowHeight = [EZLayoutManager.shared minimumWindowSize:self.windowType].height;
-    // The scroll view below the title bar requires at least the minimum height.
-    showingWindowHeight = MIN(showingWindowHeight, MAX(heightToScreenBottom, minimumWindowHeight + titleBarHeight));
+    showingWindowHeight = MIN(showingWindowHeight, CGRectGetHeight(screenVisibleFrame));
 
     CGRect newFrame = CGRectMake(window.x, windowTop - showingWindowHeight, window.width, showingWindowHeight);
     CGRect safeFrame = [EZCoordinateUtils getSafeAreaFrame:newFrame inScreenVisibleFrame:screenVisibleFrame];
