@@ -30,9 +30,33 @@ struct ShortcutTab: View {
 
         SettingPageScaffold(page: .shortcut) {
             let total = ShortcutAction.allCases.count
-            SettingStatusChip(text: Text("setting.shortcut.summary \(assigned.count) \(total)"), tint: .indigo)
-                .contentTransition(.numericText())
-                .animation(SettingMotion.spring, value: assigned.count)
+            HStack(spacing: 8) {
+                Button {
+                    MouseRecognitionWindowManager.shared.show(from: NSApp.keyWindow)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemSymbol: .computermouse)
+                            .font(.system(size: 11.5, weight: .semibold))
+                        Text("setting.shortcut.bind_mouse")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(SettingTint.indigo.color)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(SettingTint.indigo.color.opacity(0.13)))
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(SettingTint.indigo.color.opacity(0.24), lineWidth: 0.8)
+                    )
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+
+                SettingStatusChip(text: Text("setting.shortcut.summary \(assigned.count) \(total)"), tint: .indigo)
+                    .contentTransition(.numericText())
+                    .animation(SettingMotion.spring, value: assigned.count)
+            }
         } content: {
             scopeBar
             ForEach(Array(scope.groups.enumerated()), id: \.element.id) { index, group in

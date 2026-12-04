@@ -24,6 +24,8 @@
 		6310E34D02902B666FF79C46 /* AboutSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D954E0D25DDD7B90293874EC /* AboutSettingsPage.swift */; };
 		2646C35FDF31C4AABB2DBB4C /* ShortcutScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5419F48D030A7C9F819FBADC /* ShortcutScope.swift */; };
 		FED51756CCCDCD7078628246 /* KeycapRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE951CF6E0BAFA1EF48D0F09 /* KeycapRecordView.swift */; };
+		A1B2C3D4E5F60718293A4B02 /* MouseRecognitionInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* MouseRecognitionInspector.swift */; };
+		A1B2C3D4E5F60718293A4B04 /* MouseRecognitionWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B03 /* MouseRecognitionWindow.swift */; };
 		DB1301AB6ADD55F524181C84 /* PluginsSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0489F36453195983170B5CAF /* PluginsSettingsPage.swift */; };
 		23BA1777F5F78FEAE35BDB85 /* BobPluginPrelude.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E2312CB6336A21A5CB112F /* BobPluginPrelude.swift */; };
 		E5584D7AE96B0D7CD2875754 /* BobPluginRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B081591C9C3E0127C9D091D /* BobPluginRuntime.swift */; };
@@ -759,6 +761,8 @@
 		D954E0D25DDD7B90293874EC /* AboutSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsPage.swift; sourceTree = "<group>"; };
 		5419F48D030A7C9F819FBADC /* ShortcutScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutScope.swift; sourceTree = "<group>"; };
 		CE951CF6E0BAFA1EF48D0F09 /* KeycapRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeycapRecordView.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B01 /* MouseRecognitionInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouseRecognitionInspector.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B03 /* MouseRecognitionWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouseRecognitionWindow.swift; sourceTree = "<group>"; };
 		0489F36453195983170B5CAF /* PluginsSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginsSettingsPage.swift; sourceTree = "<group>"; };
 		A3E2312CB6336A21A5CB112F /* BobPluginPrelude.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobPluginPrelude.swift; sourceTree = "<group>"; };
 		4B081591C9C3E0127C9D091D /* BobPluginRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobPluginRuntime.swift; sourceTree = "<group>"; };
@@ -3833,6 +3837,8 @@
 				9627F9362B59956800B1E999 /* KeyHolderWrapper.swift */,
 				9643D9452B71D103000FBEA6 /* KeyHolderRowView.swift */,
 				CE951CF6E0BAFA1EF48D0F09 /* KeycapRecordView.swift */,
+				A1B2C3D4E5F60718293A4B01 /* MouseRecognitionInspector.swift */,
+				A1B2C3D4E5F60718293A4B03 /* MouseRecognitionWindow.swift */,
 				9643D9492B71EABE000FBEA6 /* KeyHolderAlterView.swift */,
 				0333D4C42E5C784600CD4613 /* ShortcutModifier.swift */,
 			);
@@ -4884,6 +4890,8 @@
 				6310E34D02902B666FF79C46 /* AboutSettingsPage.swift in Sources */,
 				2646C35FDF31C4AABB2DBB4C /* ShortcutScope.swift in Sources */,
 				FED51756CCCDCD7078628246 /* KeycapRecordView.swift in Sources */,
+				A1B2C3D4E5F60718293A4B02 /* MouseRecognitionInspector.swift in Sources */,
+				A1B2C3D4E5F60718293A4B04 /* MouseRecognitionWindow.swift in Sources */,
 				03CF5E642C39B2310058F9DB /* OllamaModel.swift in Sources */,
 				035E37E72A0953120061DFAF /* EZToast.m in Sources */,
 				033C6DC42ED9D6D700AC39FC /* DeepLService+Translate.swift in Sources */,
