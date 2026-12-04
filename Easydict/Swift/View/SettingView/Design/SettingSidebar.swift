@@ -12,21 +12,6 @@ import SwiftUI
 
 /// App badge, search field and the grouped page list.
 struct SettingSidebar: View {
-    // MARK: Lifecycle
-
-    init(
-        selection: SettingPage,
-        allowsSearchShortcut: Bool = true,
-        onSelect: @escaping (SettingPage) -> (),
-        onPick: @escaping (SettingSearchEntry) -> ()
-    ) {
-        self.selection = selection
-        self.allowsSearchShortcut = allowsSearchShortcut
-        self.onSelect = onSelect
-        self.onPick = onPick
-        _listSelection = State(initialValue: selection)
-    }
-
     // MARK: Internal
 
     let selection: SettingPage
@@ -73,12 +58,6 @@ struct SettingSidebar: View {
         .onChange(of: query) { newValue in
             matches = index.matches(for: newValue)
         }
-        .onChange(of: selection) { newSelection in
-            // Only pull external route jumps (e.g. search or deep link) when no sidebar click is pending.
-            if pendingPage == nil, listSelection != newSelection {
-                listSelection = newSelection
-            }
-        }
     }
 
     // MARK: Private
@@ -87,44 +66,40 @@ struct SettingSidebar: View {
     @State private var matches: [SettingSearchIndex.Match] = []
     @State private var index = SettingSearchIndex()
     @State private var focusRequest = 0
-    @State private var listSelection: SettingPage
-    @State private var pendingPage: SettingPage?
-    @State private var selectionRevision = 0
 
-    private var listSelectionBinding: Binding<SettingPage?> {
-        Binding(
-            get: { listSelection },
-            set: { page in
-                guard let page, page != listSelection else { return }
-                listSelection = page
-                selectionRevision += 1
-                let revision = selectionRevision
-                pendingPage = page
-                // Swap pages after the table finishes handling the click: rebuilding the detail
-                // column from inside the selection callback re-enters AppKit layout.
-                DispatchQueue.main.async {
-                    guard revision == selectionRevision else { return }
-                    pendingPage = nil
-                    onSelect(page)
-                }
-            }
-        )
-    }
-
+    /// Pure SwiftUI sidebar list driven directly by `selection` so AppKit's NSOutlineView
+    /// can never hold a second selection state that desyncs from the detail column on rapid clicks.
     private var pageList: some View {
-        List(selection: listSelectionBinding) {
-            ForEach(SettingPageGroup.sidebar) { group in
-                Section {
-                    ForEach(group.pages) { page in
-                        SettingSidebarRow(page: page, isSelected: page == listSelection)
-                            .tag(page)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(SettingPageGroup.sidebar) { group in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(group.titleKey)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 10)
+                                .padding(.bottom, 2)
+
+                            ForEach(group.pages) { page in
+                                SettingSidebarRow(page: page, isSelected: page == selection) {
+                                    onSelect(page)
+                                }
+                                .id(page)
+                            }
+                        }
                     }
-                } header: {
-                    Text(group.titleKey)
+                }
+                .padding(.horizontal, 10)
+                .padding(.top, 4)
+                .padding(.bottom, 12)
+            }
+            .onChange(of: selection) { newPage in
+                withAnimation(.easeInOut(duration: 0.16)) {
+                    proxy.scrollTo(newPage, anchor: .center)
                 }
             }
         }
-        .listStyle(.sidebar)
     }
 
     @ViewBuilder private var resultList: some View {
@@ -148,9 +123,6 @@ struct SettingSidebar: View {
 
     private func pick(_ match: SettingSearchIndex.Match) {
         query = ""
-        selectionRevision += 1
-        pendingPage = nil
-        listSelection = match.entry.page
         onPick(match.entry)
     }
 }
@@ -201,20 +173,46 @@ private struct SettingBrandBadge: View {
 // MARK: - SettingSidebarRow
 
 private struct SettingSidebarRow: View {
+    // MARK: Internal
+
     let page: SettingPage
     let isSelected: Bool
+    let action: () -> ()
 
     var body: some View {
-        Label {
-            Text(page.titleKey)
-                .fontWeight(isSelected ? .semibold : .regular)
-        } icon: {
-            SettingIconTile(glyph: page.glyph, tint: page.tint, size: 23)
-                .scaleEffect(isSelected ? 1.1 : 1)
-                .animation(SettingMotion.bounce, value: isSelected)
+        Button(action: action) {
+            HStack(spacing: 8) {
+                SettingIconTile(glyph: page.glyph, tint: page.tint, size: 23)
+                    .scaleEffect(isSelected ? 1.08 : 1)
+                    .animation(SettingMotion.bounce, value: isSelected)
+                Text(page.titleKey)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(
+                        isSelected
+                            ? Color.accentColor
+                            : (isHovered ? Color.primary.opacity(0.06) : Color.clear)
+                    )
+            }
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 2)
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovered = hovering
+        }
     }
+
+    // MARK: Private
+
+    @State private var isHovered = false
 }
 
 // MARK: - SettingSearchResultRow
