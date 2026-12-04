@@ -7,9 +7,12 @@
 
 #import "EZGlassStyle.h"
 #import "EZButton.h"
+#import <objc/runtime.h>
 
 /// Corner radius of the hover fill of icon buttons, like macOS toolbar buttons.
 static CGFloat const EZIconButtonHoverRadius = 6;
+static void *const EZChipToneKey = (void *)&EZChipToneKey;
+static void *const EZChipToneObservedKey = (void *)&EZChipToneObservedKey;
 
 @implementation EZGlassStyle
 
@@ -50,16 +53,82 @@ static CGFloat const EZIconButtonHoverRadius = 6;
 }
 
 + (void)styleChipButton:(EZButton *)button {
-    // A light rounded fill, like a macOS pop-up button, so it reads as clickable.
+    [self styleChipButton:button tone:EZGlassChipToneNeutral];
+}
+
++ (NSColor *)chipTextColorForTone:(EZGlassChipTone)tone isDarkMode:(BOOL)isDarkMode {
+    switch (tone) {
+        case EZGlassChipToneBlue:
+            return isDarkMode
+                ? NSColor.systemBlueColor
+                : [NSColor colorWithSRGBRed:0.0 green:0.40 blue:0.80 alpha:1.0];
+        case EZGlassChipToneTeal:
+            return isDarkMode
+                ? NSColor.systemTealColor
+                : [NSColor colorWithSRGBRed:0.0 green:0.46 blue:0.52 alpha:1.0];
+        case EZGlassChipToneOrange:
+            return isDarkMode
+                ? NSColor.systemOrangeColor
+                : [NSColor colorWithSRGBRed:0.76 green:0.34 blue:0.0 alpha:1.0];
+        case EZGlassChipToneIndigo:
+            return isDarkMode
+                ? NSColor.systemIndigoColor
+                : [NSColor colorWithSRGBRed:0.30 green:0.28 blue:0.76 alpha:1.0];
+        case EZGlassChipToneNeutral:
+            return NSColor.secondaryLabelColor;
+    }
+}
+
++ (NSColor *)chipBaseColorForTone:(EZGlassChipTone)tone isDarkMode:(BOOL)isDarkMode {
+    switch (tone) {
+        case EZGlassChipToneBlue:
+            return NSColor.systemBlueColor;
+        case EZGlassChipToneTeal:
+            return NSColor.systemTealColor;
+        case EZGlassChipToneOrange:
+            return NSColor.systemOrangeColor;
+        case EZGlassChipToneIndigo:
+            return NSColor.systemIndigoColor;
+        case EZGlassChipToneNeutral:
+            return [NSColor colorWithWhite:isDarkMode ? 1 : 0 alpha:1.0];
+    }
+}
+
++ (void)applyStoredChipToneToButton:(EZButton *)button isDarkMode:(BOOL)isDarkMode {
+    NSNumber *stored = objc_getAssociatedObject(button, EZChipToneKey);
+    EZGlassChipTone tone = stored ? (EZGlassChipTone)stored.integerValue : EZGlassChipToneNeutral;
+    NSColor *base = [self chipBaseColorForTone:tone isDarkMode:isDarkMode];
+    if (tone == EZGlassChipToneNeutral) {
+        button.backgroundColor = [base colorWithAlphaComponent:isDarkMode ? 0.08 : 0.05];
+        button.backgroundHoverColor = [base colorWithAlphaComponent:isDarkMode ? 0.13 : 0.09];
+        button.backgroundHighlightColor = [base colorWithAlphaComponent:isDarkMode ? 0.18 : 0.13];
+    } else {
+        button.backgroundColor = [base colorWithAlphaComponent:isDarkMode ? 0.18 : 0.10];
+        button.backgroundHoverColor = [base colorWithAlphaComponent:isDarkMode ? 0.26 : 0.16];
+        button.backgroundHighlightColor = [base colorWithAlphaComponent:isDarkMode ? 0.34 : 0.22];
+    }
+}
+
++ (void)styleChipButton:(EZButton *)button tone:(EZGlassChipTone)tone {
     button.cornerHoverRadius = EZIconButtonHoverRadius - 1;
     button.cornerHighlightRadius = EZIconButtonHoverRadius - 1;
     button.cornerRadius = EZIconButtonHoverRadius - 1;
-    [button executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
-        CGFloat white = isDarkMode ? 1 : 0;
-        button.backgroundColor = [NSColor colorWithWhite:white alpha:isDarkMode ? 0.08 : 0.05];
-        button.backgroundHoverColor = [NSColor colorWithWhite:white alpha:isDarkMode ? 0.13 : 0.09];
-        button.backgroundHighlightColor = [NSColor colorWithWhite:white alpha:isDarkMode ? 0.18 : 0.13];
-    }];
+
+    objc_setAssociatedObject(button, EZChipToneKey, @(tone), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+    BOOL alreadyObserved = [objc_getAssociatedObject(button, EZChipToneObservedKey) boolValue];
+    if (!alreadyObserved) {
+        objc_setAssociatedObject(button, EZChipToneObservedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [button executeOnAppearanceChange:^(EZButton *target, BOOL isDarkMode) {
+            [self applyStoredChipToneToButton:target isDarkMode:isDarkMode];
+        }];
+    } else {
+        BOOL isDark = [button.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+            NSAppearanceNameAqua,
+            NSAppearanceNameDarkAqua,
+        ]] == NSAppearanceNameDarkAqua;
+        [self applyStoredChipToneToButton:button isDarkMode:isDark];
+    }
 }
 
 + (CATransform3D)transform:(CATransform3D)transform aroundCenterOf:(CALayer *)layer {

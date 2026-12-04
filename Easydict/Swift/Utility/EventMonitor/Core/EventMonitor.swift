@@ -499,7 +499,9 @@ extension EventMonitor {
         // cursor in the same coordinate space as the event, regardless of display
         // arrangement or whether our (accessory) app is active.
         let windowNumberAtPoint = NSWindow.windowNumber(at: mouseLocation, belowWindowWithWindowNumber: 0)
+        let childWindowNumbers = floatingWindow.childWindows?.map(\.windowNumber) ?? []
         let clickedOnFloatingWindow = windowNumberAtPoint == floatingWindow.windowNumber
+            || childWindowNumbers.contains(windowNumberAtPoint)
 
         if !clickedOnFloatingWindow {
             dismissAllNotPinndFloatingWindowBlock?()

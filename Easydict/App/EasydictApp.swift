@@ -76,6 +76,12 @@ struct EasydictApp: App {
                             // calling `openSettingsLegacy` immediately doesn't work so wait a quick moment
                             if !SettingView.bringOpenWindowForward() {
                                 try? openSettingsLegacy()
+                                DispatchQueue.main.async {
+                                    _ = SettingView.bringOpenWindowForward()
+                                }
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                                    _ = SettingView.bringOpenWindowForward()
+                                }
                             }
                         }
                     }

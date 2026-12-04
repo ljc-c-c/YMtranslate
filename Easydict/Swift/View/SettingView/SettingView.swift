@@ -79,8 +79,20 @@ struct SettingView: View {
         // Make settings visible before activation so an unpinned query panel can close
         // without restoring focus to the previously active app.
         window.orderFrontRegardless()
+        NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
         NSApp.activateApp()
         window.makeKeyAndOrderFront(nil)
+
+        // On macOS 15+, switching from .accessory to .regular activation policy can defer focus
+        // until the next runloop turn; re-assert key & front once the policy transition settles.
+        DispatchQueue.main.async { [weak window] in
+            guard let window, window.isVisible else { return }
+            matchQueryWindowLevel(window)
+            NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+            NSApp.activateApp()
+            window.orderFrontRegardless()
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 
     @MainActor
@@ -89,7 +101,10 @@ struct SettingView: View {
             .filter { $0 is EZBaseQueryWindow && $0.isVisible }
             .map(\.level.rawValue)
             .max() ?? NSWindow.Level.normal.rawValue
-        window.level = NSWindow.Level(rawValue: max(highestQueryLevel, NSWindow.Level.normal.rawValue))
+        let targetLevel = highestQueryLevel > NSWindow.Level.normal.rawValue
+            ? highestQueryLevel + 1
+            : NSWindow.Level.normal.rawValue
+        window.level = NSWindow.Level(rawValue: targetLevel)
     }
 
     private func windowDidShow() {

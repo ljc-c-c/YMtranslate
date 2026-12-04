@@ -218,7 +218,11 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     [self addSubview:ocrModeButton];
     self.ocrModeButton = ocrModeButton;
     ocrModeButton.mas_key = @"ocrModeButton";
-    [EZGlassStyle styleChipButton:ocrModeButton];
+    [EZGlassStyle styleChipButton:ocrModeButton tone:EZGlassChipToneTeal];
+    [ocrModeButton executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
+        mm_strongify(self);
+        [self updateOCRModeButton];
+    }];
     [ocrModeButton setClickBlock:^(EZButton *button) {
         mm_strongify(self);
         [self showOCRModeMenu];
@@ -823,6 +827,16 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     if (!visible) {
         return;
     }
+    BOOL isManga = [OCRModeSwitcher.currentServiceID isEqualToString:@"LocalOCR#manga"];
+    EZGlassChipTone tone = isManga ? EZGlassChipToneOrange : EZGlassChipToneTeal;
+    [EZGlassStyle styleChipButton:self.ocrModeButton tone:tone];
+
+    BOOL isDark = [self.ocrModeButton.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+        NSAppearanceNameAqua,
+        NSAppearanceNameDarkAqua,
+    ]] == NSAppearanceNameDarkAqua;
+    NSColor *accentText = [EZGlassStyle chipTextColorForTone:tone isDarkMode:isDark];
+
     NSString *label = NSLocalizedString(@"local_ocr.switcher.label", nil);
     NSString *mode = OCRModeSwitcher.currentTitle;
     NSString *fullTitle = [NSString stringWithFormat:@"%@ %@ ▾", label, mode];
@@ -830,8 +844,10 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
         NSFontAttributeName : [NSFont systemFontOfSize:11],
         NSForegroundColorAttributeName : NSColor.secondaryLabelColor,
     }];
-    [title addAttributes:@{NSForegroundColorAttributeName : NSColor.labelColor}
-                   range:NSMakeRange(label.length + 1, mode.length)];
+    [title addAttributes:@{
+        NSFontAttributeName : [NSFont systemFontOfSize:11 weight:NSFontWeightMedium],
+        NSForegroundColorAttributeName : accentText,
+    } range:NSMakeRange(label.length + 1, fullTitle.length - label.length - 1)];
     self.ocrModeButton.attributedTitle = title;
     self.ocrModeButton.toolTip = NSLocalizedString(@"local_ocr.switcher.tooltip", nil);
 

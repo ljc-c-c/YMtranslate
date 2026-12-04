@@ -32,9 +32,14 @@
     self.alphaValue = 0;
     self.title = @"";
     
-    [EZGlassStyle styleChipButton:self];
+    [EZGlassStyle styleChipButton:self tone:EZGlassChipToneBlue];
     
     mm_weakify(self);
+    [self executeOnAppearanceChange:^(EZDetectLanguageButton *button, BOOL isDarkMode) {
+        if (button.detectedLanguage.length) {
+            [button updateDetectedTitleForDarkMode:isDarkMode];
+        }
+    }];
     [self setClickBlock:^(EZButton *_Nonnull button) {
         mm_strongify(self);
         
@@ -42,42 +47,49 @@
     }];
 }
 
+- (void)updateDetectedTitleForDarkMode:(BOOL)isDarkMode {
+    NSString *detectLanguageTitle = [EZLanguageManager.shared showingLanguageName:self.detectedLanguage];
+    NSFont *labelFont = [NSFont systemFontOfSize:11];
+    NSFont *valueFont = [NSFont systemFontOfSize:11 weight:NSFontWeightMedium];
+    NSString *detectedTitle = NSLocalizedString(@"detected", nil);
+    NSString *fullTitle = [NSString stringWithFormat:@"%@ %@ ▾", detectedTitle, detectLanguageTitle];
+    NSColor *accentText = [EZGlassStyle chipTextColorForTone:EZGlassChipToneBlue isDarkMode:isDarkMode];
+    NSMutableAttributedString *attrTitle = [[NSMutableAttributedString alloc] initWithString:fullTitle
+                                                                                   attributes:@{
+        NSFontAttributeName : labelFont,
+        NSForegroundColorAttributeName : NSColor.secondaryLabelColor,
+    }];
+    
+    NSRange valueRange = NSMakeRange(detectedTitle.length + 1, fullTitle.length - detectedTitle.length - 1);
+    [attrTitle addAttributes:@{
+        NSFontAttributeName : valueFont,
+        NSForegroundColorAttributeName : accentText,
+    } range:valueRange];
+    self.attributedTitle = attrTitle;
+    
+    CGFloat width = [attrTitle mm_getTextWidth];
+    [self mas_updateConstraints:^(MASConstraintMaker *make) {
+        make.width.mas_equalTo(width + 16);
+    }];
+}
+
 - (void)setDetectedLanguage:(EZLanguage)detectedLanguage {
     EZLanguage oldDetectedLanguage = self.detectedLanguage;
     _detectedLanguage = detectedLanguage;
-    
+
     if (!self.showAutoLanguage && [detectedLanguage isEqualToString:EZLanguageAuto]) {
         [self setAnimatedHidden:YES];
         return;
     }
     
     [self setAnimatedHidden:NO];
-    
-    NSString *detectLanguageTitle = [EZLanguageManager.shared showingLanguageName:detectedLanguage];
 
-    // Button title format: Detected English
-    NSFont *titleFont = [NSFont systemFontOfSize:11];
-    NSString *detectedTitle = NSLocalizedString(@"detected", nil);
-    // Ends with ▾ like the OCR mode button: both open a menu.
-    NSString *fullTitle = [NSString stringWithFormat:@"%@ %@ ▾", detectedTitle, detectLanguageTitle];
-    NSMutableAttributedString *attrTitle = [[NSMutableAttributedString alloc] initWithString:fullTitle
-                                                                                   attributes:@{
-        NSFontAttributeName : titleFont,
-        NSForegroundColorAttributeName : NSColor.secondaryLabelColor,
-    }];
-    
-    NSRange languageRange = NSMakeRange(detectedTitle.length + 1, detectLanguageTitle.length);
-    [attrTitle addAttributes:@{
-        NSForegroundColorAttributeName : NSColor.labelColor,
-    } range:languageRange];
-    self.attributedTitle = attrTitle;
-    
-    CGFloat width = [attrTitle mm_getTextWidth];
-    
-    [self mas_updateConstraints:^(MASConstraintMaker *make) {
-        make.width.mas_equalTo(width + 16);
-    }];
-    
+    BOOL isDark = [self.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+        NSAppearanceNameAqua,
+        NSAppearanceNameDarkAqua,
+    ]] == NSAppearanceNameDarkAqua;
+    [self updateDetectedTitleForDarkMode:isDark];
+
     if ([self.languageDict.allKeys containsObject:detectedLanguage]) {
         [self updateLanguageMenuItem:oldDetectedLanguage state:NSControlStateValueOff];
         [self updateLanguageMenuItem:detectedLanguage state:NSControlStateValueOn];

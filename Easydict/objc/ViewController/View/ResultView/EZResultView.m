@@ -108,9 +108,10 @@
     self.promptModeButton.bordered = NO;
     self.promptModeButton.titleFont = [NSFont systemFontOfSize:10.5 weight:NSFontWeightMedium];
     self.promptModeButton.lineBreakMode = NSLineBreakByTruncatingTail;
-    [EZGlassStyle styleChipButton:self.promptModeButton];
+    [EZGlassStyle styleChipButton:self.promptModeButton tone:EZGlassChipToneBlue];
     [self.promptModeButton executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
-        button.titleColor = NSColor.secondaryLabelColor;
+        mm_strongify(self);
+        [self applyPromptModeButtonColorsForDarkMode:isDarkMode];
     }];
     self.promptModeButton.mas_key = @"promptModeButton";
     self.promptModeButton.hidden = YES;
@@ -562,6 +563,29 @@
     }];
 }
 
+- (EZGlassChipTone)currentPromptModeTone {
+    NSString *modeID = EZTranslationPromptModeStore.activeModeID;
+    if ([modeID isEqualToString:@"default"]) {
+        return EZGlassChipToneBlue;
+    }
+    if ([modeID isEqualToString:@"manga"]) {
+        return EZGlassChipToneOrange;
+    }
+    if ([modeID isEqualToString:@"academic"]) {
+        return EZGlassChipToneIndigo;
+    }
+    return EZGlassChipToneTeal;
+}
+
+- (void)applyPromptModeButtonColorsForDarkMode:(BOOL)isDarkMode {
+    EZGlassChipTone tone = [self currentPromptModeTone];
+    [EZGlassStyle styleChipButton:self.promptModeButton tone:tone];
+    NSColor *textColor = [EZGlassStyle chipTextColorForTone:tone isDarkMode:isDarkMode];
+    self.promptModeButton.titleHoverColor = textColor;
+    self.promptModeButton.titleHighlightColor = textColor;
+    self.promptModeButton.titleColor = textColor;
+}
+
 - (void)updatePromptModeButton {
     if (![self isLLLStreamService:self.service]) {
         self.promptModeButton.hidden = YES;
@@ -576,6 +600,11 @@
     self.promptModeButton.toolTip = [NSString stringWithFormat:@"%@: %@",
                                      NSLocalizedString(@"prompt_mode.switcher.tooltip", nil),
                                      modeName];
+    BOOL isDark = [self.promptModeButton.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+        NSAppearanceNameAqua,
+        NSAppearanceNameDarkAqua,
+    ]] == NSAppearanceNameDarkAqua;
+    [self applyPromptModeButtonColorsForDarkMode:isDark];
     [self setNeedsUpdateConstraints:YES];
 }
 

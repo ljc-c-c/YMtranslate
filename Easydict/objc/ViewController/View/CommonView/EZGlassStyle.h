@@ -18,6 +18,14 @@ typedef NS_ENUM(NSInteger, EZGlassRole) {
     EZGlassRoleControl,
 };
 
+typedef NS_ENUM(NSInteger, EZGlassChipTone) {
+    EZGlassChipToneNeutral,
+    EZGlassChipToneBlue,
+    EZGlassChipToneTeal,
+    EZGlassChipToneOrange,
+    EZGlassChipToneIndigo,
+};
+
 /// Quiet surfaces in the style of Apple's own Mac apps: grouped boxes with a hairline border,
 /// plain controls and SF Symbol icons. Static layers only; nothing animates while idle.
 @interface EZGlassStyle : NSObject
@@ -39,6 +47,12 @@ typedef NS_ENUM(NSInteger, EZGlassRole) {
 
 /// Small menu button with a light rounded fill, e.g. the detected-language and OCR mode buttons.
 + (void)styleChipButton:(EZButton *)button;
+
+/// Applies a soft Apple-semantic tinted pill style to a chip button (safe to call repeatedly when state changes).
++ (void)styleChipButton:(EZButton *)button tone:(EZGlassChipTone)tone;
+
+/// Readable foreground color matching the given chip tone for the current appearance.
++ (NSColor *)chipTextColorForTone:(EZGlassChipTone)tone isDarkMode:(BOOL)isDarkMode;
 
 /// One spring spin of the view around its center, for a symmetric icon such as the swap arrows.
 + (void)animateSpin:(NSView *)view;
