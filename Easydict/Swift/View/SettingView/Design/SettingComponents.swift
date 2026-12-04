@@ -663,6 +663,195 @@ extension SettingEmptyState where Actions == EmptyView {
     }
 }
 
+// MARK: - SettingActionButtonRole
+
+enum SettingActionButtonRole {
+    case primary(SettingTint = .blue)
+    case tinted(SettingTint = .blue)
+    case secondary
+    case destructive
+}
+
+// MARK: - SettingActionPillLabel
+
+/// Capsule label matching YMtranslate's settings design language (used by both Button and Menu).
+struct SettingActionPillLabel: View {
+    // MARK: Internal
+
+    let title: Text
+    var symbol: SFSymbol?
+    var trailingSymbol: SFSymbol?
+    var role: SettingActionButtonRole = .secondary
+    var isCompact = false
+    var isLoading = false
+
+    var body: some View {
+        HStack(spacing: isCompact ? 4 : 5) {
+            if isLoading {
+                ProgressView()
+                    .controlSize(.mini)
+                    .scaleEffect(0.8)
+            } else if let symbol {
+                Image(systemSymbol: symbol)
+                    .font(.system(size: isCompact ? 10.5 : 11.5, weight: .semibold))
+            }
+            title
+                .font(.system(size: isCompact ? 11.5 : 12, weight: fontWeight))
+                .lineLimit(1)
+            if let trailingSymbol {
+                Image(systemSymbol: trailingSymbol)
+                    .font(.system(size: 9, weight: .semibold))
+                    .opacity(0.75)
+            }
+        }
+        .foregroundStyle(foregroundColor)
+        .padding(.horizontal, isCompact ? 10 : 12)
+        .padding(.vertical, isCompact ? 4.5 : 5.5)
+        .background(backgroundView)
+        .overlay {
+            Capsule()
+                .strokeBorder(borderColor, lineWidth: 0.75)
+                .allowsHitTesting(false)
+        }
+        .contentShape(Capsule())
+        .opacity(isEnabled ? 1 : 0.48)
+        .onHover { hovering in
+            withAnimation(SettingMotion.hover) {
+                isHovered = hovering
+            }
+        }
+    }
+
+    // MARK: Private
+
+    @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var fontWeight: Font.Weight {
+        switch role {
+        case .primary:
+            .semibold
+        default:
+            .medium
+        }
+    }
+
+    private var foregroundColor: Color {
+        switch role {
+        case .primary:
+            .white
+        case let .tinted(tint):
+            tint.color
+        case .secondary:
+            .primary.opacity(0.88)
+        case .destructive:
+            SettingTint.red.color
+        }
+    }
+
+    private var borderColor: Color {
+        switch role {
+        case .primary:
+            Color.white.opacity(0.18)
+        case let .tinted(tint):
+            tint.color.opacity(isHovered && isEnabled ? 0.36 : 0.22)
+        case .secondary:
+            Color.primary.opacity(isHovered && isEnabled ? 0.16 : 0.1)
+        case .destructive:
+            SettingTint.red.color.opacity(isHovered && isEnabled ? 0.36 : 0.22)
+        }
+    }
+
+    @ViewBuilder private var backgroundView: some View {
+        switch role {
+        case let .primary(tint):
+            Capsule()
+                .fill(tint.gradient)
+                .brightness(isHovered && isEnabled ? 0.04 : 0)
+                .shadow(
+                    color: tint.color.opacity(isEnabled ? (isHovered ? 0.36 : 0.24) : 0),
+                    radius: isHovered ? 6 : 4,
+                    y: 2
+                )
+        case let .tinted(tint):
+            Capsule()
+                .fill(tint.color.opacity(isHovered && isEnabled ? 0.2 : 0.12))
+        case .secondary:
+            Capsule()
+                .fill(
+                    colorScheme == .dark
+                        ? Color.white.opacity(isHovered && isEnabled ? 0.12 : 0.07)
+                        : Color.primary.opacity(isHovered && isEnabled ? 0.085 : 0.045)
+                )
+        case .destructive:
+            Capsule()
+                .fill(SettingTint.red.color.opacity(isHovered && isEnabled ? 0.19 : 0.11))
+        }
+    }
+}
+
+// MARK: - SettingActionButton
+
+/// Styled settings capsule button with press bounce and hover feedback.
+struct SettingActionButton: View {
+    // MARK: Lifecycle
+
+    init(
+        _ titleKey: LocalizedStringKey,
+        symbol: SFSymbol? = nil,
+        role: SettingActionButtonRole = .secondary,
+        isCompact: Bool = false,
+        isLoading: Bool = false,
+        action: @escaping () -> ()
+    ) {
+        self.title = Text(titleKey)
+        self.symbol = symbol
+        self.role = role
+        self.isCompact = isCompact
+        self.isLoading = isLoading
+        self.action = action
+    }
+
+    init(
+        title: Text,
+        symbol: SFSymbol? = nil,
+        role: SettingActionButtonRole = .secondary,
+        isCompact: Bool = false,
+        isLoading: Bool = false,
+        action: @escaping () -> ()
+    ) {
+        self.title = title
+        self.symbol = symbol
+        self.role = role
+        self.isCompact = isCompact
+        self.isLoading = isLoading
+        self.action = action
+    }
+
+    // MARK: Internal
+
+    let title: Text
+    var symbol: SFSymbol?
+    var role: SettingActionButtonRole = .secondary
+    var isCompact = false
+    var isLoading = false
+    let action: () -> ()
+
+    var body: some View {
+        Button(action: action) {
+            SettingActionPillLabel(
+                title: title,
+                symbol: symbol,
+                role: role,
+                isCompact: isCompact,
+                isLoading: isLoading
+            )
+        }
+        .buttonStyle(SettingPressButtonStyle())
+    }
+}
+
 // MARK: - SettingFocusKey
 
 private struct SettingFocusKey: EnvironmentKey {

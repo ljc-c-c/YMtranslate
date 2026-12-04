@@ -52,21 +52,15 @@ struct ServiceConfigurationSecretSectionView<Content: View>: View {
         HStack {
             Spacer()
 
-            Button {
+            SettingActionButton(
+                "service.configuration.validate",
+                role: .primary(.blue),
+                isLoading: viewModel.isValidating
+            ) {
                 if let validationAction {
                     validationAction()
                 } else {
                     validate()
-                }
-            } label: {
-                Group {
-                    if viewModel.isValidating {
-                        ProgressView()
-                            .controlSize(.small)
-                            .progressViewStyle(.circular)
-                    } else {
-                        Text("service.configuration.validate")
-                    }
                 }
             }
             .disabled(validationDisabled || viewModel.isValidateBtnDisabled || viewModel.isValidating)

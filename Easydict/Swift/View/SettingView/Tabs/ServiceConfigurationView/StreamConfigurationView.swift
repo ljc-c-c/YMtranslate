@@ -68,6 +68,7 @@ struct StreamConfigurationView: View {
 
         self._apiKey = .init(service.apiKeyKey)
         self._endpoint = .init(service.endpointKey)
+        self._supportedModelsText = .init(service.supportedModelsKey)
         self._showCustomPromptTextEditor = .init(service.enableCustomPromptKey)
         self._validModels = .init(service.validModelsKey)
         self._currentModel = .init(service.modelKey)
@@ -102,6 +103,7 @@ struct StreamConfigurationView: View {
 
     @Default var apiKey: String
     @Default var endpoint: String
+    @Default var supportedModelsText: String
 
     // show system prompt and user prompt, according to service.enableCustomPrompt
     @Default var showCustomPromptTextEditor: Bool
@@ -174,15 +176,24 @@ struct StreamConfigurationView: View {
                             .foregroundStyle(.secondary)
                         Spacer()
                         if canFetchModels {
-                            Button {
+                            SettingActionButton(
+                                fetchModelsTitle,
+                                symbol: .squareAndArrowDown,
+                                role: .tinted(.blue),
+                                isCompact: true
+                            ) {
                                 isFetchModelsPresented = true
-                            } label: {
-                                Text(fetchModelsTitle)
                             }
                             .disabled(isFetchModelsDisabled)
                             .help(Text(fetchModelsHelp))
                         }
                     }
+                }
+                .onAppear {
+                    syncValidModels(from: supportedModelsText)
+                }
+                .onChange(of: supportedModelsText) { newValue in
+                    syncValidModels(from: newValue)
                 }
             }
 
@@ -321,13 +332,18 @@ struct StreamConfigurationView: View {
         isEditable && service.canFetchRemoteModels
     }
 
+    private var effectiveEndpoint: String {
+        let trimmed = endpoint.trim()
+        return trimmed.isEmpty ? service.defaultEndpoint : trimmed
+    }
+
     private var isFetchModelsDisabled: Bool {
         guard service.canFetchRemoteModels else { return true }
         if !isEditable { return true }
         if service.apiKeyRequirement().needsUserProvidedKey, apiKey.trim().isEmpty {
             return true
         }
-        return shouldValidateFetchEndpoint && !isValidEndpoint(service.endpoint)
+        return shouldValidateFetchEndpoint && !isValidEndpoint(effectiveEndpoint)
     }
 
     private var fetchModelsHelp: LocalizedStringKey {
@@ -337,7 +353,7 @@ struct StreamConfigurationView: View {
         if service.apiKeyRequirement().needsUserProvidedKey, apiKey.trim().isEmpty {
             return "missing_secret_key_error"
         }
-        if shouldValidateFetchEndpoint, !isValidEndpoint(service.endpoint) {
+        if shouldValidateFetchEndpoint, !isValidEndpoint(effectiveEndpoint) {
             return "parameter_error"
         }
         return fetchModelsTitle
@@ -354,12 +370,15 @@ struct StreamConfigurationView: View {
     }
 
     private var configuredQuickSwitchModels: [String] {
-        validModels.filter { !$0.trim().isEmpty }
+        let parsed = service.validModels(from: supportedModelsText)
+        if !parsed.isEmpty {
+            return parsed
+        }
+        return validModels.filter { !$0.trim().isEmpty }
     }
 
     private var existingModelIDs: [String] {
-        let storedModels = Defaults[service.supportedModelsKey]
-        return service.validModels(from: storedModels)
+        service.validModels(from: supportedModelsText)
     }
 
     private func quickSwitchModelPill(_ modelID: String) -> some View {
@@ -375,11 +394,11 @@ struct StreamConfigurationView: View {
                             .font(.system(size: 9, weight: .bold))
                     }
                     Text(displayTitle)
-                        .font(.caption.weight(isActive ? .semibold : .regular))
+                        .font(.system(size: 11.5, weight: isActive ? .semibold : .medium))
                         .lineLimit(1)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SettingPressButtonStyle())
             .help(modelID)
 
             if isEditable, configuredQuickSwitchModels.count > 1 {
@@ -389,17 +408,42 @@ struct StreamConfigurationView: View {
                     Image(systemSymbol: .xmark)
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(.secondary)
+                        .padding(2)
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SettingPressButtonStyle())
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4.5)
+        .foregroundStyle(isActive ? SettingTint.blue.color : Color.primary.opacity(0.85))
         .background(
-            isActive ? Color.accentColor.opacity(0.14) : Color(NSColor.quaternaryLabelColor).opacity(0.35),
+            isActive ? SettingTint.blue.color.opacity(0.13) : Color.primary.opacity(0.05),
             in: Capsule()
         )
+        .overlay {
+            Capsule()
+                .strokeBorder(
+                    isActive ? SettingTint.blue.color.opacity(0.28) : Color.primary.opacity(0.09),
+                    lineWidth: 0.75
+                )
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func syncValidModels(from text: String) {
+        guard isEditable, service.synchronizesModelWithSupportedModels else { return }
+        let parsed = service.validModels(from: text)
+        if Defaults[service.validModelsKey] != parsed {
+            Defaults[service.validModelsKey] = parsed
+        }
+        if parsed.isEmpty {
+            if !Defaults[service.modelKey].isEmpty {
+                Defaults[service.modelKey] = ""
+            }
+        } else if !parsed.contains(Defaults[service.modelKey]) {
+            Defaults[service.modelKey] = parsed[0]
+        }
     }
 
     private func removeSupportedModel(_ modelID: String) {
@@ -477,7 +521,7 @@ private struct RemoteModelsSheet: View {
                 pickerView
             }
 
-            HStack {
+            HStack(spacing: 8) {
                 if !isLoading, errorMessage.isEmpty, !models.isEmpty {
                     Text(String(
                         format: String(localized: "service.configuration.fetch_models.selected_count"),
@@ -487,10 +531,12 @@ private struct RemoteModelsSheet: View {
                     .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("cancel", role: .cancel) {
+                SettingActionButton("cancel", role: .secondary) {
                     dismiss()
                 }
-                Button("ok") {
+                .keyboardShortcut(.cancelAction)
+
+                SettingActionButton("ok", role: .primary(.blue)) {
                     let remoteModelIDs = models.map(\.id)
                     let selectedModelIDs = remoteModelIDs.filter(selectedIDs.contains)
                     dismiss()
@@ -551,10 +597,12 @@ private struct RemoteModelsSheet: View {
 
     private var pickerView: some View {
         VStack(spacing: 10) {
-            TextField("service.configuration.fetch_models.search", text: $searchText)
-                .textFieldStyle(.roundedBorder)
+            SettingSearchField(
+                prompt: "service.configuration.fetch_models.search",
+                text: $searchText
+            )
 
-            HStack {
+            HStack(spacing: 8) {
                 if !modelGroups.isEmpty {
                     Picker(selection: $selectedGroup) {
                         Text(verbatim: "All").tag("")
@@ -568,24 +616,28 @@ private struct RemoteModelsSheet: View {
                     .frame(width: 140)
                 }
 
-                Button {
+                SettingActionButton(
+                    isAllSelected
+                        ? "service.configuration.fetch_models.deselect_all"
+                        : "service.configuration.fetch_models.select_all",
+                    role: .secondary,
+                    isCompact: true
+                ) {
                     toggleSelectAll()
-                } label: {
-                    Text(
-                        isAllSelected
-                            ? LocalizedStringKey("service.configuration.fetch_models.deselect_all")
-                            : LocalizedStringKey("service.configuration.fetch_models.select_all")
-                    )
                 }
                 .disabled(selectableIDs.isEmpty)
 
-                Toggle(isOn: $showSelectedOnly) {
-                    Text(String(
+                SettingActionButton(
+                    title: Text(String(
                         format: String(localized: "service.configuration.fetch_models.selected_only"),
                         selectedIDs.count
-                    ))
+                    )),
+                    symbol: showSelectedOnly ? .checkmark : nil,
+                    role: showSelectedOnly ? .tinted(.blue) : .secondary,
+                    isCompact: true
+                ) {
+                    showSelectedOnly.toggle()
                 }
-                .toggleStyle(.button)
                 .disabled(selectedIDs.isEmpty && !showSelectedOnly)
 
                 Spacer()
@@ -605,7 +657,7 @@ private struct RemoteModelsSheet: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .textSelection(.enabled)
-            Button("retry") {
+            SettingActionButton("retry", symbol: .arrowClockwise, role: .tinted(.blue), isCompact: true) {
                 Task { await loadModels() }
             }
         }
@@ -776,19 +828,25 @@ struct AIToolConfigurationView: View {
     }
 
     private var apiSourceSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("service.configuration.ai_tool.api_source.title")
                 Spacer()
-                Picker(selection: apiSourceBinding) {
-                    Text("service.configuration.ai_tool.api_source.built_in").tag(false)
-                    Text("service.configuration.ai_tool.api_source.custom").tag(true)
-                } label: {
-                    EmptyView()
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 210)
+                SettingSegmentedBar(
+                    segments: [
+                        SettingSegment(
+                            value: false,
+                            title: Text("service.configuration.ai_tool.api_source.built_in"),
+                            tint: .blue
+                        ),
+                        SettingSegment(
+                            value: true,
+                            title: Text("service.configuration.ai_tool.api_source.custom"),
+                            tint: .blue
+                        ),
+                    ],
+                    selection: apiSourceBinding
+                )
             }
 
             if useCustomAPI {
@@ -811,18 +869,28 @@ struct AIToolConfigurationView: View {
                             }
                         }
                     } label: {
-                        Label("service.configuration.ai_tool.import_from_existing", systemSymbol: .squareAndArrowDown)
+                        SettingActionPillLabel(
+                            title: Text("service.configuration.ai_tool.import_from_existing"),
+                            symbol: .squareAndArrowDown,
+                            trailingSymbol: .chevronDown,
+                            role: .secondary,
+                            isCompact: true
+                        )
                     }
-                    .controlSize(.small)
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
                     .disabled(importSources.isEmpty)
 
-                    Button {
+                    SettingActionButton(
+                        "service.configuration.ai_tool.sync_to_all",
+                        symbol: .arrowClockwise,
+                        role: .tinted(.teal),
+                        isCompact: true
+                    ) {
                         service.syncCustomAPIToAllAITools()
                         showTemporaryFeedback(String(localized: "service.configuration.ai_tool.synced_all"))
-                    } label: {
-                        Label("service.configuration.ai_tool.sync_to_all", systemSymbol: .arrowClockwise)
                     }
-                    .controlSize(.small)
                     .disabled(!canSyncToAllTools)
                     .help(Text("service.configuration.ai_tool.sync_to_all.help"))
 

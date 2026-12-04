@@ -40,18 +40,16 @@ struct TranslationPromptModesSection: View {
                 .labelsHidden()
                 .frame(maxWidth: 160)
 
-                Button {
+                SettingActionButton(
+                    isExpanded ? "prompt_mode.editor.collapse" : "prompt_mode.editor.edit",
+                    symbol: isExpanded ? .chevronUp : .sliderHorizontal3,
+                    role: isExpanded ? .tinted(.blue) : .secondary,
+                    isCompact: true
+                ) {
                     withAnimation(.easeInOut(duration: 0.16)) {
                         isExpanded.toggle()
                     }
-                } label: {
-                    Label(
-                        isExpanded ? "prompt_mode.editor.collapse" : "prompt_mode.editor.edit",
-                        systemSymbol: isExpanded ? .chevronUp : .sliderHorizontal3
-                    )
-                    .labelStyle(.titleOnly)
                 }
-                .controlSize(.small)
             }
 
             Text(LocalizedStringKey(scope.sectionFootnoteKey))
@@ -122,16 +120,16 @@ struct TranslationPromptModesSection: View {
                     ForEach(modes) { mode in
                         modeTabButton(mode)
                     }
-                    Button {
+                    SettingActionButton(
+                        "prompt_mode.action.add",
+                        symbol: .plus,
+                        role: .tinted(.blue),
+                        isCompact: true
+                    ) {
                         let created = TranslationPromptModeStore.addCustomMode(for: scope)
                         TranslationPromptModeStore.selectMode(id: created.id, for: scope)
                         loadDraft(for: created.id)
-                    } label: {
-                        Label("prompt_mode.action.add", systemSymbol: .plus)
-                            .font(.caption)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
                 .padding(.vertical, 1)
             }
@@ -193,35 +191,50 @@ struct TranslationPromptModesSection: View {
 
             HStack {
                 if currentEditingMode.id != TranslationPromptModeStore.activeModeID(for: scope) {
-                    Button("prompt_mode.action.use_now") {
+                    SettingActionButton(
+                        "prompt_mode.action.use_now",
+                        symbol: .checkmark,
+                        role: .tinted(.blue),
+                        isCompact: true
+                    ) {
                         TranslationPromptModeStore.selectMode(id: currentEditingMode.id, for: scope)
                     }
-                    .controlSize(.small)
                 }
 
                 Spacer()
 
                 if currentEditingMode.isBuiltIn(in: scope) {
-                    Button("prompt_mode.action.reset") {
+                    SettingActionButton(
+                        "prompt_mode.action.reset",
+                        symbol: .arrowClockwise,
+                        role: .secondary,
+                        isCompact: true
+                    ) {
                         TranslationPromptModeStore.resetBuiltInMode(id: currentEditingMode.id, for: scope)
                         loadDraft(for: currentEditingMode.id)
                     }
-                    .controlSize(.small)
                 } else {
-                    Button("prompt_mode.action.delete", role: .destructive) {
+                    SettingActionButton(
+                        "prompt_mode.action.delete",
+                        symbol: .trash,
+                        role: .destructive,
+                        isCompact: true
+                    ) {
                         let idToDelete = currentEditingMode.id
                         TranslationPromptModeStore.deleteMode(id: idToDelete, for: scope)
                         loadDraft(for: TranslationPromptModeStore.activeModeID(for: scope))
                     }
-                    .controlSize(.small)
                 }
             }
         }
-        .padding(10)
-        .background(Color(NSColor.controlBackgroundColor).opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
+        .padding(11)
+        .background(
+            Color(NSColor.controlBackgroundColor).opacity(0.55),
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+        )
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color(NSColor.separatorColor).opacity(0.6), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.primary.opacity(0.08), lineWidth: 0.75)
         )
     }
 
@@ -237,17 +250,25 @@ struct TranslationPromptModesSection: View {
                         .font(.system(size: 9, weight: .bold))
                 }
                 Text(mode.displayName)
-                    .font(.caption.weight(isEditing ? .semibold : .regular))
+                    .font(.system(size: 11.5, weight: isEditing ? .semibold : .medium))
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .foregroundStyle(isEditing ? Color.accentColor : Color.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4.5)
+            .foregroundStyle(isEditing ? SettingTint.blue.color : Color.primary.opacity(0.85))
             .background(
-                isEditing ? Color.accentColor.opacity(0.14) : Color(NSColor.quaternaryLabelColor).opacity(0.35),
+                isEditing ? SettingTint.blue.color.opacity(0.13) : Color.primary.opacity(0.05),
                 in: Capsule()
             )
+            .overlay {
+                Capsule()
+                    .strokeBorder(
+                        isEditing ? SettingTint.blue.color.opacity(0.28) : Color.primary.opacity(0.09),
+                        lineWidth: 0.75
+                    )
+                    .allowsHitTesting(false)
+            }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SettingPressButtonStyle())
     }
 
     private func loadDraft(for id: String) {
