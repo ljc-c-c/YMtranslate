@@ -76,7 +76,7 @@
     CGFloat scale = self.window.backingScaleFactor ?: NSScreen.mainScreen.backingScaleFactor ?: 2.0;
     __block CGImageRef cgImage = NULL;
     [self.effectiveAppearance performAsCurrentDrawingAppearance:^{
-        NSColor *tintColor = [EZGlassStyle iconTintColor:self.isDarkMode];
+        NSColor *tintColor = NSColor.secondaryLabelColor;
         NSImage *tinted = [NSImage imageWithSize:size flipped:NO drawingHandler:^BOOL(NSRect dstRect) {
             [symbol drawInRect:dstRect fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1.0];
             [tintColor set];
