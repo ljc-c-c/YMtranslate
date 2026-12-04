@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import Defaults
 import Foundation
 
 // MARK: - ServiceAPIKeyRequirement
@@ -725,5 +726,47 @@ extension QueryService {
         let newResult = QueryResult()
         result = newResult
         return newResult
+    }
+}
+
+// MARK: - Display name
+
+extension QueryService {
+    /// Name shown in the interface: the user's custom name when set, otherwise the service's own.
+    @objc
+    func displayName() -> String {
+        let customName = ServiceDisplayName.customName(serviceID: serviceTypeWithUniqueIdentifier())
+        return customName.isEmpty ? name() : customName
+    }
+}
+
+// MARK: - ServiceDisplayName
+
+/// Custom names the user gives services in settings. Custom OpenAI services keep theirs in their
+/// own name setting (also editable in their form); every other service uses a key per service ID.
+enum ServiceDisplayName {
+    // MARK: Internal
+
+    static let maxLength = 30
+
+    /// The custom name for a service ID such as `DeepL` or `CustomOpenAI#<uuid>`, or "".
+    static func customName(serviceID: String) -> String {
+        Defaults[key(serviceID: serviceID)].trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Saves a custom name; an empty name restores the default one.
+    static func setCustomName(_ name: String, serviceID: String) {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxLength))
+        Defaults[key(serviceID: serviceID)] = trimmed
+    }
+
+    // MARK: Private
+
+    private static func key(serviceID: String) -> Defaults.Key<String> {
+        let identifier = ServiceIdentifier(serviceID)
+        if identifier.serviceType == .customOpenAI {
+            return serivceConfigurationKey(.name, serviceType: .customOpenAI, id: identifier.uuid, defaultValue: "")
+        }
+        return Defaults.Key<String>("YMServiceDisplayName.\(serviceID)", default: "")
     }
 }

@@ -45,8 +45,9 @@ enum DictionaryHTMLRenderer {
 
     static func entryStyle(bodyMargin: CGFloat, extraCSS: String = "") -> String {
         let lightText = NSColor.mm_hexString(from: NSColor.ez_resultTextLight())
-        let lightBG = NSColor.mm_hexString(from: NSColor.ez_resultViewBgLight())
-        let darkBG = NSColor.mm_hexString(from: NSColor.ez_resultViewBgDark())
+        // Transparent, so entries sit on the glass result card.
+        let lightBG = "transparent"
+        let darkBG = "transparent"
 
         return """
         <style>\

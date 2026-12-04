@@ -11,6 +11,99 @@
 #import "NSColor+MyColors.h"
 #import "EZHoverButton.h"
 
+/// Swap icon button that animates only its centered symbol layer while keeping its hover fill stationary.
+@interface EZSwapLanguageButton : EZHoverButton
+
+@property (nonatomic, strong) CALayer *iconLayer;
+
+- (void)animateSwap;
+
+@end
+
+@implementation EZSwapLanguageButton
+
+- (instancetype)initWithFrame:(NSRect)frameRect {
+    if (self = [super initWithFrame:frameRect]) {
+        self.title = @"";
+        self.iconLayer = [CALayer layer];
+        self.iconLayer.anchorPoint = CGPointMake(0.5, 0.5);
+        self.iconLayer.contentsGravity = kCAGravityCenter;
+        [self.layer addSublayer:self.iconLayer];
+        [self updateIconImage];
+    }
+    return self;
+}
+
+- (void)layout {
+    [super layout];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.iconLayer.bounds = self.bounds;
+    self.iconLayer.position = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+    [CATransaction commit];
+}
+
+- (void)viewDidMoveToWindow {
+    [super viewDidMoveToWindow];
+    if (self.window) {
+        [self updateIconImage];
+    }
+}
+
+- (void)viewDidChangeEffectiveAppearance {
+    [super viewDidChangeEffectiveAppearance];
+    [self updateIconImage];
+}
+
+- (void)viewDidChangeBackingProperties {
+    [super viewDidChangeBackingProperties];
+    [self updateIconImage];
+}
+
+- (void)updateIconImage {
+    NSImage *symbol = [EZGlassStyle symbolImage:@"arrow.left.arrow.right"
+                                      pointSize:13
+                                         weight:NSFontWeightRegular];
+    if (!symbol) {
+        return;
+    }
+
+    NSSize size = symbol.size;
+    if (size.width <= 0 || size.height <= 0) {
+        return;
+    }
+
+    CGFloat scale = self.window.backingScaleFactor ?: NSScreen.mainScreen.backingScaleFactor ?: 2.0;
+    __block CGImageRef cgImage = NULL;
+    [self.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        NSColor *tintColor = [EZGlassStyle iconTintColor:self.isDarkMode];
+        NSImage *tinted = [NSImage imageWithSize:size flipped:NO drawingHandler:^BOOL(NSRect dstRect) {
+            [symbol drawInRect:dstRect fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1.0];
+            [tintColor set];
+            NSRectFillUsingOperation(dstRect, NSCompositingOperationSourceIn);
+            return YES;
+        }];
+        NSRect proposedRect = NSMakeRect(0, 0, size.width, size.height);
+        NSAffineTransform *scaleTransform = [NSAffineTransform transform];
+        [scaleTransform scaleBy:scale];
+        cgImage = [tinted CGImageForProposedRect:&proposedRect
+                                         context:nil
+                                           hints:@{ NSImageHintCTM: scaleTransform }];
+    }];
+
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.iconLayer.contentsScale = scale;
+    self.iconLayer.contents = (__bridge id)cgImage;
+    [CATransaction commit];
+}
+
+- (void)animateSwap {
+    [EZGlassStyle animateSpinLayer:self.iconLayer flipped:self.isFlipped];
+}
+
+@end
+
 
 @interface EZSelectLanguageCell ()
 
@@ -19,7 +112,7 @@
 @property (nonatomic, strong) EZSelectLanguageButton *fromLanguageButton;
 @property (nonatomic, copy) EZLanguage fromLanguage;
 
-@property (nonatomic, strong) EZHoverButton *transformButton;
+@property (nonatomic, strong) EZSwapLanguageButton *transformButton;
 
 @property (nonatomic, strong) EZSelectLanguageButton *toLanguageButton;
 @property (nonatomic, copy) EZLanguage toLanguage;
@@ -41,41 +134,26 @@
 
 - (void)setup {
     self.wantsLayer = YES;
-    self.layer.cornerRadius = EZCardCornerRadius_12;
-    
+
+    // Plain row on the window, like the language popups of Apple's Translate app.
     NSView *languageBarView = [[NSView alloc] initWithFrame:self.bounds];
     [self addSubview:languageBarView];
     self.languageBarView = languageBarView;
-    languageBarView.wantsLayer = YES;
-    languageBarView.layer.cornerRadius = EZCardCornerRadius_12;
-    languageBarView.layer.borderWidth = 1;
-    [languageBarView executeLight:^(NSView *barView) {
-        barView.layer.backgroundColor = [NSColor ez_titleBarBgLightColor].CGColor;
-        barView.layer.borderColor = [NSColor ez_cardBorderLightColor].CGColor;
-    } dark:^(NSView *barView) {
-        barView.layer.backgroundColor = [NSColor ez_titleBarBgDarkColor].CGColor;
-        barView.layer.borderColor = [NSColor ez_cardBorderDarkColor].CGColor;
-    }];
+    [languageBarView ez_applyGlassRole:EZGlassRoleControl cornerRadius:NSHeight(self.bounds) / 2];
     languageBarView.mas_key = @"languageBarView";
     
     
-    EZHoverButton *transformButton = [[EZHoverButton alloc] init];
+    EZSwapLanguageButton *transformButton = [[EZSwapLanguageButton alloc] init];
     self.transformButton = transformButton;
     [languageBarView addSubview:transformButton];
     NSString *shortcut = @"⌘+T";
     NSString *toolTip = [NSString stringWithFormat:@"%@, %@", NSLocalizedString(@"toggle_languages", nil), shortcut];
     transformButton.toolTip = toolTip;
-    transformButton.image = [NSImage imageNamed:@"transform"];
-    
-    [transformButton executeLight:^(EZHoverButton *transformButton) {
-        transformButton.contentTintColor = NSColor.blackColor;
-    } dark:^(EZHoverButton *transformButton) {
-        transformButton.contentTintColor = NSColor.whiteColor;
-    }];
     
     mm_weakify(self);
     [self.transformButton setClickBlock:^(EZButton *button) {
         mm_strongify(self);
+        [self.transformButton animateSwap];
         if (self.toggleTranslationLanguagesBlock) {
             self.toggleTranslationLanguagesBlock();
         } else {
@@ -122,8 +200,9 @@
     [self.languageBarView mas_remakeConstraints:^(MASConstraintMaker *make) {
         make.edges.equalTo(self);
     }];
+    [self.languageBarView ez_setGlassCornerRadius:NSHeight(self.bounds) / 2];
     
-    CGFloat transformButtonWidth = 26;
+    CGFloat transformButtonWidth = 24;
     [self.transformButton mas_remakeConstraints:^(MASConstraintMaker *make) {
         make.center.equalTo(self.languageBarView);
         make.width.height.mas_equalTo(transformButtonWidth);
@@ -149,6 +228,11 @@
     }];
     
     [super updateConstraints];
+}
+
+- (void)layout {
+    [super layout];
+    [self.languageBarView ez_setGlassCornerRadius:NSHeight(self.languageBarView.bounds) / 2];
 }
 
 - (void)setQueryModel:(EZQueryModel *)queryModel {

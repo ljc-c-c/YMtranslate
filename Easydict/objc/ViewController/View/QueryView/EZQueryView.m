@@ -45,6 +45,11 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
 @property (nonatomic, strong) EDMarkdownToggleButton *markdownButton;
 /// Switches the OCR service (Apple / local models / ...) chosen in Settings › Text Recognition.
 @property (nonatomic, strong) EZButton *ocrModeButton;
+/// Leading tools under the text: audio, copy, Markdown, then the detected-language and OCR chips.
+/// New tools can be appended here; hidden ones collapse.
+@property (nonatomic, strong) NSStackView *leadingToolbar;
+/// Trailing tools: clear, and room for more.
+@property (nonatomic, strong) NSStackView *trailingToolbar;
 /// Width of the switcher title, refreshed only when the OCR modes change (computing it creates services).
 @property (nonatomic, assign) CGFloat ocrModeButtonWidth;
 /// Last layout inputs, so `updateConstraints` does not remake constraints on every pass.
@@ -72,16 +77,7 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
 }
 
 - (void)setup {
-    self.wantsLayer = YES;
-    self.layer.cornerRadius = EZCardCornerRadius_12;
-    self.layer.borderWidth = 1;
-    [self.layer executeLight:^(CALayer *layer) {
-        layer.backgroundColor = [NSColor ez_queryViewBgLightColor].CGColor;
-        layer.borderColor = [NSColor ez_cardBorderLightColor].CGColor;
-    } dark:^(CALayer *layer) {
-        layer.backgroundColor = [NSColor ez_queryViewBgDarkColor].CGColor;
-        layer.borderColor = [NSColor ez_cardBorderDarkColor].CGColor;
-    }];
+    [self ez_applyGlassRole:EZGlassRoleCard cornerRadius:EZGlassCardCornerRadius];
     
     NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:self.bounds];
     self.scrollView = scrollView;
@@ -100,8 +96,8 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     [textView setAutoresizingMask:NSViewHeightSizable | NSViewWidthSizable];
     textView.delegate = self;
     textView.textStorage.delegate = self;
-    textView.textContainerInset = CGSizeMake(6, 8);
-    textView.font = [NSFont systemFontOfSize:14 * MyConfiguration.shared.fontSizeRatio];
+    textView.textContainerInset = CGSizeMake(8, 10);
+    textView.font = [NSFont systemFontOfSize:15 * MyConfiguration.shared.fontSizeRatio];
     
     mm_weakify(self);
     [textView setPasteTextBlock:^(NSString *_Nonnull text) {
@@ -126,7 +122,7 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
                                                        queue:NSOperationQueue.mainQueue
                                                   usingBlock:^(NSNotification * _Nonnull notification) {
         mm_strongify(self);
-        self.textView.font = [NSFont systemFontOfSize:14 * MyConfiguration.shared.fontSizeRatio];
+        self.textView.font = [NSFont systemFontOfSize:15 * MyConfiguration.shared.fontSizeRatio];
         self.formulaPreview.font = self.textView.font;
     }];
     
@@ -198,7 +194,7 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
                                                object:NSUserDefaults.standardUserDefaults];
     
     
-    EZDetectLanguageButton *detectButton = [[EZDetectLanguageButton alloc] initWithFrame:self.bounds];
+    EZDetectLanguageButton *detectButton = [[EZDetectLanguageButton alloc] initWithFrame:NSZeroRect];
     [self addSubview:detectButton];
     self.detectButton = detectButton;
     
@@ -222,16 +218,7 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     [self addSubview:ocrModeButton];
     self.ocrModeButton = ocrModeButton;
     ocrModeButton.mas_key = @"ocrModeButton";
-    ocrModeButton.cornerRadius = 10;
-    [ocrModeButton executeLight:^(EZButton *button) {
-        button.backgroundColor = [NSColor mm_colorWithHexString:@"#E8E8E8"];
-        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#DCDCDC"];
-        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#CCCCCC"];
-    } dark:^(EZButton *button) {
-        button.backgroundColor = [NSColor mm_colorWithHexString:@"#3D3E3F"];
-        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#47494A"];
-        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#585A5C"];
-    }];
+    [EZGlassStyle styleChipButton:ocrModeButton];
     [ocrModeButton setClickBlock:^(EZButton *button) {
         mm_strongify(self);
         [self showOCRModeMenu];
@@ -246,9 +233,10 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     [self addSubview:clearButton];
     self.clearButton = clearButton;
     
-    NSImage *clearImage = [NSImage ez_imageWithSymbolName:@"xmark.circle.fill"];
-    clearImage = [clearImage imageWithTintColor:[NSColor mm_colorWithHexString:@"#868686"]];
-    clearButton.image = clearImage;
+    [EZGlassStyle styleIconButton:clearButton symbolName:@"xmark.circle.fill"];
+    [clearButton executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
+        button.contentTintColor = [NSColor colorWithWhite:isDarkMode ? 0.62 : 0.55 alpha:1];
+    }];
     
     NSString *clearAction = NSLocalizedString(@"clear_all", nil);
     NSString *clearShortcut = @"⌘+⇧+K";
@@ -261,6 +249,37 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
             self.clearBlock(self.copiedText);
         }
     }];
+
+    NSStackView *leadingToolbar = [NSStackView stackViewWithViews:@[ audioButton, textCopyButton, markdownButton, detectButton, ocrModeButton ]];
+    leadingToolbar.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+    leadingToolbar.alignment = NSLayoutAttributeCenterY;
+    leadingToolbar.spacing = 2;
+    [leadingToolbar setCustomSpacing:8 afterView:markdownButton];
+    [leadingToolbar setCustomSpacing:6 afterView:detectButton];
+    leadingToolbar.mas_key = @"queryView_leadingToolbar";
+    [self addSubview:leadingToolbar];
+    self.leadingToolbar = leadingToolbar;
+
+    NSStackView *trailingToolbar = [NSStackView stackViewWithViews:@[ clearButton ]];
+    trailingToolbar.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+    trailingToolbar.alignment = NSLayoutAttributeCenterY;
+    trailingToolbar.spacing = 2;
+    trailingToolbar.mas_key = @"queryView_trailingToolbar";
+    [self addSubview:trailingToolbar];
+    self.trailingToolbar = trailingToolbar;
+
+    for (NSView *button in @[ audioButton, textCopyButton, markdownButton, clearButton ]) {
+        [button mas_makeConstraints:^(MASConstraintMaker *make) {
+            make.width.height.mas_equalTo(EZAudioButtonWidthHeight_24);
+        }];
+    }
+    [self updateToolbarSpacing];
+}
+
+/// Keeps a wider gap between the icon buttons and the chips, whether or not Markdown is shown.
+- (void)updateToolbarSpacing {
+    CGFloat afterCopy = self.markdownButton.hidden ? 8 : 2;
+    [self.leadingToolbar setCustomSpacing:afterCopy afterView:self.textCopyButton];
 }
 
 - (NSTextField *)alertTextField {
@@ -298,8 +317,12 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
 - (void)initializeAimatedButtonAlphaValue:(EZQueryModel *)queryModel {
     // !!!: Cannot setHidden to YES, otherwise button won't accept animation.
     
-    self.clearButton.alphaValue = queryModel.inputText.length ? 1.0 : 0;
-    self.detectButton.alphaValue = [queryModel.detectedLanguage isEqualToString:EZLanguageAuto] ? 0 : 1.0;
+    BOOL hasText = queryModel.inputText.length > 0;
+    self.clearButton.alphaValue = hasText ? 1.0 : 0;
+    self.clearButton.hidden = !hasText;
+    BOOL hasDetectedLanguage = ![queryModel.detectedLanguage isEqualToString:EZLanguageAuto];
+    self.detectButton.alphaValue = hasDetectedLanguage ? 1.0 : 0;
+    self.detectButton.hidden = !hasDetectedLanguage;
 }
 
 - (void)startLoadingAnimation:(BOOL)isLoading {
@@ -338,37 +361,30 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
 
 - (void)updateConstraints {
     [self updateCustomLayout];
-    
-    [self.audioButton mas_remakeConstraints:^(MASConstraintMaker *make) {
+
+    // Inset from the rounded corners of the glass card.
+    [self.leadingToolbar mas_remakeConstraints:^(MASConstraintMaker *make) {
         make.bottom.offset(-EZAudioButtonBottomMargin_4);
-        make.left.offset(EZAudioButtonLeftMargin_6);
-        make.width.height.mas_equalTo(EZAudioButtonWidthHeight_24);
+        make.left.offset(8);
+        make.height.mas_equalTo(EZAudioButtonWidthHeight_24);
+        make.right.lessThanOrEqualTo(self.trailingToolbar.mas_left).offset(-8);
     }];
-    
-    [self.textCopyButton mas_remakeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.audioButton.mas_right).offset(EZAudioButtonRightPadding_1);
-        make.width.height.bottom.equalTo(self.audioButton);
-    }];
-    
-    [self.markdownButton mas_remakeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.textCopyButton.mas_right).offset(EZAudioButtonRightPadding_1);
-        make.width.height.bottom.equalTo(self.audioButton);
+
+    [self.trailingToolbar mas_remakeConstraints:^(MASConstraintMaker *make) {
+        make.bottom.offset(-EZAudioButtonBottomMargin_4);
+        make.right.offset(-8);
+        make.height.mas_equalTo(EZAudioButtonWidthHeight_24);
     }];
 
     [self updateDetectButton];
 
     [self.scrollView mas_remakeConstraints:^(MASConstraintMaker *make) {
         make.top.left.right.inset(0);
-        // Add a padding to audio button, avoid making users feel that there is still text below that has not been fully displayed.
-        make.bottom.equalTo(self.audioButton.mas_top).offset(-EZAudioButtonInputViewTopPadding_4);
+        // Add a padding to the toolbar, avoid making users feel that there is still text below that has not been fully displayed.
+        make.bottom.equalTo(self.leadingToolbar.mas_top).offset(-EZAudioButtonInputViewTopPadding_4);
         
         CGFloat textViewHeight = [self heightOfTextView];
         make.height.mas_greaterThanOrEqualTo(textViewHeight);
-    }];
-    
-    [self.clearButton mas_remakeConstraints:^(MASConstraintMaker *make) {
-        make.right.bottom.equalTo(self).offset(-4);
-        make.width.height.mas_equalTo(24);
     }];
     
     [super updateConstraints];
@@ -757,6 +773,7 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     if (self.markdownButton.hidden) {
         [self resetFormulaPreview];
     }
+    [self updateToolbarSpacing];
 
     if (self.clearButtonHidden && self.alertText.length) {
         [self.clearButton setAnimatedHidden:NO];
@@ -784,24 +801,18 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
 #pragma mark - OCR mode switcher
 
 - (void)showOCRModeMenu {
-    NSMenu *menu = [[NSMenu alloc] init];
     NSArray<NSString *> *titles = OCRModeSwitcher.optionTitles;
     NSArray<NSString *> *serviceIDs = OCRModeSwitcher.optionServiceIDs;
     NSString *current = OCRModeSwitcher.currentServiceID;
+    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray array];
     for (NSUInteger i = 0; i < titles.count; i++) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:titles[i] action:@selector(selectOCRMode:) keyEquivalent:@""];
-        item.target = self;
-        item.representedObject = serviceIDs[i];
-        item.state = [serviceIDs[i] isEqualToString:current] ? NSControlStateValueOn : NSControlStateValueOff;
-        [menu addItem:item];
+        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:titles[i] checked:[serviceIDs[i] isEqualToString:current]]];
     }
-    [menu popUpMenuPositioningItem:nil
-                        atLocation:NSMakePoint(0, -4)
-                            inView:self.ocrModeButton];
-}
-
-- (void)selectOCRMode:(NSMenuItem *)item {
-    [OCRModeSwitcher select:item.representedObject in:self.window];
+    mm_weakify(self);
+    [EZPopupMenu showItems:items fromView:self.ocrModeButton onSelect:^(NSInteger index) {
+        mm_strongify(self);
+        [OCRModeSwitcher select:serviceIDs[index] in:self.window];
+    }];
 }
 
 /// Shown when two or more OCR services are checked for the switcher in settings.
@@ -816,15 +827,15 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     NSString *mode = OCRModeSwitcher.currentTitle;
     NSString *fullTitle = [NSString stringWithFormat:@"%@ %@ ▾", label, mode];
     NSMutableAttributedString *title = [[NSMutableAttributedString alloc] initWithString:fullTitle attributes:@{
-        NSFontAttributeName : [NSFont systemFontOfSize:10],
-        NSForegroundColorAttributeName : NSColor.grayColor,
+        NSFontAttributeName : [NSFont systemFontOfSize:11],
+        NSForegroundColorAttributeName : NSColor.secondaryLabelColor,
     }];
-    [title addAttributes:@{NSForegroundColorAttributeName : [NSColor ez_blueTitleColor]}
+    [title addAttributes:@{NSForegroundColorAttributeName : NSColor.labelColor}
                    range:NSMakeRange(label.length + 1, mode.length)];
     self.ocrModeButton.attributedTitle = title;
     self.ocrModeButton.toolTip = NSLocalizedString(@"local_ocr.switcher.tooltip", nil);
 
-    self.ocrModeButtonWidth = [title mm_getTextWidth] + 10;
+    self.ocrModeButtonWidth = [title mm_getTextWidth] + 16;
     if (self.textCopyButton.superview) {
         [self layoutOCRModeButton];
     }
@@ -842,13 +853,8 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     }
     self.ocrModeLaidOutWidth = width;
     self.ocrModeLaidOutAfterDetect = detectVisible;
+    // The leading toolbar places it after the detect chip.
     [self.ocrModeButton mas_remakeConstraints:^(MASConstraintMaker *make) {
-        if (detectVisible) {
-            make.left.equalTo(self.detectButton.mas_right).offset(6);
-        } else {
-            make.left.equalTo(self.detectButton.mas_left);
-        }
-        make.centerY.equalTo(self.textCopyButton).offset(-0.5);
         make.height.mas_equalTo(20);
         make.width.mas_equalTo(width);
     }];
@@ -862,11 +868,7 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     self.detectButton.detectedLanguage = self.queryModel.detectedLanguage;
     
     CGFloat height = 20;
-    self.detectButton.cornerRadius = height / 2;
-    CGFloat markdownWidth = self.markdownButton.hidden ? 0 : EZAudioButtonWidthHeight_24 + EZAudioButtonRightPadding_1;
     [self.detectButton mas_updateConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.textCopyButton.mas_right).offset(6.5 + markdownWidth);
-        make.centerY.equalTo(self.textCopyButton).offset(-0.5);
         make.height.mas_equalTo(height);
     }];
     [self layoutOCRModeButton];

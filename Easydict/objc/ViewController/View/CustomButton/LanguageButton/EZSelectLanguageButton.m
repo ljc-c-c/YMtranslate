@@ -35,9 +35,7 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
         mm_weakify(self)
         [self setClickBlock:^(EZButton *_Nonnull button) {
             mm_strongify(self)
-            // 显示menu
-            [self setupMenu];
-            [self.customMenu popUpBelowView:self];
+            [self showLanguageMenu];
         }];
     }
     return self;
@@ -46,12 +44,9 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
 - (void)setupUI {
     self.imageView = [NSImageView mm_make:^(NSImageView *_Nonnull imageView) {
         [self addSubview:imageView];
-        NSImage *image = [NSImage imageNamed:@"arrow_down_filling"];
-        [imageView executeLight:^(NSImageView *imageView) {
-            imageView.image = [image imageWithTintColor:[NSColor ez_imageTintLightColor]];
-        } dark:^(NSImageView *imageView) {
-            imageView.image = [image imageWithTintColor:[NSColor ez_imageTintDarkColor]];
-        }];
+        imageView.image = [EZGlassStyle symbolImage:@"chevron.down" pointSize:8 weight:NSFontWeightBold];
+        imageView.imageScaling = NSImageScaleProportionallyDown;
+        imageView.contentTintColor = NSColor.secondaryLabelColor;
     }];
     
     self.textField = [NSTextField mm_make:^(NSTextField *_Nonnull textField) {
@@ -141,6 +136,27 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
     }];
     
     [self updateLanguageMenuItem:self.selectedLanguage state:NSControlStateValueOn];
+}
+
+/// Language list in the app's popup menu; the selected language is checked.
+- (void)showLanguageMenu {
+    [self setupMenu];
+    NSArray<EZLanguage> *languages = self.languageDict.sortedKeys;
+    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray array];
+    for (EZLanguage language in languages) {
+        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:[self.languageDict objectForKey:language]
+                                                         checked:[language isEqualToString:self.selectedLanguage]]];
+    }
+    mm_weakify(self);
+    [EZPopupMenu showItems:items fromView:self onSelect:^(NSInteger index) {
+        mm_strongify(self);
+        EZLanguage selectedLanguage = languages[index];
+        self.selectedLanguage = selectedLanguage;
+        if (self.selectedMenuItemBlock) {
+            MMLogInfo(@"selecct: %@", selectedLanguage);
+            self.selectedMenuItemBlock(selectedLanguage);
+        }
+    }];
 }
 
 - (void)clickItem:(NSMenuItem *)item {

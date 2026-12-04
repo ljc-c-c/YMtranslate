@@ -39,6 +39,12 @@
     [self updateButtonApperaceWithState:self.buttonState];
 }
 
+/// Borderless: the frame is the layout rect. SF Symbol images otherwise add alignment insets,
+/// which make a 24 pt button taller than its constraints and its hover circle oval.
+- (NSEdgeInsets)alignmentRectInsets {
+    return NSEdgeInsetsZero;
+}
+
 - (void)drawRect:(NSRect)dirtyRect {
     NSRect originRect = self.bounds;
     self.bounds = NSInsetRect(originRect, self.edgeInsets.left + self.edgeInsets.right, self.edgeInsets.top + self.edgeInsets.bottom);

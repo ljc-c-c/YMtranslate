@@ -376,6 +376,13 @@ class ServiceTabViewModel: ObservableObject {
             selectedService = nil
             return
         }
+        // Keep the service while it stays selected: a new instance rebuilds its form, which drops
+        // focus from the field being edited (e.g. renaming saves, and notifies, on every keystroke).
+        if let selectedService,
+           selectedService.serviceTypeWithUniqueIdentifier() == serviceID,
+           selectedService.windowType == windowType {
+            return
+        }
         selectedService = LocalStorage.shared().service(serviceID, windowType: windowType)
     }
 
@@ -505,9 +512,7 @@ private struct ServiceDetailHeader: View {
                 .frame(width: 40, height: 40)
                 .modifier(SettingCardSurface(radius: 11))
                 .saturation(isEnabled ? 1 : 0)
-            Text(verbatim: service.name())
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
-                .lineLimit(1)
+            ServiceNameEditor(service: service)
             Spacer()
             SettingStatusChip(
                 text: Text(isEnabled ? "setting.sheet.enabled" : "setting.sheet.disabled"),
@@ -518,6 +523,87 @@ private struct ServiceDetailHeader: View {
         .padding(.top, 14)
         .padding(.bottom, 2)
         .animation(SettingMotion.spring, value: isEnabled)
+    }
+}
+
+// MARK: - ServiceNameEditor
+
+/// The service name, renamable in place: click the pencil or double-click the name, then Return or
+/// clicking away saves and Escape cancels. An empty name restores the default name.
+private struct ServiceNameEditor: View {
+    // MARK: Internal
+
+    let service: QueryService
+
+    var body: some View {
+        if isEditing {
+            TextField("", text: $draft, prompt: Text(verbatim: defaultName))
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 14, weight: .semibold))
+                .frame(maxWidth: 240)
+                .focused($isFocused)
+                .onSubmit(commit)
+                .onExitCommand { isEditing = false }
+                .onChange(of: isFocused) { focused in
+                    if !focused {
+                        commit()
+                    }
+                }
+                .onChange(of: draft) { value in
+                    if value.count > ServiceDisplayName.maxLength {
+                        draft = String(value.prefix(ServiceDisplayName.maxLength))
+                    }
+                }
+                .onAppear {
+                    isFocused = true
+                }
+        } else {
+            HStack(spacing: 4) {
+                Text(verbatim: service.displayName())
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .onTapGesture(count: 2, perform: beginEditing)
+                Button(action: beginEditing) {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .help(Text("setting.service.rename"))
+                .accessibilityLabel(Text("setting.service.rename"))
+            }
+        }
+    }
+
+    // MARK: Private
+
+    @State private var isEditing = false
+    @State private var draft = ""
+    @FocusState private var isFocused: Bool
+
+    private var serviceID: String {
+        service.serviceTypeWithUniqueIdentifier()
+    }
+
+    /// The name shown when no custom name is set.
+    private var defaultName: String {
+        service.serviceType() == .customOpenAI ? NSLocalizedString("custom_openai", comment: "") : service.name()
+    }
+
+    private func beginEditing() {
+        draft = ServiceDisplayName.customName(serviceID: serviceID)
+        isEditing = true
+    }
+
+    private func commit() {
+        guard isEditing else { return }
+        isEditing = false
+        guard draft.trimmingCharacters(in: .whitespacesAndNewlines) != ServiceDisplayName
+            .customName(serviceID: serviceID)
+        else { return }
+        ServiceDisplayName.setCustomName(draft, serviceID: serviceID)
+        // Refreshes the service list and the result headers of open query windows.
+        NotificationCenter.default.postServiceUpdateNotification(serviceType: serviceID, windowType: service.windowType)
     }
 }
 

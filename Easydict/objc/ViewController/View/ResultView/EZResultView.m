@@ -17,6 +17,9 @@
 @interface EZResultView ()
 
 @property (nonatomic, strong) NSView *topBarView;
+/// The result whose content last faded in, so streaming updates do not replay the animation.
+@property (nonatomic, weak, nullable) EZQueryResult *contentAppearedResult;
+@property (nonatomic, copy, nullable) NSString *arrowSymbolName;
 @property (nonatomic, strong) NSImageView *serviceIcon;
 @property (nonatomic, strong) NSTextField *serviceNameLabel;
 @property (nonatomic, strong) EZButton *serviceModelButton;
@@ -43,28 +46,14 @@
                                           selector:@selector(copilotModelsDidChange:)
                                               name:NSNotification.githubCopilotModelsDidChange
                                             object:nil];
-    self.wantsLayer = YES;
-    self.layer.cornerRadius = EZCardCornerRadius_12;
-    self.layer.borderWidth = 1;
-    [self.layer executeLight:^(CALayer *layer) {
-        layer.backgroundColor = [NSColor ez_resultViewBgLightColor].CGColor;
-        layer.borderColor = [NSColor ez_cardBorderLightColor].CGColor;
-    } dark:^(CALayer *layer) {
-        layer.backgroundColor = [NSColor ez_resultViewBgDarkColor].CGColor;
-        layer.borderColor = [NSColor ez_cardBorderDarkColor].CGColor;
-    }];
+    [self ez_applyGlassRole:EZGlassRoleCard cornerRadius:EZGlassCardCornerRadius];
     
     mm_weakify(self);
     
     self.topBarView = [NSView mm_make:^(NSView *_Nonnull view) {
         mm_strongify(self);
         [self addSubview:view];
-        view.wantsLayer = YES;
-        [view.layer executeLight:^(CALayer *layer) {
-            layer.backgroundColor = [NSColor ez_titleBarBgLightColor].CGColor;
-        } dark:^(CALayer *layer) {
-            layer.backgroundColor = [NSColor ez_titleBarBgDarkColor].CGColor;
-        }];
+        // Transparent: the header sits on the card's glass.
     }];
     self.topBarView.mas_key = @"topBarView";
     
@@ -101,20 +90,11 @@
     self.serviceModelButton = [[EZButton alloc] init];
     [self addSubview:self.serviceModelButton];
     self.serviceModelButton.bordered = NO;
-    self.serviceModelButton.cornerRadius = 5.0;
-    self.serviceModelButton.titleFont = [NSFont systemFontOfSize:10 weight:NSFontWeightMedium];
-    self.serviceModelButton.lineBreakMode = NSLineBreakByClipping;
-
-    [self.serviceModelButton executeLight:^(EZButton *button) {
-        button.titleColor = [NSColor mm_colorWithHexString:@"#6E6E73"];
-        button.backgroundColor = [NSColor mm_colorWithHexString:@"#F0F0F2"];
-        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#E4E4E7"];
-        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#D1D1D6"];
-    } dark:^(EZButton *button) {
-        button.titleColor = [NSColor mm_colorWithHexString:@"#98989D"];
-        button.backgroundColor = [NSColor mm_colorWithHexString:@"#3A3A3C"];
-        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#48484A"];
-        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#545456"];
+    self.serviceModelButton.titleFont = [NSFont systemFontOfSize:10.5 weight:NSFontWeightMedium];
+    self.serviceModelButton.lineBreakMode = NSLineBreakByTruncatingTail;
+    [EZGlassStyle styleChipButton:self.serviceModelButton];
+    [self.serviceModelButton executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
+        button.titleColor = NSColor.secondaryLabelColor;
     }];
     self.serviceModelButton.mas_key = @"modelButton";
     
@@ -156,9 +136,7 @@
     EZHoverButton *stopButton = [[EZHoverButton alloc] init];
     self.stopButton = stopButton;
     [self addSubview:stopButton];
-    NSImage *stopImage = [NSImage ez_imageWithSymbolName:@"stop.circle"];
-    stopImage = [stopImage imageWithTintColor:[NSColor mm_colorWithHexString:@"#707070"]];
-    stopButton.image = stopImage;
+    [EZGlassStyle styleIconButton:stopButton symbolName:@"stop.circle"];
     stopButton.mas_key = @"stopButton";
     stopButton.hidden = YES;
     
@@ -188,7 +166,7 @@
     }];
     
     
-    CGSize iconSize = CGSizeMake(16, 16);
+    CGSize iconSize = CGSizeMake(18, 18);
     
     [self updateArrowButton];
     
@@ -198,20 +176,20 @@
     }];
     
     [self.serviceIcon mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.topBarView).offset(10);
+        make.left.equalTo(self.topBarView).offset(12);
         make.centerY.equalTo(self.topBarView);
         make.size.mas_equalTo(iconSize);
     }];
     
     [self.serviceNameLabel mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.serviceIcon.mas_right).offset(5);
+        make.left.equalTo(self.serviceIcon.mas_right).offset(7);
         make.centerY.equalTo(self.topBarView).offset(0);
     }];
     
     [self.serviceModelButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.serviceNameLabel.mas_right).offset(4);
-        make.top.equalTo(self.topBarView).offset(8);
-        make.bottom.equalTo(self.topBarView).offset(-8);
+        make.left.equalTo(self.serviceNameLabel.mas_right).offset(8);
+        make.centerY.equalTo(self.topBarView);
+        make.height.mas_equalTo(18);
     }];
     
     [self.errorImageView mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -227,21 +205,21 @@
     }];
     
     [self.arrowButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.right.equalTo(self.topBarView.mas_right).offset(-5);
+        make.right.equalTo(self.topBarView.mas_right).offset(-8);
         make.centerY.equalTo(self.topBarView);
-        make.size.mas_equalTo(CGSizeMake(22, 22));
+        make.size.mas_equalTo(CGSizeMake(24, 24));
     }];
     
     [self.stopButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.right.equalTo(self.arrowButton.mas_left).offset(0);
+        make.right.equalTo(self.arrowButton.mas_left).offset(-2);
         make.centerY.equalTo(self.topBarView);
-        make.size.mas_equalTo(CGSizeMake(22, 22));
+        make.size.mas_equalTo(CGSizeMake(24, 24));
     }];
     
     [self.retryButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.right.equalTo(self.arrowButton.mas_left).offset(0);
+        make.right.equalTo(self.arrowButton.mas_left).offset(-2);
         make.centerY.equalTo(self.topBarView);
-        make.size.mas_equalTo(CGSizeMake(22, 22));
+        make.size.mas_equalTo(CGSizeMake(24, 24));
     }];
 }
 
@@ -282,7 +260,7 @@
     NSString *iconName = service.iconName ?: result.serviceTypeWithUniqueIdentifier;
     self.serviceIcon.image = [NSImage imageNamed:iconName];
     
-    NSString *serviceName = service.name ?: result.serviceTypeWithUniqueIdentifier;
+    NSString *serviceName = [service displayName] ?: result.serviceTypeWithUniqueIdentifier;
     self.serviceNameLabel.attributedStringValue = [NSAttributedString mm_attributedStringWithString:serviceName font:[NSFont systemFontOfSize:13 weight:NSFontWeightSemibold]];
     self.serviceNameLabel.toolTip = serviceName;
     
@@ -312,6 +290,15 @@
     }];
     
     [self updateExpandedState];
+
+    // Fade the content in the first time it shows for this result (and again after collapsing).
+    BOOL showsContent = result.hasShowingResult && result.isShowing;
+    if (showsContent && self.contentAppearedResult != result) {
+        self.contentAppearedResult = result;
+        [EZGlassStyle animateAppear:self.wordResultView];
+    } else if (!showsContent) {
+        self.contentAppearedResult = nil;
+    }
     
     // animation need right frame, but result may change, so have to layout frame.
     [self updateLoadingAnimation];
@@ -336,8 +323,8 @@
     CGFloat modelButtonWidth = 0;
     if ([self isLLLStreamService:self.service]) {
         [self.serviceModelButton sizeToFit];
-        // 120 is fit for model name `llama-3.1-70b-versatile`
-        modelButtonWidth = MIN(self.serviceModelButton.width, 120 * [self windowWidthRatio]);
+        // 120 is fit for model name `llama-3.1-70b-versatile`; 12 pt of side padding for the button fill.
+        modelButtonWidth = MIN(self.serviceModelButton.width + 12, 120 * [self windowWidthRatio]);
     }
 
     [self.serviceModelButton mas_updateConstraints:^(MASConstraintMaker *make) {
@@ -462,36 +449,30 @@
         return;
     }
 
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Menu"];
-    for (NSString *model in service.selectableModels) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[service modelSelectionTitleFor:model]
-                                                   action:@selector(modelDidSelected:) keyEquivalent:@""];
-        item.target = self;
-        item.representedObject = @{ @"model": model, @"service": service };
-        item.state = [model isEqualToString:service.model] ? NSControlStateValueOn : NSControlStateValueOff;
+    NSArray<NSString *> *models = service.selectableModels;
+    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray array];
+    for (NSString *model in models) {
+        EZPopupMenuItem *item = [[EZPopupMenuItem alloc] initWithTitle:[service modelSelectionTitleFor:model]
+                                                               checked:[model isEqualToString:service.model]];
         item.toolTip = model.length ? model : item.title;
-        [menu addItem:item];
+        [items addObject:item];
     }
     NSString *hint = service.modelSelectionHint;
     if (hint.length) {
-        [menu addItem:NSMenuItem.separatorItem];
-        [menu addItem:[[NSMenuItem alloc] initWithTitle:hint action:nil keyEquivalent:@""]];
+        EZPopupMenuItem *hintItem = [[EZPopupMenuItem alloc] initWithTitle:hint checked:NO];
+        hintItem.isEnabled = NO;
+        hintItem.hasSeparatorBefore = YES;
+        [items addObject:hintItem];
     }
-    [menu popUpBelowView:sender];
-}
-
-- (void)modelDidSelected:(NSMenuItem *)sender {
-    EZStreamService *service = (EZStreamService *)self.service;
-    NSDictionary *selection = sender.representedObject;
-    if (![self isLLLStreamService:service] || ![selection isKindOfClass:NSDictionary.class] || selection[@"service"] != service) {
-        return;
-    }
-
-    NSString *model = selection[@"model"];
-    if ([model isKindOfClass:NSString.class]) {
-        [service selectModel:model];
+    mm_weakify(self);
+    [EZPopupMenu showItems:items fromView:sender onSelect:^(NSInteger index) {
+        mm_strongify(self);
+        if (index >= (NSInteger)models.count || self.service != service) {
+            return;
+        }
+        [service selectModel:models[index]];
         [self updateServiceModelButton];
-    }
+    }];
 }
 
 - (void)updateServiceModelButton {
@@ -499,7 +480,9 @@
         return;
     }
     EZStreamService *service = (EZStreamService *)self.service;
-    NSString *title = service.modelDisplayName;
+    // Relay providers prefix models with a route, e.g. `auto/deepseek-v4.1-flash`: show the model
+    // only, the full name stays in the tooltip.
+    NSString *title = [service.modelDisplayName componentsSeparatedByString:@"/"].lastObject ?: @"";
     self.serviceModelButton.title = title;
     self.serviceModelButton.hoverTitle = title;
     self.serviceModelButton.highlightTitle = title;
@@ -583,15 +566,30 @@
 }
 
 - (void)updateArrowButtonImage {
-    NSImage *baseImage = self.result.isShowing ? [NSImage imageNamed:@"arrow-down"] : [NSImage imageNamed:@"arrow-left"];
-    NSColor *tintColor = self.arrowButton.isDarkMode ? [NSColor ez_imageTintDarkColor] : [NSColor ez_imageTintLightColor];
-    self.arrowButton.image = [baseImage imageWithTintColor:tintColor];
+    NSString *symbolName = self.result.isShowing ? @"chevron.down" : @"chevron.right";
+    if ([self.arrowSymbolName isEqualToString:symbolName]) {
+        return;
+    }
+    BOOL animated = self.arrowSymbolName != nil;
+    self.arrowSymbolName = symbolName;
+    if (animated && self.arrowButton.layer) {
+        CATransition *fade = [CATransition animation];
+        fade.type = kCATransitionFade;
+        fade.duration = 0.18;
+        [self.arrowButton.layer addAnimation:fade forKey:@"ez_chevron"];
+    }
+    [self setSymbol:symbolName onButton:self.arrowButton];
+}
+
+/// Sets a template symbol; the button's glass style (set once at creation) tints it.
+- (void)setSymbol:(NSString *)symbolName onButton:(NSButton *)button {
+    button.image = [EZGlassStyle symbolImage:symbolName pointSize:12 weight:NSFontWeightSemibold];
+    button.imagePosition = NSImageOnly;
+    button.imageScaling = NSImageScaleNone;
 }
 
 - (void)updateRetryButtonImage {
-    NSImage *baseImage = [NSImage ez_imageWithSymbolName:@"arrow.clockwise.circle"];
-    NSColor *tintColor = self.retryButton.isDarkMode ? [NSColor ez_imageTintDarkColor] : [NSColor ez_imageTintLightColor];
-    self.retryButton.image = [baseImage imageWithTintColor:tintColor];
+    [self setSymbol:@"arrow.clockwise" onButton:self.retryButton];
 }
 
 @end

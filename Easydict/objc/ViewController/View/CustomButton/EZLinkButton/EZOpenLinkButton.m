@@ -31,25 +31,8 @@ static NSString *const EZQueryKey = @"{Query}";
         [self openLink];
     }];
 
-    self.cornerRadius = 5;
-
-    // !!!: Must set different Hover color from EZHoverButton, because link button is used in titleBar, and window has the same background color as EZHoverButton.
-
-    NSColor *lightHoverColor = [NSColor mm_colorWithHexString:@"#E6E6E6"];
-    NSColor *lightHighlightColor = [NSColor mm_colorWithHexString:@"#DADADA"];
-
-    NSColor *darkHoverColor = [NSColor mm_colorWithHexString:@"#3F3F3F"];
-    NSColor *darkHighlightColor = [NSColor mm_colorWithHexString:@"#525252"];
-
-    [self executeLight:^(EZButton *button) {
-        button.contentTintColor = [NSColor ez_imageTintLightColor];
-        button.backgroundHoverColor = lightHoverColor;
-        button.backgroundHighlightColor = lightHighlightColor;
-    } dark:^(EZButton *button) {
-        button.contentTintColor = [NSColor ez_imageTintDarkColor];
-        button.backgroundHoverColor = darkHoverColor;
-        button.backgroundHighlightColor = darkHighlightColor;
-    }];
+    // Translucent hover, so it reads on both the titlebar and the cards.
+    [EZGlassStyle styleIconButton:self symbolName:nil];
 }
 
 - (void)setLink:(NSString *)link {

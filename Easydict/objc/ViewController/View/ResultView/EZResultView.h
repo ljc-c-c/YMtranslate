@@ -14,7 +14,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-static const CGFloat EZResultViewMiniHeight = 30;
+static const CGFloat EZResultViewMiniHeight = 34;
 
 // ???: If don't inherit from NSTableRowView, NSTextField in cell cannot selectable.
 @interface EZResultView : NSView

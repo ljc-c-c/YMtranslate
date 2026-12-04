@@ -14,8 +14,12 @@ static CGFloat const kHiddenAnimationDuration = 0.3;
 
 - (void)setAnimatedHidden:(BOOL)hidden {
     CGFloat alphaValue = hidden ? 0 : 1.0;
-    if (self.alphaValue == alphaValue) {
+    if (self.alphaValue == alphaValue && self.hidden == hidden) {
         return;
+    }
+    // Unhide first, so the fade-in is visible (stack views also need the view attached).
+    if (!hidden) {
+        self.hidden = NO;
     }
         
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext * _Nonnull context) {

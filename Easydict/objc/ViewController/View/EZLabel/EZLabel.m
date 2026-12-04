@@ -81,7 +81,9 @@
     paragraphStyle.lineSpacing = self.lineSpacing;
     paragraphStyle.paragraphSpacing = self.paragraphSpacing;
 
-    NSColor *textColor = self.textForegroundColor ?: (self.isDarkMode ? [NSColor ez_resultTextDarkColor] : [NSColor ez_resultTextLightColor]);
+    // Dynamic color: resolved when drawn, so it is right even if this runs before the
+    // appearance change reaches the view.
+    NSColor *textColor = self.textForegroundColor ?: [EZGlassStyle primaryTextColor];
     if (displayText.length > 0) {
         NSDictionary *attributes = @{
             NSParagraphStyleAttributeName : paragraphStyle,

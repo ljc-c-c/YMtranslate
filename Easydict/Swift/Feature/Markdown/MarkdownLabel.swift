@@ -131,7 +131,8 @@ class MarkdownLabel: EZLabel {
 
     private var resolvedForegroundColor: NSColor {
         if let textForegroundColor { return textForegroundColor }
-        return isDarkMode ? .ez_resultTextDark() : .ez_resultTextLight()
+        // Dynamic: resolved when drawn, so it follows appearance changes reliably.
+        return EZGlassStyle.primaryTextColor()
     }
 
     /// Expands mathematical attachments back to their original TeX for text actions.

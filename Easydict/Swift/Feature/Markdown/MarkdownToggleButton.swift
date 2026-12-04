@@ -43,7 +43,9 @@ final class MarkdownToggleButton: EZHoverButton {
 
     private func configure() {
         cornerRadius = 5
-        image = NSImage(systemSymbol: .docRichtext)
+        image = EZGlassStyle.symbolImage("doc.richtext", pointSize: 13, weight: .medium)
+        imagePosition = .imageOnly
+        imageScaling = .scaleNone
 
         clickBlock = { [weak self] _ in
             self?.clickAction?()

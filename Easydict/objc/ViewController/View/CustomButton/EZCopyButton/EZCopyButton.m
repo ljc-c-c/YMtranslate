@@ -20,12 +20,8 @@
 }
 
 - (void)setup {
-    NSImage *baseImage = [[NSImage imageNamed:@"copy"] resizeToSize:CGSizeMake(16, 16)];
-
-    [self executeOnAppearanceChange:^(NSButton *button, BOOL isDarkMode) {
-        NSColor *tintColor = isDarkMode ? [NSColor ez_imageTintDarkColor] : [NSColor ez_imageTintLightColor];
-        button.image = [baseImage imageWithTintColor:tintColor];
-    }];
+    [EZGlassStyle styleIconButton:self symbolName:@"doc.on.doc"];
+    self.image = [EZGlassStyle symbolImage:@"doc.on.doc" pointSize:12 weight:NSFontWeightMedium];
     
     NSString *action = NSLocalizedString(@"copy_text", nil);
     self.toolTip = [NSString stringWithFormat:@"%@", action];

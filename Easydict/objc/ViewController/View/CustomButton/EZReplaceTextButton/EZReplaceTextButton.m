@@ -22,13 +22,7 @@
 }
 
 - (void)setup {
-    self.image = [NSImage ez_imageWithSymbolName:@"arrow.forward.square"];
-
-    [self executeLight:^(NSButton *button) {
-        button.image = [button.image imageWithTintColor:[NSColor ez_imageTintLightColor]];
-    } dark:^(NSButton *button) {
-        button.image = [button.image imageWithTintColor:[NSColor ez_imageTintDarkColor]];
-    }];
+    [EZGlassStyle styleIconButton:self symbolName:@"text.insert"];
 
     NSString *action = NSLocalizedString(@"replace_text", nil);
     self.toolTip = [NSString stringWithFormat:@"%@", action];

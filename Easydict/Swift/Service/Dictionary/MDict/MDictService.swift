@@ -101,9 +101,10 @@ class MDictService: QueryService, @unchecked Sendable {
 
     private static var webViewStyle: String {
         let lightText = NSColor.mm_hexString(from: NSColor.ez_resultTextLight())
-        let lightBG = NSColor.mm_hexString(from: NSColor.ez_resultViewBgLight())
+        // Transparent, so entries sit on the glass result card.
+        let lightBG = "transparent"
         let darkText = NSColor.mm_hexString(from: NSColor.ez_resultTextDark())
-        let darkBG = NSColor.mm_hexString(from: NSColor.ez_resultViewBgDark())
+        let darkBG = "transparent"
 
         return """
         <style>

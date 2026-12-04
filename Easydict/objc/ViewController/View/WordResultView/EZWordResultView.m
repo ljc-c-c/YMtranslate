@@ -141,14 +141,9 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
 - (instancetype)initWithFrame:(NSRect)frame {
     self = [super initWithFrame:frame];
     if (self) {
+        // Transparent: the content sits directly on the result card's glass.
         self.wantsLayer = YES;
-        self.layer.cornerRadius = EZCornerRadius_8;
         self.fontSizeRatio = MyConfiguration.shared.fontSizeRatio;
-        [self.layer executeLight:^(CALayer *layer) {
-            layer.backgroundColor = [NSColor ez_resultViewBgLightColor].CGColor;
-        } dark:^(CALayer *layer) {
-            layer.backgroundColor = [NSColor ez_resultViewBgDarkColor].CGColor;
-        }];
     }
     return self;
 }
@@ -500,11 +495,6 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
                     tagContentView = [[NSView alloc] init];
                     [tagScrollView addSubview:tagContentView];
                     tagContentView.wantsLayer = YES;
-                    [tagContentView.layer executeLight:^(CALayer *layer) {
-                        layer.backgroundColor = [NSColor ez_resultViewBgLightColor].CGColor;
-                    } dark:^(CALayer *layer) {
-                        layer.backgroundColor = [NSColor ez_resultViewBgDarkColor].CGColor;
-                    }];
 
                     tagContentView.height = newSize.height;
                     tagScrollView.documentView = tagContentView;
@@ -951,17 +941,32 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
     CGFloat audioButtonTopOffset = 6;
     CGFloat buttonPadding = EZAudioButtonRightPadding_1;
 
-    [audioButton mas_makeConstraints:^(MASConstraintMaker *make) {
+    // Action bar: a stack, so a new action is one `addArrangedSubview:` and hidden ones collapse.
+    NSStackView *actionBar = [[NSStackView alloc] init];
+    actionBar.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+    actionBar.alignment = NSLayoutAttributeCenterY;
+    actionBar.spacing = 2 + buttonPadding;
+    actionBar.mas_key = @"result_actionBar";
+    [self addSubview:actionBar];
+    [actionBar mas_makeConstraints:^(MASConstraintMaker *make) {
         if (lastView) {
             make.top.equalTo(lastView.mas_bottom).offset(audioButtonTopOffset);
         } else {
             make.top.equalTo(self).offset(audioButtonTopOffset);
         }
-
-        make.left.offset(audioButtonLeftOffset);
-        make.width.height.mas_equalTo(EZAudioButtonWidthHeight_24);
+        // Inset from the rounded corners of the glass card.
+        make.left.offset(audioButtonLeftOffset + 2);
+        make.right.lessThanOrEqualTo(self).offset(-8);
+        make.height.mas_equalTo(EZAudioButtonWidthHeight_24);
     }];
-    lastView = audioButton;
+    void (^addAction)(NSView *) = ^(NSView *button) {
+        [actionBar addArrangedSubview:button];
+        [button mas_makeConstraints:^(MASConstraintMaker *make) {
+            make.width.height.mas_equalTo(EZAudioButtonWidthHeight_24);
+        }];
+    };
+    addAction(audioButton);
+    lastView = actionBar;
 
     self.bottomViewHeight = audioButtonTopOffset + EZAudioButtonWidthHeight_24 + EZAudioButtonBottomMargin_4;
 
@@ -970,16 +975,12 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
     //    MMLogInfo(@"word result view height: %.1f", height);
 
 
-    [textCopyButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(audioButton.mas_right).offset(buttonPadding);
-        make.width.height.bottom.equalTo(audioButton);
-    }];
+    addAction(textCopyButton);
 
     EZOpenLinkButton *linkButton = [[EZOpenLinkButton alloc] init];
     [self addSubview:linkButton];
 
-    NSImage *linkImage = [NSImage ez_imageWithSymbolName:@"link"];
-    linkButton.image = linkImage;
+    [EZGlassStyle styleIconButton:linkButton symbolName:@"safari"];
 
     NSString *toolTip = NSLocalizedString(@"open_web_link", nil);
     if (result.serviceTypeWithUniqueIdentifier == EZServiceTypeAppleDictionary) {
@@ -989,17 +990,8 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
 
     linkButton.link = [self.service wordLink:result.queryModel];
 
-    [linkButton executeLight:^(NSButton *linkButton) {
-        linkButton.image = [linkButton.image imageWithTintColor:[NSColor ez_imageTintLightColor]];
-    } dark:^(NSButton *linkButton) {
-        linkButton.image = [linkButton.image imageWithTintColor:[NSColor ez_imageTintDarkColor]];
-    }];
     linkButton.mas_key = @"result_linkButton";
-
-    [linkButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(textCopyButton.mas_right).offset(buttonPadding);
-        make.width.height.bottom.equalTo(audioButton);
-    }];
+    addAction(linkButton);
 
     EZReplaceTextButton *replaceTextButton = [[EZReplaceTextButton alloc] init];
     [self addSubview:replaceTextButton];
@@ -1017,12 +1009,7 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
     }];
     replaceTextButton.mas_key = @"replaceTextButton";
 
-    [replaceTextButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(linkButton.mas_right).offset(buttonPadding);
-        make.width.height.bottom.equalTo(audioButton);
-    }];
-
-    NSView *rightmostButton = result.showReplaceButton ? (NSView *)replaceTextButton : (NSView *)linkButton;
+    addAction(replaceTextButton);
 
     BOOL shouldShowAnkiButton = MyConfiguration.shared.enableAnkiConnect &&
                                 EZResultHasAnkiContent(result) &&
@@ -1050,12 +1037,7 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
             }];
         }];
 
-        [ankiButton mas_makeConstraints:^(MASConstraintMaker *make) {
-            make.left.equalTo(rightmostButton.mas_right).offset(buttonPadding);
-            make.width.height.bottom.equalTo(audioButton);
-        }];
-
-        rightmostButton = ankiButton;
+        addAction(ankiButton);
     }
 
     if ([self.service isStream] || (hasTranslatedText && !result.errorMessage.length
@@ -1084,10 +1066,7 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
             [queryViewController updateCellWithResult:result reloadData:YES];
         };
 
-        [markdownToggleButton mas_makeConstraints:^(MASConstraintMaker *make) {
-            make.left.equalTo(rightmostButton.mas_right).offset(buttonPadding);
-            make.width.height.bottom.equalTo(audioButton);
-        }];
+        addAction(markdownToggleButton);
     }
 
     // webView height need time to calculate, and the value will be called back later.
@@ -1451,10 +1430,11 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
 
 - (void)updateWebViewBackgroundColorWithDarkMode:(BOOL)isDark {
     NSString *lightTextColorString = [NSColor mm_hexStringFromColor:[NSColor ez_resultTextLightColor]];
-    NSString *lightBackgroundColorString = [NSColor mm_hexStringFromColor:[NSColor ez_resultViewBgLightColor]];
+    // Transparent page, so dictionary HTML sits on the glass card like native results.
+    NSString *lightBackgroundColorString = @"transparent";
 
     NSString *darkTextColorString = [NSColor mm_hexStringFromColor:[NSColor ez_resultTextDarkColor]];
-    NSString *darkBackgroundColorString = [NSColor mm_hexStringFromColor:[NSColor ez_resultViewBgDarkColor]];
+    NSString *darkBackgroundColorString = @"transparent";
 
     NSString *textColorString = isDark ? darkTextColorString : lightTextColorString;
     NSString *backgroundColorString = isDark ? darkBackgroundColorString : lightBackgroundColorString;

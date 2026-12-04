@@ -21,6 +21,7 @@
 #import "EZConstKey.h"
 #import "EZLabel.h"
 #import "EZHoverButton.h"
+#import "EZGlassStyle.h"
 
 // Keep the generated Swift header after Objective-C bases it references.
 #import "Easydict-Swift.h"

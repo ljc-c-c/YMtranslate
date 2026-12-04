@@ -39,7 +39,9 @@ static NSInteger const kAnimationDotViewCount = 5;
         NSView *dotView = [[NSView alloc] initWithFrame:rect];
         dotView.wantsLayer = YES;
         dotView.hidden = YES;
-        dotView.layer.backgroundColor = [NSColor mm_colorWithHexString:@"#FF8E27"].CGColor;
+        [dotView executeOnAppearanceChange:^(NSView *view, BOOL isDarkMode) {
+            view.layer.backgroundColor = NSColor.tertiaryLabelColor.CGColor;
+        }];
         dotView.layer.cornerRadius = width / 2;
         [self addSubview:dotView];
         

@@ -145,7 +145,7 @@ final class QueryServiceFactory: NSObject {
             return QueryServiceMetadata(
                 serviceType: .localOCR,
                 uuid: identifier.uuid,
-                title: model.title,
+                title: customTitle(for: .localOCR, uuid: identifier.uuid) ?? model.title,
                 apiKeyRequirement: .none,
                 isStream: false,
                 allowsMultipleInstances: true
@@ -156,7 +156,7 @@ final class QueryServiceFactory: NSObject {
             return QueryServiceMetadata(
                 serviceType: .bobPlugin,
                 uuid: identifier.uuid,
-                title: plugin.name,
+                title: customTitle(for: .bobPlugin, uuid: identifier.uuid) ?? plugin.name,
                 apiKeyRequirement: .none,
                 isStream: false,
                 // Every plugin shares the `BobPlugin` type; this keeps them from counting as duplicates.
@@ -220,18 +220,13 @@ final class QueryServiceFactory: NSObject {
     }
 
     private func title(for serviceType: ServiceType, uuid: String, fallbackKey: String) -> String {
-        if serviceType == .customOpenAI {
-            let nameKey = serivceConfigurationKey(
-                .name,
-                serviceType: serviceType,
-                id: uuid,
-                defaultValue: ""
-            )
-            let customName = Defaults[nameKey]
-            if !customName.isEmpty {
-                return customName
-            }
-        }
-        return NSLocalizedString(fallbackKey, comment: "")
+        customTitle(for: serviceType, uuid: uuid) ?? NSLocalizedString(fallbackKey, comment: "")
+    }
+
+    /// The name the user gave this service in settings, if any.
+    private func customTitle(for serviceType: ServiceType, uuid: String) -> String? {
+        let serviceID = uuid.isEmpty ? serviceType.rawValue : "\(serviceType.rawValue)#\(uuid)"
+        let customName = ServiceDisplayName.customName(serviceID: serviceID)
+        return customName.isEmpty ? nil : customName
     }
 }

@@ -258,23 +258,13 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
     if (!_quickActionButton) {
         EZOpenLinkButton *quickActionButton = [[EZOpenLinkButton alloc] init];
         _quickActionButton = quickActionButton;
-        NSImage *image = [NSImage ez_imageWithSymbolName:@"switch.2"];
-        quickActionButton.image = image;
+        [EZGlassStyle styleIconButton:quickActionButton symbolName:@"slider.horizontal.3"];
         quickActionButton.toolTip = NSLocalizedString(@"quick_action", nil);
         
         mm_weakify(self);
         [quickActionButton setClickBlock:^(EZButton *_Nonnull button) {
             mm_strongify(self);
             [self.quickActionMenu popUpBelowView:self.quickActionButton];
-        }];
-        
-        NSColor *lightTintColor = [NSColor mm_colorWithHexString:@"#797A7F"];
-        NSColor *darkTintColor = [NSColor mm_colorWithHexString:@"#C0C1C4"];
-        CGSize imageSize = CGSizeMake(20, 20);
-        
-        [quickActionButton executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
-            NSColor *tintColor = isDarkMode ? darkTintColor : lightTintColor;
-            button.image = [[image imageWithTintColor:tintColor] resizeToSize:imageSize];
         }];
         
         [quickActionButton mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -308,20 +298,11 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
     return _ocrHistoryButton;
 }
 
-/// A gray SF Symbol button matching the quick action button style.
+/// A glass-style SF Symbol button matching the quick action button.
 - (EZOpenLinkButton *)symbolButtonWithName:(NSString *)symbolName toolTip:(NSString *)toolTip {
     EZOpenLinkButton *button = [[EZOpenLinkButton alloc] init];
-    NSImage *image = [NSImage ez_imageWithSymbolName:symbolName];
-    button.image = image;
+    [EZGlassStyle styleIconButton:button symbolName:symbolName];
     button.toolTip = toolTip;
-
-    NSColor *lightTintColor = [NSColor mm_colorWithHexString:@"#797A7F"];
-    NSColor *darkTintColor = [NSColor mm_colorWithHexString:@"#C0C1C4"];
-    CGSize imageSize = CGSizeMake(18, 18);
-    [button executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
-        NSColor *tintColor = isDarkMode ? darkTintColor : lightTintColor;
-        button.image = [[image imageWithTintColor:tintColor] resizeToSize:imageSize];
-    }];
     [button mas_makeConstraints:^(MASConstraintMaker *make) {
         make.size.mas_equalTo(self.buttonSize);
     }];
@@ -331,7 +312,7 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
 - (EZOpenLinkButton *)googleButton {
     if (!_googleButton) {
         _googleButton = [self createButtonWithLink:EZGoogleWebSearchURL 
-                                         imageName:@"google_icon"
+                                         symbolName:@"globe"
                                         buttonType:EZTitlebarButtonTypeGoogle];
     }
     return _googleButton;
@@ -340,7 +321,7 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
 - (EZOpenLinkButton *)appleDictionaryButton {
     if (!_appleDictionaryButton) {
         _appleDictionaryButton = [self createButtonWithLink:EZAppleDictionaryAppURLScheme 
-                                                  imageName:EZServiceTypeAppleDictionary
+                                                  symbolName:@"character.book.closed"
                                                  buttonType:EZTitlebarButtonTypeAppleDic];
     }
     return _appleDictionaryButton;
@@ -349,7 +330,7 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
 - (EZOpenLinkButton *)eudicButton {
     if (!_eudicButton) {
         _eudicButton = [self createButtonWithLink:EZEudicAppURLScheme 
-                                        imageName:@"Eudic"
+                                        symbolName:@"book.closed"
                                        buttonType:EZTitlebarButtonTypeEudicDic];
     }
     return _eudicButton;
@@ -392,15 +373,15 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
 
 #pragma mark -
 
+/// Quick link with a monochrome SF Symbol, matching the other titlebar buttons.
 - (EZOpenLinkButton *)createButtonWithLink:(NSString *)link
-                                 imageName:(NSString *)imageName
+                                symbolName:(NSString *)symbolName
                                 buttonType:(EZTitlebarButtonType)buttonType
 {
     EZOpenLinkButton *button = [[EZOpenLinkButton alloc] init];
     button.link = link;
-    button.image = [[NSImage imageNamed:imageName] resizeToSize:self.imageSize];
+    [EZGlassStyle styleIconButton:button symbolName:symbolName];
     button.toolTip = [self toolTipStrWithButtonType:buttonType];
-    button.contentTintColor = NSColor.clearColor;
     
     [button mas_remakeConstraints:^(MASConstraintMaker *make) {
         make.size.mas_equalTo(self.buttonSize);
@@ -463,20 +444,12 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
 }
 
 - (void)updatePinButtonImage {
-    CGFloat imageWidth = 18;
-    CGSize imageSize = CGSizeMake(imageWidth, imageWidth);
-
-    // Since the system's dark picture mode cannot dynamically follow the mode switch changes, we manually implement dark mode picture coloring.
-    NSColor *pinNormalLightTintColor = [NSColor mm_colorWithHexString:@"#797A7F"];
-    NSColor *pinNormalDarkTintColor = [NSColor mm_colorWithHexString:@"#C0C1C4"];
-
-    NSImage *normalImage = [[NSImage imageNamed:@"new_pin_normal"] resizeToSize:imageSize];
-    NSImage *selectedImage = [[NSImage imageNamed:@"new_pin_selected"] resizeToSize:imageSize];
-
-    BOOL isDarkMode = self.pinButton.isDarkMode;
-    NSColor *pinTintColor = isDarkMode ? pinNormalDarkTintColor : pinNormalLightTintColor;
-    NSImage *normalTintedImage = [normalImage imageWithTintColor:pinTintColor];
-    self.pinButton.image = self.pin ? selectedImage : normalTintedImage;
+    BOOL pinned = self.pin;
+    NSString *symbolName = pinned ? @"pin.fill" : @"pin";
+    self.pinButton.image = [EZGlassStyle symbolImage:symbolName pointSize:13 weight:NSFontWeightMedium];
+    self.pinButton.imagePosition = NSImageOnly;
+    self.pinButton.imageScaling = NSImageScaleNone;
+    self.pinButton.contentTintColor = pinned ? [EZGlassStyle accentColor] : [EZGlassStyle iconTintColor:self.pinButton.isDarkMode];
 }
 
 - (void)addFavoriteIfNeeded {

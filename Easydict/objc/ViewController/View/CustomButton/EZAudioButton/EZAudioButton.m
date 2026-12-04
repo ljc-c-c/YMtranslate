@@ -92,15 +92,16 @@
 }
 
 - (NSImage *)baseAudioImage {
-    NSImage *playImage = [NSImage imageNamed:@"audio"];
-    NSImage *pauseImage = [NSImage ez_imageWithSymbolName:@"pause.circle"];
-    return self.isPlaying ? pauseImage : playImage;
+    NSString *symbolName = self.isPlaying ? @"pause.fill" : @"speaker.wave.2";
+    return [EZGlassStyle symbolImage:symbolName pointSize:13 weight:NSFontWeightMedium];
 }
 
+/// Template symbol; tinted with the accent while playing.
 - (void)updateAudioImageAppearance {
-    NSImage *baseImage = [self baseAudioImage];
-    NSColor *tintColor = self.isDarkMode ? [NSColor ez_imageTintDarkColor] : [NSColor ez_imageTintLightColor];
-    self.image = [baseImage imageWithTintColor:tintColor];
+    self.image = [self baseAudioImage];
+    self.imagePosition = NSImageOnly;
+    self.imageScaling = NSImageScaleNone;
+    self.contentTintColor = self.isPlaying ? [EZGlassStyle accentColor] : [EZGlassStyle iconTintColor:self.isDarkMode];
 }
 
 @end

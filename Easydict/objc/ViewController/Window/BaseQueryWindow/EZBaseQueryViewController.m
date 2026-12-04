@@ -1240,7 +1240,8 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
         CGFloat minimumHeight = [self miniQueryViewHeight];
         height = isfinite(queryViewHeight) ? MAX(queryViewHeight, minimumHeight) : minimumHeight;
     } else if ([self isSelectLanguageCellAtRow:row]) {
-        height = 35;
+        // A plain row between the cards; keep it compact.
+        height = 28;
     } else {
         EZQueryResult *result = [self serviceAtRow:row].result;
         if (result.isShowing) {

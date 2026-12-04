@@ -77,10 +77,10 @@
 
 // Image tint color
 + (NSColor *)ez_imageTintLightColor {
-    return [NSColor blackColor];
+    return [EZGlassStyle iconTintColor:NO];
 }
 + (NSColor *)ez_imageTintDarkColor {
-    return [NSColor whiteColor];
+    return [EZGlassStyle iconTintColor:YES];
 }
 
 + (NSColor *)ez_imageTintBlueColor {

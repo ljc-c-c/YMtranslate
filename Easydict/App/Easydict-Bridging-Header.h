@@ -24,3 +24,4 @@
 
 #import "EZLabel.h"
 #import "EZHoverButton.h"
+#import "EZGlassStyle.h"

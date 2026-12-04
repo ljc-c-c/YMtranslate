@@ -32,23 +32,13 @@
     self.alphaValue = 0;
     self.title = @"";
     
-    [self executeLight:^(EZButton *detectButton) {
-        detectButton.backgroundColor = [NSColor mm_colorWithHexString:@"#E8E8E8"];
-        detectButton.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#DCDCDC"];
-        detectButton.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#CCCCCC"];
-    } dark:^(EZButton *detectButton) {
-        detectButton.backgroundColor = [NSColor mm_colorWithHexString:@"#3D3E3F"];
-        detectButton.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#47494A"];
-        detectButton.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#585A5C"];
-    }];
+    [EZGlassStyle styleChipButton:self];
     
     mm_weakify(self);
     [self setClickBlock:^(EZButton *_Nonnull button) {
         mm_strongify(self);
         
-        // 显示menu
-        [self setupMenu];
-        [self.customMenu popUpBelowView:self];
+        [self showLanguageMenu];
     }];
 }
 
@@ -66,25 +56,26 @@
     NSString *detectLanguageTitle = [EZLanguageManager.shared showingLanguageName:detectedLanguage];
 
     // Button title format: Detected English
-    NSFont *titleFont = [NSFont systemFontOfSize:10];
+    NSFont *titleFont = [NSFont systemFontOfSize:11];
     NSString *detectedTitle = NSLocalizedString(@"detected", nil);
-    NSString *fullTitle = [NSString stringWithFormat:@"%@ %@", detectedTitle, detectLanguageTitle];
+    // Ends with ▾ like the OCR mode button: both open a menu.
+    NSString *fullTitle = [NSString stringWithFormat:@"%@ %@ ▾", detectedTitle, detectLanguageTitle];
     NSMutableAttributedString *attrTitle = [[NSMutableAttributedString alloc] initWithString:fullTitle
                                                                                    attributes:@{
         NSFontAttributeName : titleFont,
-        NSForegroundColorAttributeName : NSColor.grayColor,
+        NSForegroundColorAttributeName : NSColor.secondaryLabelColor,
     }];
     
     NSRange languageRange = NSMakeRange(detectedTitle.length + 1, detectLanguageTitle.length);
     [attrTitle addAttributes:@{
-        NSForegroundColorAttributeName : [NSColor ez_blueTitleColor],
+        NSForegroundColorAttributeName : NSColor.labelColor,
     } range:languageRange];
     self.attributedTitle = attrTitle;
     
     CGFloat width = [attrTitle mm_getTextWidth];
     
     [self mas_updateConstraints:^(MASConstraintMaker *make) {
-        make.width.mas_equalTo(width + 8);
+        make.width.mas_equalTo(width + 16);
     }];
     
     if ([self.languageDict.allKeys containsObject:detectedLanguage]) {
@@ -119,6 +110,25 @@
     }];
     
     [self updateLanguageMenuItem:self.detectedLanguage state:NSControlStateValueOn];
+}
+
+/// Language list in the app's popup menu; the detected language is checked.
+- (void)showLanguageMenu {
+    [self setupMenu];
+    NSArray<EZLanguage> *languages = self.languageDict.sortedKeys;
+    NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray array];
+    for (EZLanguage language in languages) {
+        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:[self.languageDict objectForKey:language]
+                                                         checked:[language isEqualToString:self.detectedLanguage]]];
+    }
+    mm_weakify(self);
+    [EZPopupMenu showItems:items fromView:self onSelect:^(NSInteger index) {
+        mm_strongify(self);
+        self.detectedLanguage = languages[index];
+        if (self.menuItemSeletedBlock) {
+            self.menuItemSeletedBlock(self.detectedLanguage);
+        }
+    }];
 }
 
 - (void)clickItem:(NSMenuItem *)item {

@@ -74,8 +74,10 @@
             | NSTextCheckingTypePhoneNumber | NSTextCheckingTypeTransitInformation;
 
         [self executeOnAppearanceChange:^(EZTextView *textView, BOOL isDarkMode) {
-            textView.backgroundColor = isDarkMode ? [NSColor ez_queryViewBgDarkColor] : [NSColor ez_queryViewBgLightColor];
-            [textView setTextColor:isDarkMode ? [NSColor ez_queryTextDarkColor] : [NSColor ez_queryTextLightColor]];
+            // Transparent, so the glass card shows through.
+            textView.drawsBackground = NO;
+            textView.backgroundColor = NSColor.clearColor;
+            [textView setTextColor:[EZGlassStyle primaryTextColor]];
         }];
         // Align each paragraph to its content, independently of the interface language.
         self.alignment = NSTextAlignmentNatural;
@@ -218,7 +220,7 @@
     self.placeholderTextField.selectable = NO;
 
     [self.placeholderTextField executeOnAppearanceChange:^(NSTextField *placeholderTextField, BOOL isDarkMode) {
-        [placeholderTextField setBackgroundColor:isDarkMode ? [NSColor ez_queryViewBgDarkColor] : [NSColor ez_queryViewBgLightColor]];
+        [placeholderTextField setBackgroundColor:NSColor.clearColor];
     }];
 
     [self addSubview:self.placeholderTextField];
