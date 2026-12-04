@@ -4,11 +4,12 @@
 
 import AppKit
 import Defaults
+import SFSafeSymbols
 import SwiftUI
 
 // MARK: - OCRHistoryWindowManager
 
-/// Shows the OCR history window (one instance, glass background reaching under the titlebar).
+/// Shows the OCR history palette (single borderless rounded glass window, closed by Esc or ×).
 @objcMembers
 @MainActor
 final class OCRHistoryWindowManager: NSObject {
@@ -18,34 +19,82 @@ final class OCRHistoryWindowManager: NSObject {
 
     func showWindow() {
         if let window {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            bringForward(window)
             return
         }
 
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 880, height: 580),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+        let window = OCRHistoryWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 820, height: 540),
+            styleMask: [.borderless, .resizable],
             backing: .buffered,
             defer: false
         )
-        window.title = String(localized: "ocr_history.title")
-        window.titlebarAppearsTransparent = true
-        window.titlebarSeparatorStyle = .none
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = true
+        window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 680, height: 420)
-        window.contentView = NSHostingView(rootView: OCRHistoryView())
-        window.center()
+        window.minSize = NSSize(width: 660, height: 420)
         window.delegate = self
+
+        let cornerRadius: CGFloat = 12
+        let glass = NSVisualEffectView(frame: window.contentLayoutRect)
+        glass.autoresizingMask = [.width, .height]
+        glass.material = .popover
+        glass.blendingMode = .behindWindow
+        glass.state = .active
+        glass.maskImage = roundedMaskImage(cornerRadius: cornerRadius)
+
+        let hosting = NSHostingView(rootView: OCRHistoryView(onClose: { [weak window] in
+            window?.close()
+        }))
+        hosting.frame = glass.bounds
+        hosting.autoresizingMask = [.width, .height]
+        glass.addSubview(hosting)
+
+        window.contentView = glass
+        window.center()
         self.window = window
 
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        bringForward(window)
     }
 
     // MARK: Private
 
     private var window: NSWindow?
+
+    private func bringForward(_ window: NSWindow) {
+        let highestQueryLevel = NSApp.windows.lazy
+            .filter { $0 is EZBaseQueryWindow && $0.isVisible }
+            .map(\.level.rawValue)
+            .max() ?? NSWindow.Level.normal.rawValue
+        let targetLevel = highestQueryLevel > NSWindow.Level.normal.rawValue
+            ? highestQueryLevel + 1
+            : NSWindow.Level.normal.rawValue
+        window.level = NSWindow.Level(rawValue: targetLevel)
+        NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        window.invalidateShadow()
+    }
+
+    private func roundedMaskImage(cornerRadius: CGFloat) -> NSImage {
+        let edge = cornerRadius * 2 + 1
+        let size = NSSize(width: edge, height: edge)
+        let image = NSImage(size: size, flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(
+            top: cornerRadius,
+            left: cornerRadius,
+            bottom: cornerRadius,
+            right: cornerRadius
+        )
+        image.resizingMode = .stretch
+        return image
+    }
 }
 
 // MARK: NSWindowDelegate
@@ -54,6 +103,25 @@ extension OCRHistoryWindowManager: NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         window = nil
     }
+
+    func windowDidResignKey(_ notification: Notification) {
+        window?.level = .normal
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        window?.invalidateShadow()
+    }
+}
+
+// MARK: - OCRHistoryWindow
+
+private final class OCRHistoryWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+
+    override func cancelOperation(_ sender: Any?) {
+        close()
+    }
 }
 
 // MARK: - OCRHistoryView
@@ -61,30 +129,37 @@ extension OCRHistoryWindowManager: NSWindowDelegate {
 struct OCRHistoryView: View {
     // MARK: Internal
 
+    var onClose: () -> () = {}
+
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider()
+            hairlineDivider
             HStack(spacing: 0) {
                 listPane
-                    .frame(width: 300)
-                Divider()
+                    .frame(width: 286)
+                verticalHairlineDivider
                 detailPane
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            Divider()
+            hairlineDivider
             footer
         }
-        .background(
-            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-                .ignoresSafeArea()
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.75)
+                .allowsHitTesting(false)
         )
         .background(WindowAccessor(window: $hostWindow))
         .onAppear {
             selectFirstIfNeeded()
-            installArrowKeyMonitor()
+            installKeyMonitor()
+            DispatchQueue.main.async {
+                isSearchFocused = true
+            }
         }
-        .onDisappear(perform: removeArrowKeyMonitor)
+        .onDisappear(perform: removeKeyMonitor)
         .onChange(of: filteredRecords) { _ in
             selectFirstIfNeeded()
         }
@@ -112,10 +187,13 @@ struct OCRHistoryView: View {
     @State private var sourceFilter: OCRHistoryRecord.Source?
     @State private var selectedID: OCRHistoryRecord.ID?
     @State private var hoveredID: OCRHistoryRecord.ID?
+    @State private var isCloseHovered = false
+    @State private var isFilterHovered = false
     @State private var showClearConfirm = false
     @State private var showCopied = false
     @State private var hostWindow: NSWindow?
     @State private var keyMonitor: Any?
+    @FocusState private var isSearchFocused: Bool
 
     @Default(.ocrHistoryLimit) private var limit
 
@@ -141,30 +219,117 @@ struct OCRHistoryView: View {
         filteredRecords.first { $0.id == selectedID }
     }
 
+    private var currentFilterTitle: String {
+        sourceFilter?.title ?? String(localized: "ocr_history.all_sources")
+    }
+
+    private var hairlineDivider: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.09))
+            .frame(height: 0.75)
+    }
+
+    private var verticalHairlineDivider: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.09))
+            .frame(width: 0.75)
+    }
+
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.secondary)
-            TextField(String(localized: "ocr_history.search_placeholder"), text: $searchText)
-                .textFieldStyle(.plain)
-                .font(.system(size: 17))
-            Picker(selection: $sourceFilter) {
-                Text("ocr_history.all_sources").tag(OCRHistoryRecord.Source?.none)
-                Divider()
-                ForEach(OCRHistoryRecord.Source.allCases, id: \.self) { source in
-                    Text(source.title).tag(OCRHistoryRecord.Source?.some(source))
-                }
-            } label: {
-                EmptyView()
+        HStack(spacing: 10) {
+            Button(action: closeWindow) {
+                Image(systemSymbol: .xmark)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(isCloseHovered ? Color.primary : Color.secondary)
+                    .frame(width: 26, height: 26)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Color.primary.opacity(isCloseHovered ? 0.11 : 0.06))
+                    )
+                    .contentShape(Rectangle())
             }
-            .labelsHidden()
-            .fixedSize()
+            .buttonStyle(.plain)
+            .onHover { isCloseHovered = $0 }
+            .help("Esc")
+
+            HStack(spacing: 6) {
+                TextField(String(localized: "ocr_history.search_placeholder"), text: $searchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 15.5))
+                    .focused($isSearchFocused)
+
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(systemSymbol: .xmarkCircleFill)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            sourceFilterMenu
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
+        .frame(height: 50)
+    }
+
+    private var sourceFilterMenu: some View {
+        Menu {
+            Button {
+                sourceFilter = nil
+            } label: {
+                HStack {
+                    Text("ocr_history.all_sources")
+                    if sourceFilter == nil {
+                        Image(systemSymbol: .checkmark)
+                    }
+                }
+            }
+            Divider()
+            ForEach(OCRHistoryRecord.Source.allCases, id: \.self) { source in
+                Button {
+                    sourceFilter = source
+                } label: {
+                    HStack {
+                        Text(source.title)
+                        if sourceFilter == source {
+                            Image(systemSymbol: .checkmark)
+                        }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(currentFilterTitle)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 10)
+                Image(systemSymbol: .chevronDown)
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10)
+            .frame(minWidth: 112, maxWidth: 156, minHeight: 28, maxHeight: 28)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.primary.opacity(isFilterHovered ? 0.06 : 0.025))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(isFilterHovered ? 0.20 : 0.12), lineWidth: 0.75)
+            )
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { isFilterHovered = $0 }
     }
 
     // MARK: List
@@ -179,19 +344,22 @@ struct OCRHistoryView: View {
                         LazyVStack(alignment: .leading, spacing: 2, pinnedViews: []) {
                             ForEach(sections) { section in
                                 Text(section.title)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(.secondary)
                                     .padding(.horizontal, 10)
                                     .padding(.top, 10)
-                                    .padding(.bottom, 4)
+                                    .padding(.bottom, 3)
                                 ForEach(section.records) { record in
                                     row(record)
                                         .id(record.id)
                                 }
                             }
                         }
-                        .padding(8)
+                        .padding(.horizontal, 8)
+                        .padding(.top, 2)
+                        .padding(.bottom, 10)
                     }
+                    .scrollIndicators(.hidden)
                     .onChange(of: selectedID) { id in
                         guard let id else { return }
                         withAnimation(.easeOut(duration: 0.12)) {
@@ -205,8 +373,8 @@ struct OCRHistoryView: View {
 
     private var emptyState: some View {
         VStack(spacing: 10) {
-            Image(systemName: "text.viewfinder")
-                .font(.system(size: 34, weight: .light))
+            Image(systemSymbol: .textViewfinder)
+                .font(.system(size: 32, weight: .light))
                 .foregroundStyle(.tertiary)
             Text(store.records.isEmpty ? "ocr_history.empty" : "ocr_history.no_match")
                 .font(.system(size: 13))
@@ -221,27 +389,31 @@ struct OCRHistoryView: View {
         if let record = selectedRecord {
             VStack(spacing: 0) {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
                         if let image = store.image(for: record) {
                             Image(nsImage: image)
                                 .resizable()
-                                .scaledToFit()
-                                .frame(maxWidth: .infinity, maxHeight: 200, alignment: .leading)
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxHeight: 185)
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .strokeBorder(Color.primary.opacity(0.08))
+                                        .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.75)
                                 )
                         }
                         Text(record.text)
-                            .font(.system(size: 14))
-                            .lineSpacing(3)
+                            .font(.system(size: 13.5))
+                            .lineSpacing(4)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(20)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 16)
                 }
-                Divider()
+                .scrollIndicators(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                hairlineDivider
                 infoSection(record)
             }
         } else {
@@ -253,35 +425,45 @@ struct OCRHistoryView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Image(systemName: "text.viewfinder")
-                .font(.system(size: 12, weight: .semibold))
+            Image(systemSymbol: .textViewfinder)
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
+                .frame(width: 20, height: 20)
                 .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.accentColor)
+                    RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                        .fill(Color.accentColor)
                 )
             Text("ocr_history.title")
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(.secondary)
 
             Spacer()
 
             footerButton(
                 titleKey: showCopied ? "ocr_history.copied" : "ocr_history.copy",
-                keys: "↩",
+                keys: ["↩"],
+                isEmphasized: true,
                 action: copySelected
             )
             .keyboardShortcut(.defaultAction)
 
             footerDivider
 
-            footerButton(titleKey: "ocr_history.translate_again", keys: "⌘↩", action: translateSelected)
-                .keyboardShortcut(.return, modifiers: .command)
+            footerButton(
+                titleKey: "ocr_history.translate_again",
+                keys: ["⌘", "↩"],
+                action: translateSelected
+            )
+            .keyboardShortcut(.return, modifiers: .command)
 
             footerDivider
 
-            footerButton(titleKey: "ocr_history.delete", keys: "⌘⌫", action: deleteSelected)
-                .keyboardShortcut(.delete, modifiers: .command)
+            footerButton(
+                titleKey: "ocr_history.delete",
+                keys: ["⌘", "⌫"],
+                action: deleteSelected
+            )
+            .keyboardShortcut(.delete, modifiers: .command)
 
             Menu {
                 Picker(selection: $limit) {
@@ -297,7 +479,14 @@ struct OCRHistoryView: View {
                 }
                 .disabled(store.records.isEmpty)
             } label: {
-                Image(systemName: "ellipsis.circle")
+                Image(systemSymbol: .ellipsis)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 20)
+                    .background(
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .fill(Color.primary.opacity(0.06))
+                    )
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
@@ -306,37 +495,43 @@ struct OCRHistoryView: View {
             .help(String(localized: "ocr_history.more"))
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .frame(height: 40)
+        .background(Color.primary.opacity(0.02))
     }
 
     private var footerDivider: some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.12))
-            .frame(width: 1, height: 14)
+            .fill(Color.primary.opacity(0.11))
+            .frame(width: 0.75, height: 13)
     }
 
     private func row(_ record: OCRHistoryRecord) -> some View {
         let isSelected = record.id == selectedID
-        return HStack(spacing: 10) {
-            Image(systemName: record.hasImage ? "text.viewfinder" : "doc.text")
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-                .frame(width: 20)
+        return HStack(spacing: 9) {
+            Image(systemSymbol: record.hasImage ? .docText : .docPlaintext)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                .frame(width: 18)
             Text(record.text.replacingOccurrences(of: "\n", with: " "))
-                .font(.system(size: 13.5))
+                .font(.system(size: 13))
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 9)
+        .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.primary.opacity(isSelected ? 0.1 : (hoveredID == record.id ? 0.05 : 0)))
+                .fill(Color.primary.opacity(isSelected ? 0.095 : (hoveredID == record.id ? 0.045 : 0)))
         )
         .contentShape(Rectangle())
-        .onTapGesture { selectedID = record.id }
-        .onHover { hovering in hoveredID = hovering ? record.id : (hoveredID == record.id ? nil : hoveredID) }
+        .onTapGesture {
+            selectedID = record.id
+        }
+        .onHover { hovering in
+            hoveredID = hovering ? record.id : (hoveredID == record.id ? nil : hoveredID)
+        }
         .contextMenu {
             Button(String(localized: "ocr_history.copy")) { copy(record) }
             Button(String(localized: "ocr_history.translate_again")) { translate(record) }
@@ -348,15 +543,15 @@ struct OCRHistoryView: View {
     private func infoSection(_ record: OCRHistoryRecord) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("ocr_history.information")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(.secondary)
-                .padding(.bottom, 8)
+                .padding(.bottom, 6)
             infoRow("ocr_history.app") {
                 HStack(spacing: 6) {
                     if let icon = appIcon(record) {
                         Image(nsImage: icon)
                             .resizable()
-                            .frame(width: 16, height: 16)
+                            .frame(width: 15, height: 15)
                     }
                     Text(record.appName ?? String(localized: "ocr_history.unknown_app"))
                 }
@@ -370,8 +565,8 @@ struct OCRHistoryView: View {
                 Text(record.date.formatted(date: .abbreviated, time: .standard))
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
     }
 
     private func infoRow(
@@ -382,42 +577,60 @@ struct OCRHistoryView: View {
         -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text(titleKey).foregroundStyle(.secondary)
+                Text(titleKey)
+                    .foregroundStyle(.secondary)
                 Spacer()
                 value()
+                    .foregroundStyle(.primary)
             }
-            .font(.system(size: 13))
-            .padding(.vertical, 6)
+            .font(.system(size: 12.5))
+            .padding(.vertical, 5.5)
             if showsDivider {
-                Divider()
+                Rectangle()
+                    .fill(Color.primary.opacity(0.06))
+                    .frame(height: 0.5)
             }
         }
     }
 
     private func footerButton(
         titleKey: LocalizedStringKey,
-        keys: String,
+        keys: [String],
+        isEmphasized: Bool = false,
         action: @escaping () -> ()
     )
         -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(titleKey)
-                    .font(.system(size: 13, weight: .medium))
-                Text(keys)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(Color.primary.opacity(0.08))
-                    )
+                    .font(.system(size: 12.5, weight: isEmphasized ? .semibold : .medium))
+                    .foregroundStyle(isEmphasized ? Color.primary : Color.secondary)
+                HStack(spacing: 3) {
+                    ForEach(keys, id: \.self) { key in
+                        Text(key)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 19, minHeight: 19)
+                            .padding(.horizontal, 3)
+                            .background(
+                                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                                    .fill(Color.primary.opacity(0.075))
+                            )
+                    }
+                }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(selectedRecord == nil)
+    }
+
+    private func closeWindow() {
+        if let hostWindow {
+            hostWindow.close()
+        } else {
+            onClose()
+        }
     }
 
     private func copySelected() {
@@ -474,21 +687,31 @@ struct OCRHistoryView: View {
         selectedID = records[next].id
     }
 
-    /// Up / down arrows move the selection even while the search field has focus.
-    private func installArrowKeyMonitor() {
+    /// Handles Esc to close and up/down arrows to navigate even while the search field has focus.
+    private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard let hostWindow, event.window === hostWindow else { return event }
             switch event.keyCode {
-            case 125: moveSelection(by: 1)
-            case 126: moveSelection(by: -1)
-            default: return event
+            case 53: // Escape
+                if !showClearConfirm {
+                    closeWindow()
+                    return nil
+                }
+                return event
+            case 125:
+                moveSelection(by: 1)
+                return nil
+            case 126:
+                moveSelection(by: -1)
+                return nil
+            default:
+                return event
             }
-            return nil
         }
     }
 
-    private func removeArrowKeyMonitor() {
+    private func removeKeyMonitor() {
         if let keyMonitor {
             NSEvent.removeMonitor(keyMonitor)
         }
