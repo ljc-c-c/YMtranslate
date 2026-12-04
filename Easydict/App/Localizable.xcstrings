@@ -7396,6 +7396,50 @@
         }
       }
     },
+    "mouse.recognition.button.consumer %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse Media Key (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标功能键 (%@)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滑鼠功能鍵 (%@)"
+          }
+        }
+      }
+    },
+    "mouse.recognition.button.hid_key %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse HID Key (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标扩展键 (%@)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滑鼠擴充鍵 (%@)"
+          }
+        }
+      }
+    },
     "mouse.recognition.button.left": {
       "localizations": {
         "en": {
@@ -7528,6 +7572,28 @@
         }
       }
     },
+    "mouse.recognition.button.vendor %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse Vendor Key (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标厂商键 (%@)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滑鼠廠商鍵 (%@)"
+          }
+        }
+      }
+    },
     "mouse.recognition.button.wheel_left": {
       "localizations": {
         "en": {
@@ -7616,6 +7682,28 @@
         }
       }
     },
+    "mouse.recognition.grant_input_monitoring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Input Monitoring"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启输入监控"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟輸入監控"
+          }
+        }
+      }
+    },
     "mouse.recognition.hardware_section": {
       "localizations": {
         "en": {
@@ -7634,6 +7722,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "滑鼠硬體資訊"
+          }
+        }
+      }
+    },
+    "mouse.recognition.input_monitoring_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Input Monitoring to read raw mouse side/extra buttons directly from hardware."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启「输入监控」权限后可直接读取鼠标硬件原始侧键与扩展键信号（开启后若未生效请重启应用）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟「輸入監控」權限後可直接讀取滑鼠硬體原始側鍵與擴充鍵訊號（開啟後若未生效請重啟應用程式）。"
           }
         }
       }
@@ -7924,6 +8034,28 @@
         }
       }
     },
+    "mouse.recognition.status_cg_only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Capture Only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅系统事件监听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅系統事件監聽"
+          }
+        }
+      }
+    },
     "mouse.recognition.status_fallback": {
       "localizations": {
         "en": {
@@ -7942,6 +8074,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "相容模式"
+          }
+        }
+      }
+    },
+    "mouse.recognition.status_hid_active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID + System Capture"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID + 系统双通道监听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID + 系統雙通道監聽"
           }
         }
       }

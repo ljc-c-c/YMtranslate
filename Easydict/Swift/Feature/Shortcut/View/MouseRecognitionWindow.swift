@@ -70,6 +70,11 @@ final class MouseRecognitionWindowManager: NSObject, NSWindowDelegate {
         inspector.stop()
     }
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        guard notification.object as? NSWindow === window else { return }
+        inspector.refreshDevices()
+    }
+
     func windowDidResignKey(_ notification: Notification) {
         guard let target = notification.object as? NSWindow, target === window else { return }
         if !NSApp.isActive {
@@ -113,6 +118,9 @@ private struct MouseRecognitionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             headerBar
+            if !inspector.isInputMonitoringGranted {
+                inputMonitoringBanner
+            }
             liveCaptureCard
             hardwareStripCard
             recentLogCard
@@ -174,18 +182,30 @@ private struct MouseRecognitionView: View {
     @ViewBuilder
     private var captureStatusPill: some View {
         switch inspector.captureMode {
-        case .cgEventTap:
+        case .hidAndCGEventTap:
             HStack(spacing: 5) {
                 Circle()
                     .fill(Color.green)
                     .frame(width: 6.5, height: 6.5)
-                Text("mouse.recognition.status_active")
+                Text("mouse.recognition.status_hid_active")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
             .background(Capsule().fill(Color.green.opacity(0.12)))
+        case .cgEventTapOnly:
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(Color.blue)
+                    .frame(width: 6.5, height: 6.5)
+                Text("mouse.recognition.status_cg_only")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Color.blue.opacity(0.12)))
         case .nsEventFallback:
             HStack(spacing: 6) {
                 Circle()
@@ -206,6 +226,34 @@ private struct MouseRecognitionView: View {
         case .idle:
             EmptyView()
         }
+    }
+
+    private var inputMonitoringBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemSymbol: .exclamationmarkTriangleFill)
+                .font(.system(size: 13))
+                .foregroundStyle(Color.orange)
+            Text("mouse.recognition.input_monitoring_hint")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button("mouse.recognition.grant_input_monitoring") {
+                inspector.requestInputMonitoringAndOpenSettings()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.orange.opacity(colorScheme == .dark ? 0.14 : 0.1))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.orange.opacity(0.24), lineWidth: 0.8)
+        )
     }
 
     // MARK: - Live Capture Card
@@ -306,6 +354,32 @@ private struct MouseRecognitionView: View {
                                     ? SettingTint.indigo.color
                                     : (isSeen ? Color.green.opacity(0.1) : Color.primary.opacity(0.045))
                             )
+                    )
+                    .animation(SettingMotion.hover, value: isPressed)
+                }
+
+                ForEach(inspector.extraSeenButtons, id: \.self) { number in
+                    let isPressed = inspector.activePressedButtons.contains(number)
+                    HStack(spacing: 4) {
+                        if isPressed {
+                            Circle()
+                                .fill(Color.white)
+                                .frame(width: 5.5, height: 5.5)
+                        } else {
+                            Image(systemSymbol: .checkmarkCircleFill)
+                                .font(.system(size: 10))
+                                .foregroundStyle(Color.green)
+                        }
+                        Text("mouse.recognition.button.side \(number - 2)")
+                            .font(.system(size: 11, weight: isPressed ? .semibold : .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(isPressed ? Color.white : Color.primary)
+                    .padding(.vertical, 5)
+                    .padding(.horizontal, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(isPressed ? SettingTint.indigo.color : Color.green.opacity(0.1))
                     )
                     .animation(SettingMotion.hover, value: isPressed)
                 }

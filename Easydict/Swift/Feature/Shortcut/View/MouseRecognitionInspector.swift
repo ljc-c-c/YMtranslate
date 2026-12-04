@@ -26,9 +26,7 @@ struct MouseHardwareInfo: Identifiable, Hashable {
         guard let productID else {
             return String(localized: "mouse.recognition.unknown")
         }
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        return formatter.string(from: NSNumber(value: productID)) ?? "\(productID)"
+        return productID.formatted(.number)
     }
 
     var formattedHexIDs: String? {
@@ -42,6 +40,34 @@ struct MouseHardwareInfo: Identifiable, Hashable {
 // MARK: - MouseButtonEventRecord
 
 struct MouseButtonEventRecord: Identifiable {
+    // MARK: Lifecycle
+
+    init(
+        id: UUID = UUID(),
+        timestamp: Date,
+        buttonNumber: Int,
+        phase: Phase,
+        eventTypeName: String,
+        modifiers: [String],
+        clickCount: Int,
+        source: EventSource,
+        customLabel: String? = nil,
+        extraDetail: String? = nil
+    ) {
+        self.id = id
+        self.timestamp = timestamp
+        self.buttonNumber = buttonNumber
+        self.phase = phase
+        self.eventTypeName = eventTypeName
+        self.modifiers = modifiers
+        self.clickCount = clickCount
+        self.source = source
+        self.customLabel = customLabel
+        self.extraDetail = extraDetail
+    }
+
+    // MARK: Internal
+
     enum Phase: Equatable {
         case down
         case up
@@ -63,10 +89,12 @@ struct MouseButtonEventRecord: Identifiable {
 
     enum EventSource: String {
         case cgEventTap = "CGEventTap"
+        case ioHID = "IOHID"
+        case both = "IOHID + CGEventTap"
         case nsEvent = "NSEvent"
     }
 
-    let id = UUID()
+    let id: UUID
     let timestamp: Date
     let buttonNumber: Int
     let phase: Phase
@@ -74,26 +102,30 @@ struct MouseButtonEventRecord: Identifiable {
     let modifiers: [String]
     let clickCount: Int
     let source: EventSource
+    let customLabel: String?
     let extraDetail: String?
 
     var buttonName: String {
+        if let customLabel, !customLabel.isEmpty {
+            return customLabel
+        }
         switch buttonNumber {
         case 0:
-            String(localized: "mouse.recognition.button.left")
+            return String(localized: "mouse.recognition.button.left")
         case 1:
-            String(localized: "mouse.recognition.button.right")
+            return String(localized: "mouse.recognition.button.right")
         case 2:
-            String(localized: "mouse.recognition.button.middle")
+            return String(localized: "mouse.recognition.button.middle")
         case 3:
-            String(localized: "mouse.recognition.button.side_back")
+            return String(localized: "mouse.recognition.button.side_back")
         case 4:
-            String(localized: "mouse.recognition.button.side_forward")
+            return String(localized: "mouse.recognition.button.side_forward")
         case -10:
-            String(localized: "mouse.recognition.button.wheel_left")
+            return String(localized: "mouse.recognition.button.wheel_left")
         case -11:
-            String(localized: "mouse.recognition.button.wheel_right")
+            return String(localized: "mouse.recognition.button.wheel_right")
         default:
-            String(localized: "mouse.recognition.button.side \(buttonNumber - 2)")
+            return String(localized: "mouse.recognition.button.side \(max(1, buttonNumber - 2))")
         }
     }
 
@@ -120,13 +152,41 @@ struct MouseButtonEventRecord: Identifiable {
         parts.append(source.rawValue)
         return parts.joined(separator: " · ")
     }
+
+    func merged(with other: MouseButtonEventRecord) -> MouseButtonEventRecord {
+        let mergedSource: EventSource = (source == other.source) ? source : .both
+        let mergedModifiers = modifiers.isEmpty ? other.modifiers : modifiers
+        let mergedClickCount = max(clickCount, other.clickCount)
+        let mergedExtra: String? = switch (extraDetail, other.extraDetail) {
+        case let (lhs?, rhs?) where lhs != rhs:
+            "\(lhs) · \(rhs)"
+        case let (lhs?, _):
+            lhs
+        case let (nil, rhs?):
+            rhs
+        case (nil, nil):
+            nil
+        }
+        return MouseButtonEventRecord(
+            id: id,
+            timestamp: timestamp,
+            buttonNumber: buttonNumber,
+            phase: phase,
+            eventTypeName: source == .cgEventTap ? eventTypeName : other.eventTypeName,
+            modifiers: mergedModifiers,
+            clickCount: mergedClickCount,
+            source: mergedSource,
+            customLabel: customLabel ?? other.customLabel,
+            extraDetail: mergedExtra
+        )
+    }
 }
 
 // MARK: - MouseRecognitionInspector
 
-/// Reads connected mouse hardware metadata via IOKit IORegistry (without triggering
-/// Input Monitoring prompts) and listens for live mouse button events via CGEventTap
-/// with an NSEvent fallback.
+/// Reads connected mouse hardware metadata via IOKit IORegistry and listens for
+/// live mouse button events at both the raw HID layer (IOHIDManager, bypassing
+/// other apps' CGEventTap interception) and the system event layer (CGEventTap / NSEvent).
 final class MouseRecognitionInspector: ObservableObject {
     // MARK: Lifecycle
 
@@ -138,7 +198,8 @@ final class MouseRecognitionInspector: ObservableObject {
 
     enum CaptureMode: Equatable {
         case idle
-        case cgEventTap
+        case hidAndCGEventTap
+        case cgEventTapOnly
         case nsEventFallback
     }
 
@@ -150,6 +211,7 @@ final class MouseRecognitionInspector: ObservableObject {
     @Published var seenButtonNumbers: Set<Int> = []
     @Published var captureMode: CaptureMode = .idle
     @Published var isAccessibilityTrusted: Bool = AXIsProcessTrusted()
+    @Published var isInputMonitoringGranted: Bool = false
 
     var selectedDevice: MouseHardwareInfo? {
         if let selectedDeviceID, let matched = devices.first(where: { $0.id == selectedDeviceID }) {
@@ -158,23 +220,39 @@ final class MouseRecognitionInspector: ObservableObject {
         return devices.first
     }
 
+    /// Any extra physical buttons beyond the standard 5 (buttonNumber >= 5) seen in this session.
+    var extraSeenButtons: [Int] {
+        seenButtonNumbers.filter { $0 >= 5 }.sorted()
+    }
+
     func start() {
         dispatchPrecondition(condition: .onQueue(.main))
         stop()
 
         isAccessibilityTrusted = AXIsProcessTrusted()
+        isInputMonitoringGranted = checkInputMonitoringPermission()
         refreshDevices()
 
-        if startCGEventTap() {
-            captureMode = .cgEventTap
-        } else {
+        let cgStarted = startCGEventTap()
+        if !cgStarted {
             startNSEventFallback()
+        }
+
+        let hidStarted = isInputMonitoringGranted && startIOHIDManager()
+
+        if hidStarted, cgStarted {
+            captureMode = .hidAndCGEventTap
+        } else if cgStarted {
+            captureMode = .cgEventTapOnly
+        } else {
             captureMode = .nsEventFallback
         }
     }
 
     func stop() {
         dispatchPrecondition(condition: .onQueue(.main))
+
+        stopIOHIDManager()
 
         if let eventTap {
             CGEvent.tapEnable(tap: eventTap, enable: false)
@@ -197,6 +275,7 @@ final class MouseRecognitionInspector: ObservableObject {
         }
 
         activePressedButtons.removeAll()
+        lastHIDElementValues.removeAll()
         captureMode = .idle
     }
 
@@ -213,15 +292,39 @@ final class MouseRecognitionInspector: ObservableObject {
         }
     }
 
+    func requestInputMonitoringAndOpenSettings() {
+        _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
+            NSWorkspace.shared.open(url)
+        }
+        // Re-check immediately in case it was already enabled.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard let self else { return }
+            let granted = checkInputMonitoringPermission()
+            isInputMonitoringGranted = granted
+            if granted, hidManager == nil {
+                start()
+            }
+        }
+    }
+
     func refreshDevices() {
         isAccessibilityTrusted = AXIsProcessTrusted()
+        let wasGranted = isInputMonitoringGranted
+        isInputMonitoringGranted = checkInputMonitoringPermission()
+
         let scanned = scanConnectedMouseDevices()
         devices = scanned
 
         if let currentID = selectedDeviceID, scanned.contains(where: { $0.id == currentID }) {
-            return
+            // Keep existing selection.
+        } else {
+            selectedDeviceID = scanned.first?.id
         }
-        selectedDeviceID = scanned.first?.id
+
+        if !wasGranted, isInputMonitoringGranted, captureMode != .idle {
+            start()
+        }
     }
 
     // MARK: Private
@@ -231,10 +334,235 @@ final class MouseRecognitionInspector: ObservableObject {
     private var installedRunLoop: CFRunLoop?
     private var localMonitor: Any?
     private var globalMonitor: Any?
+    private var hidManager: IOHIDManager?
+    private var hidRunLoop: CFRunLoop?
+    private var lastHIDElementValues: [String: Int] = [:]
 
-    private let maxRecentEvents = 12
+    private let maxRecentEvents = 14
+    private let mergeWindowSeconds: TimeInterval = 0.045
 
-    // MARK: - Event Capture
+    private func checkInputMonitoringPermission() -> Bool {
+        IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+    }
+
+    // MARK: - IOHIDManager Raw Hardware Capture
+
+    private func startIOHIDManager() -> Bool {
+        stopIOHIDManager()
+
+        let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+
+        // Match standard mouse/pointer collections PLUS all sibling collections (Consumer / Keyboard / Vendor)
+        // belonging to external mouse devices so multi-interface BLE mice (e.g. Logitech M720) report side/thumb keys.
+        var criteria: [[String: Any]] = [
+            [
+                kIOHIDDeviceUsagePageKey: Int(kHIDPage_GenericDesktop),
+                kIOHIDDeviceUsageKey: Int(kHIDUsage_GD_Mouse),
+            ],
+            [
+                kIOHIDDeviceUsagePageKey: Int(kHIDPage_GenericDesktop),
+                kIOHIDDeviceUsageKey: Int(kHIDUsage_GD_Pointer),
+            ],
+        ]
+
+        var seenPairs: Set<String> = []
+        for device in devices where !device.isBuiltIn {
+            if let vendorID = device.vendorID, let productID = device.productID {
+                let key = "\(vendorID):\(productID)"
+                if seenPairs.insert(key).inserted {
+                    criteria.append([
+                        kIOHIDVendorIDKey: vendorID,
+                        kIOHIDProductIDKey: productID,
+                    ])
+                }
+            }
+        }
+
+        IOHIDManagerSetDeviceMatchingMultiple(manager, criteria as CFArray)
+
+        let refcon = UnsafeMutableRawPointer(Unmanaged.passUnretained(self).toOpaque())
+        let valueCallback: IOHIDValueCallback = { context, _, sender, value in
+            guard let context else { return }
+            let inspector = Unmanaged<MouseRecognitionInspector>.fromOpaque(context).takeUnretainedValue()
+            inspector.handleHIDValue(value, sender: sender)
+        }
+        IOHIDManagerRegisterInputValueCallback(manager, valueCallback, refcon)
+
+        guard let mainLoop = CFRunLoopGetMain() else { return false }
+        IOHIDManagerScheduleWithRunLoop(manager, mainLoop, CFRunLoopMode.commonModes.rawValue)
+
+        let openResult = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        guard openResult == kIOReturnSuccess else {
+            IOHIDManagerUnscheduleFromRunLoop(manager, mainLoop, CFRunLoopMode.commonModes.rawValue)
+            return false
+        }
+
+        hidManager = manager
+        hidRunLoop = mainLoop
+        return true
+    }
+
+    private func stopIOHIDManager() {
+        if let manager = hidManager {
+            IOHIDManagerRegisterInputValueCallback(manager, nil, nil)
+            if let runLoop = hidRunLoop {
+                IOHIDManagerUnscheduleFromRunLoop(manager, runLoop, CFRunLoopMode.commonModes.rawValue)
+            }
+            IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+            hidManager = nil
+            hidRunLoop = nil
+        }
+        lastHIDElementValues.removeAll()
+    }
+
+    private func handleHIDValue(_ value: IOHIDValue, sender: UnsafeMutableRawPointer?) {
+        // Guard against >8-byte vendor report arrays before reading integer value.
+        let byteLength = IOHIDValueGetLength(value)
+        guard byteLength > 0, byteLength <= MemoryLayout<CFIndex>.size else { return }
+
+        let element = IOHIDValueGetElement(value)
+        let usagePage = Int(IOHIDElementGetUsagePage(element))
+        let usage = Int(IOHIDElementGetUsage(element))
+        guard usage > 0, usage < 0xFFFF else { return }
+
+        let intValue = IOHIDValueGetIntegerValue(value)
+        let modifiers = modifierSymbols(from: NSEvent.modifierFlags)
+
+        // Skip pointer X/Y/Z/vertical wheel motion so cursor movement never floods.
+        if usagePage == Int(kHIDPage_GenericDesktop) {
+            return
+        }
+
+        // Consumer horizontal wheel tilt (AC Pan) is relative rather than stateful down/up.
+        if usagePage == Int(kHIDPage_Consumer), usage == 0x0238 {
+            guard intValue != 0 else { return }
+            let buttonNumber = intValue < 0 ? -10 : -11
+            let record = MouseButtonEventRecord(
+                timestamp: Date(),
+                buttonNumber: buttonNumber,
+                phase: .triggered,
+                eventTypeName: "HIDPan",
+                modifiers: modifiers,
+                clickCount: 0,
+                source: .ioHID,
+                extraDetail: "HID AC Pan (\(intValue))"
+            )
+            recordEvent(record)
+            return
+        }
+
+        // Deduplicate unchanged element states so held keys / idle reports don't repeat.
+        let cookie = IOHIDElementGetCookie(element)
+        let senderKey = sender.map { UInt(bitPattern: $0) } ?? 0
+        let stateKey = "\(senderKey):\(cookie):\(usagePage):\(usage)"
+        let previousValue = lastHIDElementValues[stateKey]
+        if previousValue == intValue {
+            return
+        }
+        lastHIDElementValues[stateKey] = intValue
+
+        // Ignore initial release baseline if we never saw a press.
+        if previousValue == nil, intValue == 0 {
+            return
+        }
+
+        let phase: MouseButtonEventRecord.Phase = intValue != 0 ? .down : .up
+
+        switch usagePage {
+        case Int(kHIDPage_Button):
+            guard usage >= 1, usage <= 32 else { return }
+            let buttonNumber = usage - 1
+            let record = MouseButtonEventRecord(
+                timestamp: Date(),
+                buttonNumber: buttonNumber,
+                phase: phase,
+                eventTypeName: phase == .down ? "HIDButtonDown" : "HIDButtonUp",
+                modifiers: modifiers,
+                clickCount: 0,
+                source: .ioHID,
+                extraDetail: "HID 0x09:\(usage)"
+            )
+            recordEvent(record)
+
+        case Int(kHIDPage_Consumer):
+            if usage == 0x0224 {
+                let record = MouseButtonEventRecord(
+                    timestamp: Date(),
+                    buttonNumber: 3,
+                    phase: phase,
+                    eventTypeName: "HIDConsumer",
+                    modifiers: modifiers,
+                    clickCount: 0,
+                    source: .ioHID,
+                    extraDetail: "AC Back (0x0224)"
+                )
+                recordEvent(record)
+            } else if usage == 0x0225 {
+                let record = MouseButtonEventRecord(
+                    timestamp: Date(),
+                    buttonNumber: 4,
+                    phase: phase,
+                    eventTypeName: "HIDConsumer",
+                    modifiers: modifiers,
+                    clickCount: 0,
+                    source: .ioHID,
+                    extraDetail: "AC Forward (0x0225)"
+                )
+                recordEvent(record)
+            } else {
+                let hex = String(format: "0x%04X", usage)
+                let record = MouseButtonEventRecord(
+                    timestamp: Date(),
+                    buttonNumber: -20,
+                    phase: phase,
+                    eventTypeName: "HIDConsumer",
+                    modifiers: modifiers,
+                    clickCount: 0,
+                    source: .ioHID,
+                    customLabel: String(localized: "mouse.recognition.button.consumer \(hex)"),
+                    extraDetail: "HID 0x0C:\(hex)"
+                )
+                recordEvent(record)
+            }
+
+        case Int(kHIDPage_KeyboardOrKeypad):
+            // External mice (like Logitech M720 thumb button) can emit HID keyboard usages.
+            guard usage >= 0x04, usage <= 0xE7 else { return }
+            let hex = String(format: "0x%02X", usage)
+            let record = MouseButtonEventRecord(
+                timestamp: Date(),
+                buttonNumber: -21,
+                phase: phase,
+                eventTypeName: "HIDMouseKey",
+                modifiers: modifiers,
+                clickCount: 0,
+                source: .ioHID,
+                customLabel: String(localized: "mouse.recognition.button.hid_key \(hex)"),
+                extraDetail: "HID 0x07:\(hex)"
+            )
+            recordEvent(record)
+
+        default:
+            if usagePage >= 0xFF00 {
+                let pageHex = String(format: "0x%04X", usagePage)
+                let usageHex = String(format: "0x%04X", usage)
+                let record = MouseButtonEventRecord(
+                    timestamp: Date(),
+                    buttonNumber: -22,
+                    phase: phase,
+                    eventTypeName: "HIDVendor",
+                    modifiers: modifiers,
+                    clickCount: 0,
+                    source: .ioHID,
+                    customLabel: String(localized: "mouse.recognition.button.vendor \(usageHex)"),
+                    extraDetail: "HID \(pageHex):\(usageHex)"
+                )
+                recordEvent(record)
+            }
+        }
+    }
+
+    // MARK: - CGEventTap Capture
 
     private func startCGEventTap() -> Bool {
         let monitoredTypes: [CGEventType] = [
@@ -270,16 +598,23 @@ final class MouseRecognitionInspector: ObservableObject {
         }
 
         let refcon = UnsafeMutableRawPointer(Unmanaged.passUnretained(self).toOpaque())
-        guard let tap = CGEvent.tapCreate(
+        let tap = CGEvent.tapCreate(
             tap: .cghidEventTap,
             place: .headInsertEventTap,
             options: .listenOnly,
             eventsOfInterest: eventMask,
             callback: callback,
             userInfo: refcon
-        ) else {
-            return false
-        }
+        ) ?? CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .listenOnly,
+            eventsOfInterest: eventMask,
+            callback: callback,
+            userInfo: refcon
+        )
+
+        guard let tap else { return false }
 
         eventTap = tap
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
@@ -332,8 +667,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "leftMouseDown",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .cgEventTap,
-                extraDetail: nil
+                source: .cgEventTap
             )
         case .leftMouseUp:
             return MouseButtonEventRecord(
@@ -343,8 +677,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "leftMouseUp",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .cgEventTap,
-                extraDetail: nil
+                source: .cgEventTap
             )
         case .rightMouseDown:
             return MouseButtonEventRecord(
@@ -354,8 +687,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "rightMouseDown",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .cgEventTap,
-                extraDetail: nil
+                source: .cgEventTap
             )
         case .rightMouseUp:
             return MouseButtonEventRecord(
@@ -365,8 +697,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "rightMouseUp",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .cgEventTap,
-                extraDetail: nil
+                source: .cgEventTap
             )
         case .otherMouseDown:
             let buttonNumber = Int(event.getIntegerValueField(.mouseEventButtonNumber))
@@ -377,8 +708,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "otherMouseDown",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .cgEventTap,
-                extraDetail: nil
+                source: .cgEventTap
             )
         case .otherMouseUp:
             let buttonNumber = Int(event.getIntegerValueField(.mouseEventButtonNumber))
@@ -389,12 +719,9 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "otherMouseUp",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .cgEventTap,
-                extraDetail: nil
+                source: .cgEventTap
             )
         case .scrollWheel:
-            // Only capture discrete horizontal wheel clicks (tilt wheel left/right)
-            // so ordinary vertical scrolling or trackpad gestures do not spam.
             let isContinuous = event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
             let deltaAxis2 = event.getIntegerValueField(.scrollWheelEventDeltaAxis2)
             guard !isContinuous, deltaAxis2 != 0 else { return nil }
@@ -427,8 +754,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "leftMouseDown",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .nsEvent,
-                extraDetail: nil
+                source: .nsEvent
             )
         case .leftMouseUp:
             return MouseButtonEventRecord(
@@ -438,8 +764,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "leftMouseUp",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .nsEvent,
-                extraDetail: nil
+                source: .nsEvent
             )
         case .rightMouseDown:
             return MouseButtonEventRecord(
@@ -449,8 +774,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "rightMouseDown",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .nsEvent,
-                extraDetail: nil
+                source: .nsEvent
             )
         case .rightMouseUp:
             return MouseButtonEventRecord(
@@ -460,8 +784,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "rightMouseUp",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .nsEvent,
-                extraDetail: nil
+                source: .nsEvent
             )
         case .otherMouseDown:
             return MouseButtonEventRecord(
@@ -471,8 +794,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "otherMouseDown",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .nsEvent,
-                extraDetail: nil
+                source: .nsEvent
             )
         case .otherMouseUp:
             return MouseButtonEventRecord(
@@ -482,8 +804,7 @@ final class MouseRecognitionInspector: ObservableObject {
                 eventTypeName: "otherMouseUp",
                 modifiers: modifiers,
                 clickCount: clickCount,
-                source: .nsEvent,
-                extraDetail: nil
+                source: .nsEvent
             )
         default:
             return nil
@@ -491,7 +812,6 @@ final class MouseRecognitionInspector: ObservableObject {
     }
 
     private func recordEvent(_ record: MouseButtonEventRecord) {
-        latestEvent = record
         seenButtonNumbers.insert(record.buttonNumber)
         switch record.phase {
         case .down:
@@ -502,6 +822,19 @@ final class MouseRecognitionInspector: ObservableObject {
             break
         }
 
+        // Merge back-to-back IOHID + CGEventTap reports for the same physical press/release.
+        if let first = recentEvents.first,
+           first.buttonNumber == record.buttonNumber,
+           first.phase == record.phase,
+           first.source != record.source,
+           abs(record.timestamp.timeIntervalSince(first.timestamp)) <= mergeWindowSeconds {
+            let merged = first.merged(with: record)
+            recentEvents[0] = merged
+            latestEvent = merged
+            return
+        }
+
+        latestEvent = record
         recentEvents.insert(record, at: 0)
         if recentEvents.count > maxRecentEvents {
             recentEvents.removeLast(recentEvents.count - maxRecentEvents)
@@ -559,7 +892,6 @@ final class MouseRecognitionInspector: ObservableObject {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             let builtInFlag = readBoolProperty(kIOHIDBuiltInKey, from: service) ?? false
 
-            // Skip unnamed internal virtual HID entries.
             if product.isEmpty, vendorID == nil, productID == nil {
                 continue
             }
@@ -591,7 +923,6 @@ final class MouseRecognitionInspector: ObservableObject {
             )
         }
 
-        // Prioritize external mice (Bluetooth / USB / Wireless) over built-in trackpads.
         results.sort { lhs, rhs in
             if lhs.isBuiltIn != rhs.isBuiltIn {
                 return !lhs.isBuiltIn
@@ -641,7 +972,6 @@ final class MouseRecognitionInspector: ObservableObject {
             }
         }
 
-        // Check the entry itself and walk up to 3 parent entries for inherited metadata.
         for _ in 0 ..< 4 {
             if let value = IORegistryEntryCreateCFProperty(
                 current,
