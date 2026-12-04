@@ -16,7 +16,7 @@ import CocoaLumberjackSwift
 @inlinable
 public func log(
     _ message: @autoclosure () -> String,
-    file: StaticString = #file,
+    file: StaticString = #fileID,
     function: StaticString = #function,
     line: UInt = #line,
     ddlog: DDLog = MMManagerForLog.sharedDDLog()
@@ -35,7 +35,7 @@ public func log(
 @inlinable
 public func logInfo(
     _ message: @autoclosure () -> String,
-    file: StaticString = #file,
+    file: StaticString = #fileID,
     function: StaticString = #function,
     line: UInt = #line,
     ddlog: DDLog = MMManagerForLog.sharedDDLog()
@@ -54,7 +54,7 @@ public func logInfo(
 @inlinable
 public func logWarn(
     _ message: @autoclosure () -> String,
-    file: StaticString = #file,
+    file: StaticString = #fileID,
     function: StaticString = #function,
     line: UInt = #line,
     ddlog: DDLog = MMManagerForLog.sharedDDLog()
@@ -73,7 +73,7 @@ public func logWarn(
 @inlinable
 public func logError(
     _ message: @autoclosure () -> String,
-    file: StaticString = #file,
+    file: StaticString = #fileID,
     function: StaticString = #function,
     line: UInt = #line,
     ddlog: DDLog = MMManagerForLog.sharedDDLog()
@@ -93,7 +93,7 @@ public func logError(
 public func MMAssert(
     _ condition: @autoclosure () -> Bool,
     _ message: @autoclosure () -> String = "",
-    file: StaticString = #file,
+    file: StaticString = #fileID,
     function: StaticString = #function,
     line: UInt = #line,
     ddlog: DDLog = MMManagerForLog.sharedDDLog()

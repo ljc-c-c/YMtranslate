@@ -1,8 +1,10 @@
 #!/bin/bash
 # Build YMtranslate (a modified Easydict, GPL-3.0) and install it to /Applications.
 #
-# Usage:  bash scripts/build-ymtranslate.sh [--no-install]
+# Usage:  bash scripts/build-ymtranslate.sh [--no-install | --dmg]
 #           --no-install  build, package and sign only; prints the staged app path.
+#           --dmg         build a release DMG in build/: signed ad-hoc, so it carries no certificate
+#                         identity (name or email); not installed.
 #
 # Requirements: Xcode, CocoaPods dependencies in Pods/ (checked in), and for local OCR models
 # the ONNX Runtime 1.32.0 package: download Microsoft.ML.OnnxRuntime 1.32.0 from NuGet, unzip it
@@ -19,9 +21,11 @@
 set -euo pipefail
 
 INSTALL=1
-if [ "${1:-}" = "--no-install" ]; then
-  INSTALL=0
-fi
+MAKE_DMG=0
+case "${1:-}" in
+  --no-install) INSTALL=0 ;;
+  --dmg) INSTALL=0; MAKE_DMG=1 ;;
+esac
 
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DERIVED="$HOME/Library/Developer/Xcode/DerivedData/YMtranslate"
@@ -37,6 +41,7 @@ xcodebuild -workspace Easydict.xcworkspace -scheme Easydict -configuration Relea
   -jobs "${YM_BUILD_JOBS:-3}" \
   -derivedDataPath "$DERIVED" build \
   DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGN_ENTITLEMENTS= \
+  "OTHER_SWIFT_FLAGS=\$(inherited) -file-prefix-map $HOME=~" "OTHER_CFLAGS=\$(inherited) -ffile-prefix-map=$HOME=~" \
   ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon-YM "EXCLUDED_SOURCE_FILE_NAMES=Easydict-26.icon Easydict-27.icon" \
   > "$STAGE/build.log" 2>&1 || { grep -E "error:" "$STAGE/build.log" | sort -u | head -20; echo "Build failed, full log: $STAGE/build.log"; exit 1; }
 
@@ -115,23 +120,65 @@ strip -x "$BIN" 2>/dev/null || true
 while IFS= read -r -d '' f; do
   if lipo -info "$f" 2>/dev/null | grep -q x86_64; then lipo "$f" -thin arm64 -output "$f.thin" && mv "$f.thin" "$f"; fi
 done < <(find "$APP/Contents/Frameworks" -type f -print0)
+# Also strip the frameworks built here (CocoaPods): their symbol tables list object files by
+# absolute build path, which would put the builder's home folder into a published app.
+while IFS= read -r -d '' f; do
+  if file "$f" | grep -q "Mach-O"; then strip -S -x "$f" 2>/dev/null || true; fi
+done < <(find "$APP/Contents/Frameworks" -path "*.framework/*" -type f -print0)
 echo "==> Signing..."
 # Sign with a stable certificate so macOS keeps Accessibility / Screen Recording permissions
 # across reinstalls. Ad-hoc signatures are identified by a per-build hash (cdhash), so every
 # rebuild would look like a new app. Uses the first valid "Apple Development" identity in the
 # keychain (an expired one may sit next to it, so pick by hash); falls back to ad-hoc.
 SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null | awk '/Apple Development/ {print $2; exit}')"
-if [ -z "$SIGN_ID" ]; then
+if [ "$MAKE_DMG" -eq 1 ]; then
+  # A development certificate is not trusted on other Macs anyway, and its name shows in the app.
+  SIGN_ID="-"
+elif [ -z "$SIGN_ID" ]; then
   echo "    warning: no valid Apple Development certificate, signing ad-hoc (permissions reset on reinstall)"
   SIGN_ID="-"
 fi
-for fw in "$APP"/Contents/Frameworks/*; do
-  codesign --force --deep --sign "$SIGN_ID" --timestamp=none \
-    --preserve-metadata=identifier,entitlements,flags,runtime "$fw" >/dev/null
-done
-codesign --force --sign "$SIGN_ID" --timestamp=none \
-  --preserve-metadata=entitlements,flags,runtime "$APP" >/dev/null
+if [ "$MAKE_DMG" -eq 1 ]; then
+  # Sign afresh: re-signing over Xcode's ad-hoc signature leaves the renamed Info.plist unsealed,
+  # so drop the old signature first. The app has no entitlements, so nothing needs preserving.
+  for fw in "$APP"/Contents/Frameworks/*; do
+    # e.g. ONNX Runtime ships with a timestamped Microsoft signature that ad-hoc --force refuses.
+    codesign --remove-signature "$fw"
+    codesign --force --deep --sign - --timestamp=none "$fw" >/dev/null
+  done
+  codesign --remove-signature "$APP"
+  codesign --force --sign - --timestamp=none "$APP" >/dev/null
+else
+  for fw in "$APP"/Contents/Frameworks/*; do
+    codesign --force --deep --sign "$SIGN_ID" --timestamp=none \
+      --preserve-metadata=identifier,entitlements,flags,runtime "$fw" >/dev/null
+  done
+  codesign --force --sign "$SIGN_ID" --timestamp=none \
+    --preserve-metadata=entitlements,flags,runtime "$APP" >/dev/null
+fi
 codesign --verify --deep --strict "$APP"
+
+# Build paths (e.g. the home folder) must not end up in a published binary.
+if strings "$APP/Contents/MacOS/Easydict" | grep -q "$HOME"; then
+  echo "    warning: the binary still contains $HOME paths"
+fi
+
+if [ "$MAKE_DMG" -eq 1 ]; then
+  VERSION="$($PB -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")"
+  DMG_DIR="$SRC_DIR/build"
+  DMG="$DMG_DIR/YMtranslate-$VERSION.dmg"
+  mkdir -p "$DMG_DIR"
+  DMG_ROOT="$STAGE/dmg"
+  mkdir -p "$DMG_ROOT"
+  ditto "$APP" "$DMG_ROOT/YMtranslate.app"
+  ln -s /Applications "$DMG_ROOT/Applications"
+  rm -f "$DMG"
+  hdiutil create -volname "YMtranslate $VERSION" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG" >/dev/null
+  hdiutil verify "$DMG" >/dev/null
+  echo "==> Done: $DMG"
+  shasum -a 256 "$DMG"
+  exit 0
+fi
 
 if [ "$INSTALL" -eq 0 ]; then
   echo "==> Done (not installed): $APP"
