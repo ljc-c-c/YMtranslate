@@ -66,7 +66,7 @@ struct EasydictApp: App {
                 .environment(\.locale, .init(identifier: I18nHelper.shared.localizeCode))
         } label: {
             Label {
-                Text("Easydict")
+                Text(Bundle.main.applicationName)
                     .openSettingsAccess() // trick way for open setting
                     .onReceive(
                         NotificationCenter.default.publisher(
@@ -74,9 +74,12 @@ struct EasydictApp: App {
                             object: nil
                         )
                     ) { _ in
+                        if SettingView.bringOpenWindowForward() { return }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                             // calling `openSettingsLegacy` immediately doesn't work so wait a quick moment
-                            try? openSettingsLegacy()
+                            if !SettingView.bringOpenWindowForward() {
+                                try? openSettingsLegacy()
+                            }
                         }
                     }
             } icon: {
@@ -85,7 +88,7 @@ struct EasydictApp: App {
                     .renderingMode(BuildConfig.isDebug ? .original : .template)
                     .scaledToFit()
             }
-            .help("Easydict 🍃")
+            .help("\(Bundle.main.applicationName) 🍃")
         }
         .menuBarExtraStyle(.menu)
         .commands {

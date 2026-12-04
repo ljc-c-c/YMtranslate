@@ -1,0 +1,386 @@
+//
+//  Copyright © 2026 izual. All rights reserved.
+//
+
+import AppKit
+import CryptoKit
+import Defaults
+import Foundation
+
+extension ServiceType {
+    /// A downloaded on-device OCR model; the service id is `LocalOCR#<model>`.
+    static let localOCR = ServiceType(rawValue: "LocalOCR")
+}
+
+extension Notification.Name {
+    /// Posted on the main thread when a local model is downloaded or deleted, or the switcher set changes.
+    static let ocrModesDidChange = Notification.Name("YMOCRModesDidChange")
+}
+
+extension Defaults.Keys {
+    /// OCR service ids offered by the query window's OCR switcher.
+    static let ocrSwitcherServiceIDs = Key<[String]>("YMOCRSwitcherServiceIDs", default: [])
+}
+
+// MARK: - LocalOCRModel
+
+/// Downloadable on-device OCR models. Files are pinned to a Hugging Face commit and checked by SHA-256.
+enum LocalOCRModel: String, CaseIterable, Identifiable {
+    case general = "paddle-general"
+    case manga
+
+    // MARK: Lifecycle
+
+    init?(serviceID: String) {
+        let prefix = ServiceType.localOCR.rawValue + "#"
+        guard serviceID.hasPrefix(prefix) else { return nil }
+        self.init(rawValue: String(serviceID.dropFirst(prefix.count)))
+    }
+
+    // MARK: Internal
+
+    struct File {
+        let name: String
+        let url: URL
+        let size: Int64
+        let sha256: String
+    }
+
+    var id: String { rawValue }
+
+    var serviceID: String { "\(ServiceType.localOCR.rawValue)#\(rawValue)" }
+
+    var title: String {
+        switch self {
+        case .general: String(localized: "local_ocr.general.title")
+        case .manga: String(localized: "local_ocr.manga.title")
+        }
+    }
+
+    /// Short name for the query window switcher.
+    var shortTitle: String {
+        switch self {
+        case .general: String(localized: "local_ocr.general.short")
+        case .manga: String(localized: "local_ocr.manga.short")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .general: String(localized: "local_ocr.general.subtitle")
+        case .manga: String(localized: "local_ocr.manga.subtitle")
+        }
+    }
+
+    var files: [File] {
+        switch self {
+        case .general:
+            let base = "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622/"
+            return [
+                File(
+                    name: "inference.onnx", url: URL(string: base + "inference.onnx")!, size: 16_534_782,
+                    sha256: "da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092"
+                ),
+                File(
+                    name: "inference.yml", url: URL(string: base + "inference.yml")!, size: 148_345,
+                    sha256: "5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e"
+                ),
+            ]
+        case .manga:
+            let base = "https://huggingface.co/muscgab/manga-ocr-charspot-small/resolve/72ca29202673880ca9c67b1c02c107535be4472b/"
+            return [
+                File(
+                    name: "model.onnx", url: URL(string: base + "model.onnx")!, size: 43_992_111,
+                    sha256: "05fb79760f8e3dbc989b61f23a34c46b511818a2166573ce7e41d994f4403843"
+                ),
+                File(
+                    name: "vocab.json", url: URL(string: base + "vocab.json")!, size: 62244,
+                    sha256: "9f72fc7852b1432bcb61b3b94b2e4cd8abef52b01e9051550a6a3070e2b314d5"
+                ),
+                File(
+                    name: "config.json", url: URL(string: base + "config.json")!, size: 645,
+                    sha256: "fbab49bfbfee9e9fee22e74288202a7928e268e9b03de185aa9e206614b0a65c"
+                ),
+            ]
+        }
+    }
+
+    var totalSize: Int64 { files.reduce(0) { $0 + $1.size } }
+
+    var directory: URL {
+        LocalOCRModelStore.rootDirectory.appendingPathComponent(rawValue)
+    }
+
+    var isDownloaded: Bool {
+        files.allSatisfy { FileManager.default.fileExists(atPath: directory.appendingPathComponent($0.name).path) }
+    }
+}
+
+// MARK: - LocalOCRModelStore
+
+/// Downloads (with progress), verifies and deletes local OCR models, and owns their engines.
+@MainActor
+final class LocalOCRModelStore: ObservableObject {
+    // MARK: Lifecycle
+
+    private init() {
+        for model in LocalOCRModel.allCases {
+            states[model] = model.isDownloaded ? .downloaded : .notDownloaded
+        }
+    }
+
+    // MARK: Internal
+
+    enum State: Equatable {
+        case notDownloaded
+        case downloading(Double)
+        case downloaded
+        case failed(String)
+    }
+
+    static let shared = LocalOCRModelStore()
+
+    nonisolated static let rootDirectory = FileManager.default
+        .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent(Bundle.main.bundleIdentifier ?? "Easydict")
+        .appendingPathComponent("LocalOCRModels")
+
+    @Published private(set) var states: [LocalOCRModel: State] = [:]
+
+    func state(of model: LocalOCRModel) -> State {
+        states[model] ?? .notDownloaded
+    }
+
+    func download(_ model: LocalOCRModel) {
+        guard downloads[model] == nil else { return }
+        states[model] = .downloading(0)
+        downloads[model] = Task {
+            do {
+                try await fetch(model)
+                states[model] = .downloaded
+                OCRModeSwitcher.add(model.serviceID)
+                logInfo("Downloaded local OCR model \(model.rawValue)")
+            } catch is CancellationError {
+                states[model] = .notDownloaded
+            } catch let error as URLError where error.code == .cancelled {
+                states[model] = .notDownloaded
+            } catch {
+                states[model] = .failed(error.localizedDescription)
+                logError("Local OCR model download failed: \(error)")
+            }
+            downloads[model] = nil
+            NotificationCenter.default.post(name: .ocrModesDidChange, object: nil)
+        }
+    }
+
+    func cancelDownload(_ model: LocalOCRModel) {
+        downloads[model]?.cancel()
+    }
+
+    /// Deletes the model files and every selection that uses the model.
+    func delete(_ model: LocalOCRModel) {
+        cancelDownload(model)
+        LocalOCRService.discardEngine(for: model)
+        try? FileManager.default.removeItem(at: model.directory)
+        states[model] = .notDownloaded
+        OCRModeSwitcher.remove(model.serviceID)
+        logInfo("Deleted local OCR model \(model.rawValue)")
+        NotificationCenter.default.post(name: .ocrModesDidChange, object: nil)
+    }
+
+    // MARK: Private
+
+    private var downloads: [LocalOCRModel: Task<(), Never>] = [:]
+
+    private nonisolated static func sha256(of url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Downloads `url` to `destination`, reporting bytes received.
+    ///
+    /// Progress is read from the task's `countOfBytesReceived`: the async `download(from:delegate:)`
+    /// does not call a task delegate's `didWriteData`, so the bar would stay at 0%.
+    private nonisolated static func downloadFile(
+        _ url: URL, to destination: URL, onProgress: @escaping @Sendable (Int64) -> ()
+    ) async throws {
+        let holder = DownloadTaskHolder()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<(), Error>) in
+                let task = URLSession.shared.downloadTask(with: url) { temporary, response, error in
+                    do {
+                        if let error { throw error }
+                        if let http = response as? HTTPURLResponse, !(200 ... 299).contains(http.statusCode) {
+                            throw LocalOCRError(message: "HTTP \(http.statusCode): \(url.lastPathComponent)")
+                        }
+                        guard let temporary else { throw URLError(.badServerResponse) }
+                        // The temporary file is deleted when this handler returns.
+                        try? FileManager.default.removeItem(at: destination)
+                        try FileManager.default.moveItem(at: temporary, to: destination)
+                        continuation.resume()
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
+                    holder.finish()
+                }
+                holder.start(task, onProgress: onProgress)
+            }
+        } onCancel: {
+            holder.cancel()
+        }
+    }
+
+    /// Downloads every file into a staging folder, verifies it, then moves the folder into place.
+    private func fetch(_ model: LocalOCRModel) async throws {
+        let fileManager = FileManager.default
+        let staging = Self.rootDirectory.appendingPathComponent(".\(model.rawValue)-\(UUID().uuidString)")
+        try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: staging) }
+
+        var completed: Int64 = 0
+        let total = Double(model.totalSize)
+        for file in model.files {
+            try Task.checkCancellation()
+            let base = completed
+            let destination = staging.appendingPathComponent(file.name)
+            try await Self.downloadFile(file.url, to: destination) { [weak self] received in
+                Task { @MainActor in
+                    guard let self, case let .downloading(shown) = self.states[model] else { return }
+                    let fraction = min(1, Double(base + received) / total)
+                    // Redraw at most every half percent.
+                    if fraction - shown >= 0.005 || fraction >= 1 {
+                        self.states[model] = .downloading(fraction)
+                    }
+                }
+            }
+            let digest = try await Task.detached { try Self.sha256(of: destination) }.value
+            guard digest == file.sha256 else {
+                throw LocalOCRError(message: String(localized: "local_ocr.error.checksum") + " (\(file.name))")
+            }
+            completed += file.size
+        }
+        try? fileManager.removeItem(at: model.directory)
+        try fileManager.moveItem(at: staging, to: model.directory)
+    }
+}
+
+// MARK: - DownloadTaskHolder
+
+/// Owns one download task and its progress observation; cancellation may arrive from any thread.
+private final class DownloadTaskHolder: @unchecked Sendable {
+    // MARK: Internal
+
+    func start(_ task: URLSessionDownloadTask, onProgress: @escaping @Sendable (Int64) -> ()) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.task = task
+        observation = task.observe(\.countOfBytesReceived) { task, _ in
+            onProgress(task.countOfBytesReceived)
+        }
+        if isCancelled {
+            task.cancel()
+        } else {
+            task.resume()
+        }
+    }
+
+    func cancel() {
+        lock.lock()
+        defer { lock.unlock() }
+        isCancelled = true
+        task?.cancel()
+    }
+
+    func finish() {
+        lock.lock()
+        defer { lock.unlock() }
+        observation?.invalidate()
+        observation = nil
+        task = nil
+    }
+
+    // MARK: Private
+
+    private let lock = NSLock()
+    private var task: URLSessionDownloadTask?
+    private var observation: NSKeyValueObservation?
+    private var isCancelled = false
+}
+
+// MARK: - OCRModeSwitcher
+
+/// The OCR services offered by the query window switcher (chosen with checkboxes in settings).
+@objcMembers
+final class OCRModeSwitcher: NSObject {
+    struct Option {
+        let serviceID: String
+        let title: String
+    }
+
+    /// Selected switcher services that are currently usable, in a stable order (Apple first).
+    /// Checks only the selected ids, so it creates a service for each of those at most.
+    static var options: [Option] {
+        let apple = ServiceType.apple.rawValue
+        let selected = Set(Defaults[.ocrSwitcherServiceIDs])
+        let ordered = (selected.contains(apple) ? [apple] : []) + selected.subtracting([apple]).sorted()
+        return ordered.filter(DetectManager.isUsableOCRService)
+            .map { Option(serviceID: $0, title: shortTitle(for: $0)) }
+    }
+
+    /// The switcher is shown only when there is something to switch between.
+    static var isVisible: Bool {
+        options.count >= 2
+    }
+
+    static var currentServiceID: String {
+        Defaults[.ocrServiceID]
+    }
+
+    static var currentTitle: String {
+        shortTitle(for: currentServiceID)
+    }
+
+    /// Menu titles and ids for the Objective-C query view.
+    static var optionTitles: [String] { options.map(\.title) }
+    static var optionServiceIDs: [String] { options.map(\.serviceID) }
+
+    static func shortTitle(for serviceID: String) -> String {
+        if serviceID == ServiceType.apple.rawValue {
+            return String(localized: "local_ocr.apple.short")
+        }
+        if let model = LocalOCRModel(serviceID: serviceID) {
+            return model.shortTitle
+        }
+        return QueryServiceFactory.shared.metadata(withTypeId: serviceID)?.title ?? serviceID
+    }
+
+    /// Makes `serviceID` the active OCR service; the query window re-recognizes its screenshot.
+    static func select(_ serviceID: String, in window: NSWindow?) {
+        guard Defaults[.ocrServiceID] != serviceID else { return }
+        Defaults[.ocrServiceID] = serviceID
+        NotificationCenter.default.post(name: .ocrModesDidChange, object: window)
+    }
+
+    static func add(_ serviceID: String) {
+        var ids = Defaults[.ocrSwitcherServiceIDs]
+        if ids.isEmpty {
+            ids = [ServiceType.apple.rawValue]
+        }
+        if !ids.contains(serviceID) {
+            ids.append(serviceID)
+        }
+        Defaults[.ocrSwitcherServiceIDs] = ids
+    }
+
+    static func remove(_ serviceID: String) {
+        Defaults[.ocrSwitcherServiceIDs].removeAll { $0 == serviceID }
+        if Defaults[.ocrServiceID] == serviceID {
+            Defaults[.ocrServiceID] = ServiceType.apple.rawValue
+        }
+    }
+}

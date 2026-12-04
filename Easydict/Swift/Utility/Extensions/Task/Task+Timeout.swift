@@ -17,15 +17,15 @@ struct TaskTimeoutError: Error, Equatable {}
 extension Task where Success == Never, Failure == Never {
     /// Runs an asynchronous operation and fails if it does not complete before the timeout expires.
     ///
-    /// This helper does not use a throwing task group. Instead, it races the operation and timeout
-    /// on separate tasks, resumes the caller as soon as one side finishes, and cancels the losing
-    /// side in the background without waiting for it to unwind first.
+    /// The deadline runs on a dispatch queue so it can fire while the operation blocks a Swift
+    /// executor. A timeout or caller cancellation resumes immediately and cancels the operation.
     ///
     /// - Parameters:
     ///   - seconds: The timeout duration in seconds.
     ///   - operation: The asynchronous operation to execute.
     /// - Returns: The value returned by `operation` when it finishes before the timeout expires.
-    /// - Throws: `TaskTimeoutError` when the timeout elapses first, or any error thrown by `operation`.
+    /// - Throws: `TaskTimeoutError` on timeout, `CancellationError` on caller cancellation,
+    ///   or any error thrown by `operation`.
     ///
     /// - Example:
     /// ```swift
@@ -40,79 +40,86 @@ extension Task where Success == Never, Failure == Never {
         operation: @escaping @Sendable () async throws -> T
     ) async throws
         -> T {
-        let normalizedSeconds = max(seconds, 0)
-        guard normalizedSeconds > 0 else {
+        guard seconds > 0, seconds.isFinite else {
             throw TaskTimeoutError()
         }
+        try Task.checkCancellation()
+        let deadline = DispatchTime.now() + seconds
+        let race = TimeoutRace<T>()
+        let priority = Task.currentPriority
 
-        let operationTask = Task<T, Error> {
-            try await operation()
-        }
-        let timeoutTask = Task<(), Error> {
-            try await Task.sleepThrowing(seconds: normalizedSeconds)
-            throw TaskTimeoutError()
-        }
-
-        return try await withCheckedThrowingContinuation { continuation in
-            let continuationActor = TimeoutContinuationActor(continuation)
-
-            // These two detached watchers wait on opposite sides of the race:
-            // one watches the operation result, the other watches the timeout result.
-            // Whichever side finishes first resumes the caller and cancels the loser.
-            // Use detached tasks so timeout delivery does not inherit a blocked caller actor.
-            _Concurrency.Task.detached {
-                do {
-                    let value = try await operationTask.value
-                    await continuationActor.resume(with: .success(value))
-                    timeoutTask.cancel()
-                } catch {
-                    await continuationActor.resume(with: .failure(error))
-                    timeoutTask.cancel()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                guard race.begin(with: continuation) else { return }
+                DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: deadline) {
+                    race.finish(.failure(TaskTimeoutError()), cancelOperation: true)
                 }
-            }
-
-            _Concurrency.Task.detached {
-                do {
-                    try await timeoutTask.value
-                } catch is CancellationError {
-                    // The operation completed first, so the timeout watcher was cancelled on purpose.
-                } catch {
-                    await continuationActor.resume(with: .failure(error))
-                    operationTask.cancel()
+                let task = _Concurrency.Task.detached(priority: priority) {
+                    let result: Result<T, Error>
+                    do {
+                        try Task.checkCancellation()
+                        result = .success(try await operation())
+                    } catch {
+                        result = .failure(error)
+                    }
+                    // A result that arrives after the deadline cannot win against a delayed timer.
+                    race.finish(DispatchTime.now() < deadline ? result : .failure(TaskTimeoutError()))
                 }
+                race.setOperation(task)
             }
+        } onCancel: {
+            race.finish(.failure(CancellationError()), cancelOperation: true)
         }
     }
 }
 
-// MARK: - TimeoutContinuationActor
+// MARK: - TimeoutRace
 
-/// Coordinates a single completion result for `Task.withTimeout`.
-///
-/// The timeout watcher and operation watcher race on separate detached tasks. This actor ensures the
-/// checked continuation is resumed exactly once, even if both watchers complete almost simultaneously.
-private actor TimeoutContinuationActor<T: Sendable> {
-    // MARK: Lifecycle
-
-    init(_ continuation: CheckedContinuation<T, Error>) {
-        self.continuation = continuation
-    }
-
+/// The lock protects the winner, continuation and operation even when cancellation arrives during setup.
+private final class TimeoutRace<T: Sendable>: @unchecked Sendable {
     // MARK: Internal
 
-    /// Resumes the stored continuation at most once.
-    ///
-    /// - Parameter result: The first race result to deliver.
-    func resume(with result: Result<T, Error>) {
-        guard let continuation else {
+    func begin(with continuation: CheckedContinuation<T, Error>) -> Bool {
+        let started = lock.withLock {
+            guard !finished else { return false }
+            self.continuation = continuation
+            return true
+        }
+        if !started {
+            continuation.resume(throwing: CancellationError())
+        }
+        return started
+    }
+
+    func setOperation(_ operation: Task<(), Never>) {
+        let stillRunning = lock.withLock {
+            guard !finished else { return false }
+            self.operation = operation
+            return true
+        }
+        if !stillRunning { operation.cancel() }
+    }
+
+    func finish(_ result: Result<T, Error>, cancelOperation: Bool = false) {
+        lock.lock()
+        guard !finished else {
+            lock.unlock()
             return
         }
-
+        finished = true
+        let continuation = continuation
+        let operation = operation
         self.continuation = nil
-        continuation.resume(with: result)
+        self.operation = nil
+        lock.unlock()
+        continuation?.resume(with: result)
+        if cancelOperation { operation?.cancel() }
     }
 
     // MARK: Private
 
+    private let lock = NSLock()
+    private var finished = false
     private var continuation: CheckedContinuation<T, Error>?
+    private var operation: Task<(), Never>?
 }

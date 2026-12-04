@@ -66,6 +66,8 @@ class MyConfiguration: NSObject {
         EZWindowType
     @DefaultsWrapper(.fixedWindowPosition) var fixedWindowPosition: EZShowWindowPosition
     @DefaultsWrapper(.miniWindowPosition) var miniWindowPosition: EZShowWindowPosition
+    @DefaultsWrapper(.ocrWindowFollowsMouse) var ocrWindowFollowsMouse: Bool
+    @DefaultsWrapper(.pinnedWindowFadesOnHover) var pinnedWindowFadesOnHover: Bool
     @DefaultsWrapper(.pinWindowWhenDisplayed) var pinWindowWhenDisplayed
     @DefaultsWrapper(.hideMainWindow) var hideMainWindow: Bool
 
@@ -149,13 +151,13 @@ class MyConfiguration: NSObject {
         }
     }
 
+    /// The selected TTS service id (built-in type, `CustomTTS#<profile>` or `BobPlugin#<plugin>`).
     var defaultTTSServiceType: ServiceType {
         get {
-            ServiceType(rawValue: Defaults[.defaultTTSServiceType].rawValue)
+            ServiceType(rawValue: TTSSelection.currentID)
         }
         set {
-            Defaults[.defaultTTSServiceType] =
-                TTSServiceType(rawValue: newValue.rawValue) ?? .youdao
+            Defaults[.ttsServiceID] = newValue.rawValue
         }
     }
 
@@ -307,7 +309,7 @@ class MyConfiguration: NSObject {
             }
             .store(in: &cancellables)
 
-        Defaults.publisher(.defaultTTSServiceType, options: [])
+        Defaults.publisher(.ttsServiceID, options: [])
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -441,7 +443,9 @@ class MyConfiguration: NSObject {
             .receive(on: DispatchQueue.main)
             .sink { change in
                 let isOn = change.newValue
-                Task {
+                Task { @MainActor in
+                    // Creating the server loads Vapor and SwiftNIO; skip that while it stays off.
+                    guard isOn || VaporServer.isCreated else { return }
                     await VaporServer.shared.startServer(isOn: isOn)
                 }
             }

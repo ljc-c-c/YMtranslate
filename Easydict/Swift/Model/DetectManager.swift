@@ -225,10 +225,16 @@ public final class DetectManager: NSObject {
     // MARK: Internal
 
     @nonobjc static var ocrServiceIDs: [String] {
-        configuredServiceIDs.filter { makeOCRService($0) != nil }.sorted()
+        ocrCandidateIDs.filter { makeOCRService($0) != nil }.sorted()
     }
 
     @nonobjc var combinedOCRRequest: OCRTranslationRequest?
+
+    /// Whether `identifier` can be used for OCR now; creates at most one service.
+    @nonobjc
+    static func isUsableOCRService(_ identifier: String) -> Bool {
+        identifier == ServiceType.apple.rawValue || selectedOCRService(identifier) != nil
+    }
 
     @nonobjc
     func ocrAndDetectText(
@@ -308,6 +314,14 @@ public final class DetectManager: NSObject {
         return Set([EZWindowType.fixed, .main, .mini].flatMap { storage.allServiceTypes($0) })
     }
 
+    /// Services that may be chosen for OCR: configured services, installed OCR plugins and
+    /// downloaded on-device models.
+    private static var ocrCandidateIDs: Set<String> {
+        configuredServiceIDs
+            .union(BobPluginManager.shared.plugins(in: .ocr).map(\.serviceID))
+            .union(LocalOCRModel.allCases.filter(\.isDownloaded).map(\.serviceID))
+    }
+
     // MARK: - Private Properties
 
     private var latestOCRRequestID: UUID?
@@ -331,7 +345,7 @@ public final class DetectManager: NSObject {
     }
 
     private static func selectedOCRService(_ identifier: String) -> QueryService? {
-        guard identifier != ServiceType.apple.rawValue, configuredServiceIDs.contains(identifier) else { return nil }
+        guard identifier != ServiceType.apple.rawValue, ocrCandidateIDs.contains(identifier) else { return nil }
         return makeOCRService(identifier)
     }
 
@@ -542,18 +556,20 @@ public final class DetectManager: NSObject {
                 return
             }
 
-            let detectedLanguage = error == nil ? language : fallbackLanguage
+            let hasBaiduLanguage = error == nil && language != .auto
+            let detectedLanguage = hasBaiduLanguage ? language : fallbackLanguage
+            let detectionError = detectedLanguage == .auto ? (error ?? fallbackError) : nil
 
-            if error == nil {
+            if hasBaiduLanguage {
                 logInfo("Baidu detected: \(language)")
-            } else {
-                logError("Baidu detect error: \(error?.localizedDescription ?? "unknown")")
+            } else if let error {
+                logError("Baidu detect error: \(error.localizedDescription)")
             }
 
             handleDetectedLanguage(
                 detectedLanguage,
                 queryText: queryText,
-                error: error ?? fallbackError,
+                error: detectionError,
                 completion: completion
             )
         }
@@ -578,7 +594,7 @@ public final class DetectManager: NSObject {
                 return
             }
 
-            if error == nil {
+            if error == nil, language != .auto {
                 logInfo("Google detected: \(language)")
                 handleDetectedLanguage(
                     language,
@@ -589,9 +605,11 @@ public final class DetectManager: NSObject {
                 return
             }
 
-            logError("Google detect error: \(error?.localizedDescription ?? "unknown")")
+            if let error {
+                logError("Google detect error: \(error.localizedDescription)")
+            }
 
-            // If Google detection failed, use Baidu detection.
+            // Try Baidu if Google failed or returned no supported language.
             baiduDetect(
                 queryText: queryText,
                 fallbackLanguage: fallbackLanguage,

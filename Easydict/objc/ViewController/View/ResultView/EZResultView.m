@@ -44,11 +44,14 @@
                                               name:NSNotification.githubCopilotModelsDidChange
                                             object:nil];
     self.wantsLayer = YES;
-    self.layer.cornerRadius = EZCornerRadius_8;
+    self.layer.cornerRadius = EZCardCornerRadius_12;
+    self.layer.borderWidth = 1;
     [self.layer executeLight:^(CALayer *layer) {
         layer.backgroundColor = [NSColor ez_resultViewBgLightColor].CGColor;
+        layer.borderColor = [NSColor ez_cardBorderLightColor].CGColor;
     } dark:^(CALayer *layer) {
         layer.backgroundColor = [NSColor ez_resultViewBgDarkColor].CGColor;
+        layer.borderColor = [NSColor ez_cardBorderDarkColor].CGColor;
     }];
     
     mm_weakify(self);
@@ -98,20 +101,20 @@
     self.serviceModelButton = [[EZButton alloc] init];
     [self addSubview:self.serviceModelButton];
     self.serviceModelButton.bordered = NO;
-    self.serviceModelButton.cornerRadius = 3.0;
-    self.serviceModelButton.titleFont = [NSFont systemFontOfSize:10];
+    self.serviceModelButton.cornerRadius = 5.0;
+    self.serviceModelButton.titleFont = [NSFont systemFontOfSize:10 weight:NSFontWeightMedium];
     self.serviceModelButton.lineBreakMode = NSLineBreakByClipping;
 
     [self.serviceModelButton executeLight:^(EZButton *button) {
-        button.titleColor = [NSColor mm_colorWithHexString:@"#666666"];
-        button.backgroundColor = [NSColor mm_colorWithHexString:@"#E2E2E2"];
-        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#D2D2D2"];
-        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#B4B4B4"];
+        button.titleColor = [NSColor mm_colorWithHexString:@"#6E6E73"];
+        button.backgroundColor = [NSColor mm_colorWithHexString:@"#F0F0F2"];
+        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#E4E4E7"];
+        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#D1D1D6"];
     } dark:^(EZButton *button) {
-        button.titleColor = [NSColor mm_colorWithHexString:@"#6D6D6D"];
-        button.backgroundColor = [NSColor mm_colorWithHexString:@"#202020"];
-        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#3D3D3D"];
-        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#585A5C"];
+        button.titleColor = [NSColor mm_colorWithHexString:@"#98989D"];
+        button.backgroundColor = [NSColor mm_colorWithHexString:@"#3A3A3C"];
+        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#48484A"];
+        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#545456"];
     }];
     self.serviceModelButton.mas_key = @"modelButton";
     
@@ -195,18 +198,18 @@
     }];
     
     [self.serviceIcon mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.topBarView).offset(8);
+        make.left.equalTo(self.topBarView).offset(10);
         make.centerY.equalTo(self.topBarView);
         make.size.mas_equalTo(iconSize);
     }];
     
     [self.serviceNameLabel mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.serviceIcon.mas_right).offset(2);
+        make.left.equalTo(self.serviceIcon.mas_right).offset(5);
         make.centerY.equalTo(self.topBarView).offset(0);
     }];
     
     [self.serviceModelButton mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.left.equalTo(self.serviceNameLabel.mas_right).offset(0);
+        make.left.equalTo(self.serviceNameLabel.mas_right).offset(4);
         make.top.equalTo(self.topBarView).offset(8);
         make.bottom.equalTo(self.topBarView).offset(-8);
     }];
@@ -280,7 +283,7 @@
     self.serviceIcon.image = [NSImage imageNamed:iconName];
     
     NSString *serviceName = service.name ?: result.serviceTypeWithUniqueIdentifier;
-    self.serviceNameLabel.attributedStringValue = [NSAttributedString mm_attributedStringWithString:serviceName font:[NSFont systemFontOfSize:13]];
+    self.serviceNameLabel.attributedStringValue = [NSAttributedString mm_attributedStringWithString:serviceName font:[NSFont systemFontOfSize:13 weight:NSFontWeightSemibold]];
     self.serviceNameLabel.toolTip = serviceName;
     
     mm_weakify(self);

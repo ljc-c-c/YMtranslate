@@ -25,6 +25,8 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
 @interface EZTitlebar ()
 
 @property (nonatomic, strong) NSStackView *stackView;
+@property (nonatomic, strong) EZOpenLinkButton *settingsButton;
+@property (nonatomic, strong) EZOpenLinkButton *ocrHistoryButton;
 @property (nonatomic, strong) NSMenu *quickActionMenu;
 
 @property (nonatomic, assign) CGSize buttonSize;
@@ -79,6 +81,8 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
     [_pinButton removeFromSuperview];
     [_stackView removeFromSuperview];
     _stackView = nil;
+    _settingsButton = nil;
+    _ocrHistoryButton = nil;
     _quickActionButton = nil;
     _quickActionMenu = nil;
 
@@ -105,6 +109,10 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
         make.right.equalTo(self).offset(-margin);
     }];
     
+    // The stack is right-to-left, so the settings button added first stays at the far right.
+    [self.stackView addArrangedSubview:self.settingsButton];
+    [self.stackView addArrangedSubview:self.ocrHistoryButton];
+
     if (MyConfiguration.shared.showQuickActionButton) {
         [self.stackView addArrangedSubview:self.quickActionButton];
     }
@@ -274,6 +282,50 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
         }];
     }
     return _quickActionButton;
+}
+
+- (EZOpenLinkButton *)settingsButton {
+    if (!_settingsButton) {
+        _settingsButton = [self symbolButtonWithName:@"gearshape"
+                                             toolTip:NSLocalizedString(@"open_app_settings", nil)];
+        mm_weakify(self);
+        [_settingsButton setClickBlock:^(EZButton *_Nonnull button) {
+            mm_strongify(self);
+            [self goToSettings];
+        }];
+    }
+    return _settingsButton;
+}
+
+- (EZOpenLinkButton *)ocrHistoryButton {
+    if (!_ocrHistoryButton) {
+        _ocrHistoryButton = [self symbolButtonWithName:@"clock.arrow.circlepath"
+                                               toolTip:NSLocalizedString(@"ocr_history.title", nil)];
+        [_ocrHistoryButton setClickBlock:^(EZButton *_Nonnull button) {
+            [OCRHistoryWindowManager.shared showWindow];
+        }];
+    }
+    return _ocrHistoryButton;
+}
+
+/// A gray SF Symbol button matching the quick action button style.
+- (EZOpenLinkButton *)symbolButtonWithName:(NSString *)symbolName toolTip:(NSString *)toolTip {
+    EZOpenLinkButton *button = [[EZOpenLinkButton alloc] init];
+    NSImage *image = [NSImage ez_imageWithSymbolName:symbolName];
+    button.image = image;
+    button.toolTip = toolTip;
+
+    NSColor *lightTintColor = [NSColor mm_colorWithHexString:@"#797A7F"];
+    NSColor *darkTintColor = [NSColor mm_colorWithHexString:@"#C0C1C4"];
+    CGSize imageSize = CGSizeMake(18, 18);
+    [button executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
+        NSColor *tintColor = isDarkMode ? darkTintColor : lightTintColor;
+        button.image = [[image imageWithTintColor:tintColor] resizeToSize:imageSize];
+    }];
+    [button mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.size.mas_equalTo(self.buttonSize);
+    }];
+    return button;
 }
 
 - (EZOpenLinkButton *)googleButton {

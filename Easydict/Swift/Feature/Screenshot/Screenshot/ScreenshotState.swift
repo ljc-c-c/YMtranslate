@@ -13,8 +13,9 @@ import SwiftUI
 class ScreenshotState: ObservableObject {
     // MARK: Lifecycle
 
-    init(screen: NSScreen) {
+    init(screen: NSScreen, displayImage: CGImage) {
         self.screen = screen
+        self.displayImage = displayImage
         self.isTipVisible = !MyConfiguration.shared.isScreenshotTipLayerHidden
             && !Screenshot.shared.lastScreenshotRect.isEmpty
 
@@ -25,12 +26,18 @@ class ScreenshotState: ObservableObject {
 
     /// The screen where the screenshot state is attached.
     /// Screen frame is `bottom-left` origin.
-    var screen: NSScreen
+    let screen: NSScreen
+
+    /// The snapshot shown under the selection controls and used for the final crop.
+    let displayImage: CGImage
 
     /// Controls whether the dark overlay is shown during screenshot selection for this specific screen state. Defaults to false.
     var enableDarkOverlay = false
 
     // MARK: - Published Properties
+
+    /// Drawn crosshair for this screen.
+    let crosshair = ScreenshotCrosshair()
 
     /// Whether the mouse has moved since capture started
     @Published var isMouseMoved = false
@@ -52,16 +59,6 @@ class ScreenshotState: ObservableObject {
         didSet {
             if !isKeyboardAvailable { isTipVisible = true }
         }
-    }
-
-    /// Reset selection UI before reading display pixels.
-    func reset() {
-        hasFinishedSelection = true
-        isMouseMoved = false
-        isTipVisible = false
-        selectedRect = .zero
-        isShowingPreview = false
-        shouldHideDarkOverlay = true
     }
 
     // MARK: - State Management
@@ -89,7 +86,6 @@ class ScreenshotState: ObservableObject {
 
     /// Called by an always-active tracking area, independent of application focus.
     func handleMouseMoved() {
-        guard !hasFinishedSelection else { return }
         isMouseMoved = true
         updateHideDarkOverlay()
         guard isKeyboardAvailable, !MyConfiguration.shared.isScreenshotTipLayerHidden else { return }
@@ -101,7 +97,15 @@ class ScreenshotState: ObservableObject {
         isTipVisible = !expandedTipFrame.contains(NSEvent.mouseLocation)
     }
 
-    // MARK: Private
-
-    private var hasFinishedSelection = false
+    /// Shows the crosshair on this screen when the pointer is on it.
+    func updateCrosshair(mouseLocation: CGPoint = NSEvent.mouseLocation) {
+        guard screen.frame.contains(mouseLocation) else {
+            if crosshair.location != nil { crosshair.location = nil }
+            return
+        }
+        crosshair.location = CGPoint(
+            x: mouseLocation.x - screen.frame.minX,
+            y: screen.frame.maxY - mouseLocation.y
+        )
+    }
 }

@@ -38,211 +38,18 @@ struct GeneralTab: View {
         private let updater = MyConfiguration.shared.updater
     }
 
-    @Environment(\.colorScheme) var colorScheme
-
     var body: some View {
-        Form {
-            Section {
-                FirstAndSecondLanguageSettingView()
-                Picker(
-                    "setting.general.language.language_detect_optimize",
-                    selection: $languageDetectOptimize
-                ) {
-                    ForEach(LanguageDetectOptimize.allCases, id: \.rawValue) { option in
-                        Text(option.localizedStringResource)
-                            .tag(option)
-                    }
-                }
-            } header: {
-                Text("setting.general.query_language.header")
-            }
-
-            Section {
-                Toggle("clear_input_when_translating", isOn: $clearInput)
-                Toggle(
-                    "keep_prev_result_when_selected_text_is_empty", isOn: $keepPrevResultWhenEmpty
-                )
-                Toggle(
-                    "select_query_text_when_window_activate",
-                    isOn: $selectQueryTextWhenWindowActivate
-                )
-            } header: {
-                Text("setting.general.input.header")
-            }
-
-            Section {
-                Toggle("auto_query_selected_text", isOn: $autoQuerySelectedText)
-                Toggle("auto_query_ocr_text", isOn: $autoQueryOCRText)
-                Toggle("auto_query_pasted_text", isOn: $autoQueryPastedText)
-                Toggle("auto_query_when_text_changed", isOn: $autoQueryWhenTextChanged)
-                Toggle("setting.general.voice.auto_play_word_audio", isOn: $autoPlayAudio)
-                Picker(
-                    "setting.general.voice.english_pronunciation",
-                    selection: $pronunciation
-                ) {
-                    ForEach(EnglishPronunciation.allCases, id: \.rawValue) { option in
-                        Text(option.localizedStringResource)
-                            .tag(option)
-                    }
-                }
-            } header: {
-                Text("setting.general.auto_query.header")
-            }
-
-            Section {
-                Toggle("auto_copy_selected_text", isOn: $autoCopySelectedText)
-                Toggle("auto_copy_ocr_text", isOn: $autoCopyOCRText)
-                Toggle("auto_copy_first_translated_text", isOn: $autoCopyFirstTranslatedText)
-            } header: {
-                Text("setting.general.auto_copy.header")
-            }
-
-            Section {
-                Toggle("show_google_quick_link", isOn: $showGoogleQuickLink)
-                Toggle("show_eudic_quick_link", isOn: $showEudicQuickLink)
-                Toggle("show_apple_dictionary_quick_link", isOn: $showAppleDictionaryQuickLink)
-                Toggle("show_setting_quick_link", isOn: $showQuickActionButton)
-            } header: {
-                Text("setting.general.quick_link.header")
-            }
-
-            Section {
-                Toggle(isOn: $enableMarkdownRendering) {
-                    Label(
-                        "setting.general.display.enable_markdown_rendering",
-                        systemSymbol: .docRichtext
-                    )
-                }
-            } header: {
-                Text("setting.general.display.header")
-            } footer: {
-                Text("setting.general.display.enable_markdown_rendering.description")
-                    .font(.footnote)
-            }
-
-            Section {
-                Picker("setting.general.language", selection: $languageState.language) {
-                    ForEach(LanguageState.LanguageType.allCases, id: \.rawValue) { language in
-                        Text(language.name)
-                            .tag(language)
-                    }
-                }
-                Picker(
-                    "setting.general.appearance.light_dark_appearance", selection: $appearanceType
-                ) {
-                    ForEach(AppearanceType.allCases, id: \.rawValue) { option in
-                        Text(option.title)
-                            .tag(option)
-                    }
-                }
-
-                // Check for updates
-                HStack {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("check_for_updates")
-                        Text("lastest_version \(displayedLatestVersion)")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    Button("check_now") {
-                        MyConfiguration.shared.updater.checkForUpdates()
-                    }
-                }
-
-                Toggle(isOn: $checkUpdaterViewModel.autoChecksForUpdates) {
-                    Text("auto_check_update ")
-                }
-
-                HStack {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("setting.general.startup_and_update.include_beta")
-                        Text("setting.general.startup_and_update.include_beta.description")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    Toggle(
-                        isOn: $includeBetaUpdates.didSet(execute: { state in
-                            logSettings(["include_beta_updates": state])
-                            if state {
-                                MyConfiguration.shared.updater.checkForUpdates()
-                            }
-                        })
-                    ) {
-                        EmptyView()
-                    }
-                    .labelsHidden()
-                }
-
-                LaunchAtLogin.Toggle {
-                    Text("launch_at_startup")
-                }
-                .onChange(of: LaunchAtLogin.isEnabled) { newValue in
-                    logSettings(["launch_at_startup": newValue])
-                }
-
-                Toggle(
-                    isOn: $hideMenuBarIcon.didSet(execute: { state in
-                        if state {
-                            // user is not set input shortcut and selection shortcut not allow hide menu bar
-                            if !shortcutsHaveSetuped {
-                                Defaults[.hideMenuBarIcon] = false
-                                showRefuseAlert = true
-                            } else {
-                                showHideMenuBarIconAlert = true
-                            }
-                        }
-                    })
-                ) {
-                    Text("hide_menu_bar_icon")
-                }
-                Picker(
-                    "modify_menubar_icon",
-                    selection: $selectedMenuBarIcon
-                ) {
-                    ForEach(MenuBarIconType.allCases) { option in
-                        Label {
-                            EmptyView()
-                        } icon: {
-                            Image(option.rawValue)
-                                .renderingMode(.template)
-                        }
-                        .labelStyle(.iconOnly)
-                    }
-                }
-
-            } header: {
-                Text("setting.general.app_setting.header")
-            }
-
-            Section {
-                let bindingFontSize = Binding<Double>(
-                    get: {
-                        Double(fontSizeOptionIndex)
-                    },
-                    set: { newValue in
-                        fontSizeOptionIndex = UInt(newValue)
-                    }
-                )
-                Slider(value: bindingFontSize, in: 0.0 ... 4.0, step: 1) {
-                    Text("setting.general.font.font_size.label")
-                } minimumValueLabel: {
-                    Text("small")
-                        .font(.system(size: 10))
-                } maximumValueLabel: {
-                    Text("large")
-                        .font(.system(size: 14))
-                }
-            } header: {
-                Text("setting.general.font.header")
-            } footer: {
-                Text("hints_keyboard_shortcuts_font_size")
-                    .font(.footnote)
+        SettingPageScaffold(page: .general) {
+            languageCard
+            interfaceCard
+            fontCard
+            startupCard
+            if Bundle.main.isUpdateCheckEnabled {
+                updateCard
             }
         }
-        .formStyle(.grouped)
         .task(id: includeBetaUpdates) {
+            guard Bundle.main.isUpdateCheckEnabled else { return }
             lastestVersion = await GitHubReleaseFetcher.latestVersion(includePrerelease: includeBetaUpdates)
         }
         .alert("hide_menu_bar_icon", isPresented: $showRefuseAlert) {
@@ -264,14 +71,19 @@ struct GeneralTab: View {
         } message: {
             Text("hide_menu_bar_icon_msg")
         }
+        .onAppear {
+            launchesAtLogin = LaunchAtLogin.isEnabled
+        }
     }
 
     // MARK: Private
 
     // App setting
     @EnvironmentObject private var languageState: LanguageState
+    @Environment(\.settingFeedback) private var feedback
     @State private var showRefuseAlert = false
     @State private var showHideMenuBarIconAlert = false
+    @State private var launchesAtLogin = LaunchAtLogin.isEnabled
 
     @StateObject private var checkUpdaterViewModel = CheckUpdaterViewModel()
 
@@ -279,30 +91,6 @@ struct GeneralTab: View {
 
     // Query language
     @Default(.languageDetectOptimize) private var languageDetectOptimize
-
-    // Input textfield
-    @Default(.clearQueryWhenInputTranslate) private var clearInput
-    @Default(.keepPrevResultWhenSelectTranslateTextIsEmpty) private var keepPrevResultWhenEmpty
-    @Default(.selectQueryTextWhenWindowActivate) private var selectQueryTextWhenWindowActivate
-
-    // Auto query
-    @Default(.autoQueryOCRText) private var autoQueryOCRText
-    @Default(.autoQuerySelectedText) private var autoQuerySelectedText
-    @Default(.autoQueryPastedText) private var autoQueryPastedText
-    @Default(.autoQueryWhenTextChanged) private var autoQueryWhenTextChanged
-    @Default(.autoPlayAudio) private var autoPlayAudio
-    @Default(.pronunciation) private var pronunciation
-
-    // Auto copy
-    @Default(.autoCopyOCRText) private var autoCopyOCRText
-    @Default(.autoCopySelectedText) private var autoCopySelectedText
-    @Default(.autoCopyFirstTranslatedText) private var autoCopyFirstTranslatedText
-
-    // Quick link
-    @Default(.showGoogleQuickLink) private var showGoogleQuickLink
-    @Default(.showEudicQuickLink) private var showEudicQuickLink
-    @Default(.showAppleDictionaryQuickLink) private var showAppleDictionaryQuickLink
-    @Default(.showQuickActionButton) private var showQuickActionButton
 
     @Default(.appearanceType) private var appearanceType
     @Default(.hideMenuBarIcon) private var hideMenuBarIcon
@@ -328,6 +116,215 @@ struct GeneralTab: View {
         Defaults[.inputShortcut] != nil || Defaults[.selectionShortcut] != nil
     }
 
+    private var previewFontScale: CGFloat {
+        let sizes = MyConfiguration.shared.fontSizes
+        return sizes[max(0, min(Int(fontSizeOptionIndex), sizes.count - 1))]
+    }
+
+    private var languageCard: some View {
+        SettingCard(title: "setting.general.query_language.header", order: 1) {
+            FirstAndSecondLanguageSettingView()
+            SettingDivider()
+            SettingPickerRow(
+                glyph: .detectLanguage,
+                tint: .purple,
+                title: "setting.general.language.language_detect_optimize",
+                selection: $languageDetectOptimize
+            ) {
+                ForEach(LanguageDetectOptimize.allCases, id: \.rawValue) { option in
+                    Text(option.localizedStringResource)
+                        .tag(option)
+                }
+            }
+        }
+    }
+
+    private var interfaceCard: some View {
+        SettingCard(title: "setting.general.card.interface", order: 2) {
+            SettingPickerRow(
+                glyph: .globe,
+                tint: .blue,
+                title: "setting.general.language",
+                selection: $languageState.language
+            ) {
+                ForEach(LanguageState.LanguageType.allCases, id: \.rawValue) { language in
+                    Text(language.name)
+                        .tag(language)
+                }
+            }
+            SettingDivider()
+            SettingRow(glyph: .appearance, tint: .indigo, title: "setting.general.appearance.light_dark_appearance") {
+                HStack(spacing: 10) {
+                    ForEach(AppearanceType.allCases, id: \.rawValue) { option in
+                        SettingChoiceTile(
+                            isSelected: appearanceType == option,
+                            title: Text(verbatim: option.title),
+                            accessibilityTitle: Text(verbatim: option.title)
+                        ) {
+                            select(appearance: option)
+                        } preview: {
+                            AppearanceThumbnail(type: option)
+                        }
+                    }
+                }
+            }
+            SettingDivider()
+            SettingToggleRow(
+                glyph: .markdown,
+                tint: .teal,
+                title: "setting.general.display.enable_markdown_rendering",
+                subtitle: "setting.general.display.enable_markdown_rendering.description",
+                isOn: $enableMarkdownRendering
+            )
+        }
+    }
+
+    private var fontCard: some View {
+        SettingCard(
+            title: "setting.general.font.header",
+            footer: "hints_keyboard_shortcuts_font_size",
+            order: 3
+        ) {
+            let bindingFontSize = Binding<Double>(
+                get: {
+                    Double(fontSizeOptionIndex)
+                },
+                set: { newValue in
+                    let index = UInt(newValue)
+                    guard index != fontSizeOptionIndex else { return }
+                    fontSizeOptionIndex = index
+                    feedback?.show(.updated, title: Text("setting.general.font.font_size.label"))
+                }
+            )
+            SettingRow(glyph: .fontSize, tint: .peach, title: "setting.general.font.font_size.label") {
+                Slider(value: bindingFontSize, in: 0.0 ... 4.0, step: 1) {
+                    Text("setting.general.font.font_size.label")
+                } minimumValueLabel: {
+                    Text("small")
+                        .font(.system(size: 10))
+                } maximumValueLabel: {
+                    Text("large")
+                        .font(.system(size: 14))
+                }
+                .labelsHidden()
+                .frame(width: 260)
+            }
+            SettingDivider()
+            Text("setting.general.font.preview_sample")
+                .font(.system(size: 13 * previewFontScale))
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .padding(.horizontal, 14)
+                .animation(SettingMotion.spring, value: previewFontScale)
+        }
+    }
+
+    private var startupCard: some View {
+        SettingCard(title: "setting.general.card.system", order: 4) {
+            SettingToggleRow(
+                glyph: .launch,
+                tint: .green,
+                title: "launch_at_startup",
+                isOn: Binding(get: { launchesAtLogin }, set: setLaunchAtLogin),
+                showsFeedback: false
+            )
+            SettingDivider()
+            SettingToggleRow(
+                glyph: .menuBarHide,
+                tint: .red,
+                title: "hide_menu_bar_icon",
+                isOn: $hideMenuBarIcon.didSet(execute: { state in
+                    if state {
+                        // user is not set input shortcut and selection shortcut not allow hide menu bar
+                        if !shortcutsHaveSetuped {
+                            Defaults[.hideMenuBarIcon] = false
+                            showRefuseAlert = true
+                        } else {
+                            showHideMenuBarIconAlert = true
+                        }
+                    }
+                }),
+                showsFeedback: false
+            )
+            SettingDivider()
+            SettingRow(glyph: .menuBarIcon, tint: .slate, title: "modify_menubar_icon") {
+                HStack(spacing: 10) {
+                    ForEach(MenuBarIconType.allCases) { option in
+                        SettingChoiceTile(
+                            isSelected: selectedMenuBarIcon == option,
+                            accessibilityTitle: Text("modify_menubar_icon")
+                        ) {
+                            select(menuBarIcon: option)
+                        } preview: {
+                            ZStack {
+                                Color.primary.opacity(0.05)
+                                Image(option.rawValue)
+                                    .renderingMode(.template)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 22, height: 22)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var updateCard: some View {
+        SettingCard(title: "setting.general.card.update", order: 5) {
+            SettingRow(
+                glyph: .checkUpdate,
+                tint: .blue,
+                title: "check_for_updates",
+                subtitle: "lastest_version \(displayedLatestVersion)"
+            ) {
+                Button("check_now") {
+                    MyConfiguration.shared.updater.checkForUpdates()
+                }
+            }
+            SettingDivider()
+            SettingToggleRow(
+                glyph: .autoUpdate,
+                tint: .teal,
+                title: "auto_check_update ",
+                isOn: $checkUpdaterViewModel.autoChecksForUpdates
+            )
+            SettingDivider()
+            SettingToggleRow(
+                glyph: .beta,
+                tint: .purple,
+                title: "setting.general.startup_and_update.include_beta",
+                subtitle: "setting.general.startup_and_update.include_beta.description",
+                isOn: $includeBetaUpdates.didSet(execute: { state in
+                    logSettings(["include_beta_updates": state])
+                    if state {
+                        MyConfiguration.shared.updater.checkForUpdates()
+                    }
+                })
+            )
+        }
+    }
+
+    private func select(appearance: AppearanceType) {
+        guard appearance != appearanceType else { return }
+        appearanceType = appearance
+        feedback?.show(.updated, title: Text("setting.general.appearance.light_dark_appearance"))
+    }
+
+    private func select(menuBarIcon: MenuBarIconType) {
+        guard menuBarIcon != selectedMenuBarIcon else { return }
+        selectedMenuBarIcon = menuBarIcon
+        feedback?.show(.updated, title: Text("modify_menubar_icon"))
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        LaunchAtLogin.isEnabled = enabled
+        // Read back: registration can be refused by the system.
+        launchesAtLogin = LaunchAtLogin.isEnabled
+        logSettings(["launch_at_startup": launchesAtLogin])
+        feedback?.show(launchesAtLogin ? .enabled : .disabled, title: Text("launch_at_startup"))
+    }
+
     private func logSettings(_ parameters: [String: Any]) {
         AnalyticsService.logEvent(withName: "settings", parameters: parameters)
     }
@@ -337,22 +334,82 @@ struct GeneralTab: View {
     GeneralTab()
 }
 
+// MARK: - AppearanceThumbnail
+
+/// Tiny window drawing for the light, dark and follow-system choices.
+private struct AppearanceThumbnail: View {
+    // MARK: Internal
+
+    let type: AppearanceType
+
+    var body: some View {
+        switch type {
+        case .light:
+            miniWindow(isDark: false)
+        case .dark:
+            miniWindow(isDark: true)
+        case .followSystem:
+            HStack(spacing: 0) {
+                miniWindow(isDark: false)
+                    .frame(width: 31, alignment: .leading)
+                    .clipped()
+                miniWindow(isDark: true)
+                    .frame(width: 31, alignment: .trailing)
+                    .clipped()
+            }
+        }
+    }
+
+    // MARK: Private
+
+    private func miniWindow(isDark: Bool) -> some View {
+        let ink = isDark ? Color.white : Color.black
+        return ZStack(alignment: .topLeading) {
+            Color(white: isDark ? 0.16 : 0.95)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 2.5) {
+                    Circle().fill(Color.red.opacity(0.85))
+                    Circle().fill(Color.yellow.opacity(0.9))
+                    Circle().fill(Color.green.opacity(0.85))
+                }
+                .frame(width: 18, height: 4.5)
+                Capsule().fill(ink.opacity(0.55)).frame(width: 36, height: 3.5)
+                Capsule().fill(ink.opacity(0.25)).frame(width: 46, height: 3.5)
+                Capsule().fill(Color.accentColor).frame(width: 22, height: 3.5)
+            }
+            .padding(6)
+        }
+        .frame(width: 62, height: 40)
+    }
+}
+
 // MARK: - FirstAndSecondLanguageSettingView
 
 private struct FirstAndSecondLanguageSettingView: View {
     // MARK: Internal
 
     var body: some View {
-        Group {
-            Picker("setting.general.language.first_language", selection: $firstLanguage) {
+        VStack(spacing: 0) {
+            SettingPickerRow(
+                glyph: .firstLanguage,
+                tint: .blue,
+                title: "setting.general.language.first_language",
+                selection: $firstLanguage
+            ) {
                 ForEach(Language.allAvailableOptions, id: \.rawValue) { option in
-                    Text(verbatim: "\(option.flagEmoji) \(option.localizedName)")
+                    LanguageOptionLabel(language: option)
                         .tag(option)
                 }
             }
-            Picker("setting.general.language.second_language", selection: $secondLanguage) {
+            SettingDivider()
+            SettingPickerRow(
+                glyph: .secondLanguage,
+                tint: .peach,
+                title: "setting.general.language.second_language",
+                selection: $secondLanguage
+            ) {
                 ForEach(Language.allAvailableOptions, id: \.rawValue) { option in
-                    Text(verbatim: "\(option.flagEmoji) \(option.localizedName)")
+                    LanguageOptionLabel(language: option)
                         .tag(option)
                 }
             }

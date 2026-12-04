@@ -7,6 +7,7 @@
 //
 
 #import "EZBaseQueryViewController.h"
+#import "EZBaseQueryWindow.h"
 #import <Easydict-Swift.h>
 #import "EZQueryView.h"
 #import "EZResultView.h"
@@ -78,6 +79,10 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 @property (nonatomic, assign) BOOL needsWindowHeightUpdate;
 @property (nonatomic, assign) BOOL isUpdatingRowHeights;
 @property (nonatomic, assign) CGFloat lastLayoutWidth;
+/// Height the user dragged the window to; 0 means the height follows the content. Cleared by the next query.
+@property (nonatomic, assign) CGFloat userWindowHeight;
+/// Window height when the current live resize started, to tell a vertical drag from a width-only drag.
+@property (nonatomic, assign) CGFloat liveResizeStartHeight;
 
 @property (nonatomic, assign) BOOL isInputFieldCellVisible;
 @property (nonatomic, assign) BOOL isSelectLanguageCellVisible;
@@ -111,15 +116,16 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 /// 用代码创建 NSViewController 貌似不会自动创建 view，需要手动初始化
 - (void)loadView {
     CGRect frame = [[EZLayoutManager shared] windowFrameWithType:self.windowType];
-    self.view = [[NSView alloc] initWithFrame:frame];
+    // Frosted-glass root view; the cards are drawn on top of it.
+    NSVisualEffectView *glassView = [EZBaseQueryWindow glassBackgroundView];
+    glassView.frame = frame;
+    self.view = glassView;
     self.view.wantsLayer = YES;
     self.view.layer.cornerRadius = EZCornerRadius_8;
+    // Round only the bottom corners (layer y-axis points up): the top edge meets the titlebar
+    // glass, and rounding it would leave see-through notches between the two.
+    self.view.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
     self.view.layer.masksToBounds = YES;
-    [self.view executeLight:^(NSView *_Nonnull x) {
-        x.layer.backgroundColor = [NSColor ez_mainViewBgLightColor].CGColor;
-    } dark:^(NSView *_Nonnull x) {
-        x.layer.backgroundColor = [NSColor ez_mainViewBgDarkColor].CGColor;
-    }];
 }
 
 
@@ -232,6 +238,58 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
                       selector:@selector(updateWindowHeight)
                           name:NSNotification.maxWindowHeightSettingsChanged
                         object:nil];
+
+    // Users may drag the window height; remember it until the next query.
+    [defaultCenter addObserver:self
+                      selector:@selector(windowWillStartLiveResize:)
+                          name:NSWindowWillStartLiveResizeNotification
+                        object:nil];
+    [defaultCenter addObserver:self
+                      selector:@selector(windowDidEndLiveResize:)
+                          name:NSWindowDidEndLiveResizeNotification
+                        object:nil];
+
+    // The OCR switcher in the query view changed the OCR service: read the screenshot again.
+    [defaultCenter addObserver:self
+                      selector:@selector(ocrModesDidChange:)
+                          name:@"YMOCRModesDidChange"
+                        object:nil];
+}
+
+- (void)ocrModesDidChange:(NSNotification *)notification {
+    NSWindow *window = self.baseQueryWindow ?: self.view.window;
+    EZActionType actionType = self.queryModel.actionType;
+    if (!window.isVisible || notification.object != window || !self.queryModel.ocrImage
+        || (![actionType isEqualToString:EZActionTypeOCRQuery] && ![actionType isEqualToString:EZActionTypePasteboardOCR])) {
+        return;
+    }
+    [self retryQueryWithLanguage:EZLanguageAuto fromOCRModeChange:YES];
+}
+
+- (void)windowWillStartLiveResize:(NSNotification *)notification {
+    NSWindow *window = self.baseQueryWindow ?: self.view.window;
+    if (notification.object != window) {
+        return;
+    }
+    self.liveResizeStartHeight = window.height;
+}
+
+- (void)windowDidEndLiveResize:(NSNotification *)notification {
+    NSWindow *window = self.baseQueryWindow ?: self.view.window;
+    if (notification.object != window) {
+        return;
+    }
+    if ([self isUserResizingHeightOfWindow:window]) {
+        self.userWindowHeight = window.height;
+    }
+    self.liveResizeStartHeight = 0;
+    [self applyWindowHeight];
+}
+
+/// A live resize that changed the height is a manual height adjustment; width-only drags are not.
+- (BOOL)isUserResizingHeightOfWindow:(NSWindow *)window {
+    return window.inLiveResize && self.liveResizeStartHeight > 0
+        && fabs(window.height - self.liveResizeStartHeight) > 1;
 }
 
 - (void)updateWindowConfiguration:(NSNotification *)notification {
@@ -328,6 +386,13 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     }
 }
 
+- (void)preferredScrollerStyleDidChange:(NSNotification *)notification {
+    // AppKit resets scroll views to the system preference; re-apply after it does.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        self.scrollView.scrollerStyle = NSScrollerStyleOverlay;
+    });
+}
+
 - (void)boundsDidChangeNotification:(NSNotification *)notification {
     if (self.isUpdatingWindowFrameInternally || self.isUpdatingRowHeights) {
         return;
@@ -347,11 +412,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
         scrollView.wantsLayer = YES;
         scrollView.layer.cornerRadius = EZCornerRadius_8;
-        [scrollView executeLight:^(NSScrollView *scrollView) {
-            scrollView.backgroundColor = [NSColor ez_mainViewBgLightColor];
-        } dark:^(NSScrollView *scrollView) {
-            scrollView.backgroundColor = [NSColor ez_mainViewBgDarkColor];
-        }];
+        scrollView.drawsBackground = NO;
 
         [scrollView mas_makeConstraints:^(MASConstraintMaker *make) {
             make.top.equalTo(self.view).offset(0);
@@ -364,6 +425,13 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
         scrollView.hasVerticalScroller = YES;
         scrollView.verticalScroller.controlSize = NSControlSizeSmall;
+        // Legacy scrollers (e.g. with a mouse attached) draw an opaque track over the
+        // translucent background; always use thin overlay scrollers instead.
+        scrollView.scrollerStyle = NSScrollerStyleOverlay;
+        [NSNotificationCenter.defaultCenter addObserver:self
+                                               selector:@selector(preferredScrollerStyleDidChange:)
+                                                   name:NSPreferredScrollerStyleDidChangeNotification
+                                                 object:nil];
         [scrollView setAutomaticallyAdjustsContentInsets:NO];
 
         CGFloat bottomInset = EZHorizontalCellSpacing_10 - EZVerticalCellSpacing_7 / 2;
@@ -379,11 +447,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
         tableView.wantsLayer = YES;
         tableView.layer.drawsAsynchronously = YES;
 
-        [tableView executeLight:^(NSTableView *tableView) {
-            tableView.backgroundColor = [NSColor ez_mainViewBgLightColor];
-        } dark:^(NSTableView *tableView) {
-            tableView.backgroundColor = [NSColor ez_mainViewBgDarkColor];
-        }];
+        tableView.backgroundColor = NSColor.clearColor;
 
         tableView.style = NSTableViewStylePlain;
 
@@ -614,10 +678,30 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
             [self.queryView startLoadingAnimation:NO];
 
             NSString *errorMsg = [error localizedDescription];
+            MMLogInfo(@"OCR failed, error class: %@, domain: %@, code: %ld, message: %@",
+                      NSStringFromClass(error.class), error.domain, (long)error.code, errorMsg);
+
+            // No text in the image is not worth a popup; other OCR failures still show one.
+            BOOL isNoResultError = [error isKindOfClass:EZQueryError.class]
+                && ((EZQueryError *)error).type == EZQueryErrorTypeNoResult;
+            BOOL isEmptyOCRMessage = [errorMsg containsString:NSLocalizedString(@"ocr_result_is_empty", nil)];
+            if (isNoResultError || isEmptyOCRMessage) {
+                MMLogInfo(@"OCR recognized no text, skip error toast");
+                return;
+            }
+
             dispatch_block_on_main_safely(^{
                 [EZToast showToast:errorMsg];
             });
             return;
+        }
+
+        if (saveOCRLocally) {
+            NSImage *ocrImage = queryModel.ocrImage;
+            EZLanguage ocrLanguage = queryModel.detectedLanguage;
+            dispatch_block_on_main_safely(^{
+                [OCRHistoryStore.shared addWithText:inputText image:ocrImage language:ocrLanguage actionType:actionType];
+            });
         }
 
         if ([actionType isEqualToString:EZActionTypeScreenshotOCR]) {
@@ -634,10 +718,9 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
         if (![actionType isEqualToString:EZActionTypeScreenshotOCR]) {
             [self.queryView startLoadingAnimation:NO];
 
-            self.inputText = inputText;
-
-            // Show detected language, even auto
+            // Publish the OCR language when assigning the text, even without auto translation.
             self.queryModel.showAutoLanguage = YES;
+            self.inputText = inputText;
 
             [self updateQueryTextAndParagraphStyle:inputText actionType:actionType];
 
@@ -661,6 +744,8 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
                 } else {
                     [self startQueryText];
                 }
+            } else if (self.queryModel.needDetectLanguage && self.queryText.length > 0) {
+                [self detectQueryText:nil];
             }
         }
     };
@@ -683,12 +768,18 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 }
 
 - (void)retryQueryWithLanguage:(EZLanguage)language {
+    [self retryQueryWithLanguage:language fromOCRModeChange:NO];
+}
+
+- (void)retryQueryWithLanguage:(EZLanguage)language fromOCRModeChange:(BOOL)fromOCRModeChange {
     MMLogInfo(@"Retry query with language: %@", language);
 
     [self.audioPlayer stop];
 
     // Reset query view height if we are retrying OCR query
-    if (self.queryModel.ocrImage) {
+    NSImage *ocrImage = self.queryModel.ocrImage;
+    EZActionType actionType = self.queryModel.actionType;
+    if (ocrImage) {
         [self.detectManager cancelOCR];
         self.inputText = @"";
     }
@@ -703,7 +794,11 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     }
 
     [self closeAllResultView:^{
-        [self startQueryWithType:self.queryModel.actionType];
+        if (!fromOCRModeChange) {
+            [self startQueryWithType:self.queryModel.actionType];
+        } else if (self.queryModel.ocrImage == ocrImage && [self.queryModel.actionType isEqualToString:actionType]) {
+            [self startOCRImage:ocrImage actionType:actionType autoQuery:self.config.autoQueryOCRText];
+        }
     }];
 }
 
@@ -949,6 +1044,9 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
         return;
     }
 
+    // A new query sizes the window to its content again.
+    self.userWindowHeight = 0;
+
     MMLogInfo(@"query: %@ --> %@", queryModel.queryFromLanguage, queryModel.queryTargetLanguage);
 
     if (MyConfiguration.shared.localAutoSave && queryModel.queryText.length) {
@@ -1175,6 +1273,8 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
 /// Reset tableView, reloadData
 - (void)resetTableView:(nullable void (^)(void))completion {
+    // A reset window (new selection, screenshot or input) starts at its content height.
+    self.userWindowHeight = 0;
     [self resetQueryAndResults];
     [self reloadTableViewDataWithoutWindowHeightUpdate:^{
         // Callers position the window by its height, so fit it now instead of coalescing the update.
@@ -1966,6 +2066,11 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     if (!window) {
         return;
     }
+    // While the user drags the height, let the drag win; width-only drags still reflow the height.
+    if ([self isUserResizingHeightOfWindow:window]) {
+        [self updateTableViewHeight];
+        return;
+    }
 
     [self.view layoutSubtreeIfNeeded];
     [self updateTableViewHeight];
@@ -1986,6 +2091,10 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     // while NSClipView reveals more content during the window animation.
 
     CGFloat showingWindowHeight = scrollViewHeight + titleBarHeight;
+    if (self.userWindowHeight > 0) {
+        // Keep the height the user dragged to; longer content scrolls.
+        showingWindowHeight = self.userWindowHeight;
+    }
     showingWindowHeight = MIN(showingWindowHeight, maxWindowSize.height);
 
     // Use the window's current screen. The cached one only refreshes on clicks,
@@ -2049,12 +2158,16 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     }];
 }
 
-/// Users may only resize the window width; its height follows the content and the maximum window height.
+/// The height follows the content, but users may also drag it anywhere between the minimum and
+/// maximum window height (see `userWindowHeight`). The range always covers `minHeight`...`maxHeight`
+/// so internal animations between two heights stay possible.
 - (void)limitHeightOfWindow:(NSWindow *)window from:(CGFloat)minHeight to:(CGFloat)maxHeight {
-    CGFloat minimumWidth = [EZLayoutManager.shared minimumWindowSize:self.windowType].width;
-    window.minSize = CGSizeMake(minimumWidth, minHeight);
+    CGSize minimumSize = [EZLayoutManager.shared minimumWindowSize:self.windowType];
+    CGSize maximumSize = [EZLayoutManager.shared maximumWindowSize:self.windowType];
+    CGFloat lowest = MIN(minHeight, minimumSize.height + EZTitlebarHeight_28);
+    window.minSize = CGSizeMake(minimumSize.width, lowest);
     // Keep the system's unlimited default width.
-    window.maxSize = CGSizeMake(FLT_MAX, maxHeight);
+    window.maxSize = CGSizeMake(FLT_MAX, MAX(maxHeight, maximumSize.height));
 }
 
 - (void)restoreFirstResponderIfWindowIsKey {

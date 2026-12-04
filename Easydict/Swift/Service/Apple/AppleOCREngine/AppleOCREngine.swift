@@ -26,6 +26,9 @@ import NaturalLanguage
 public class AppleOCREngine: NSObject {
     // MARK: Internal
 
+    /// How results shown by `showOCRWindow` are labeled in the OCR history.
+    var historySource: OCRHistoryRecord.Source = .screenshotOCR
+
     /// Performs text recognition on a given image using async/await.
     ///
     /// This method orchestrates a one-pass or two-pass OCR process:
@@ -58,6 +61,7 @@ public class AppleOCREngine: NSObject {
 
     func pasteboardOCR() {
         logInfo("Pasteboard OCR")
+        historySource = .pasteboardOCR
         if let image = NSPasteboard.general.image {
             Task {
                 do {
@@ -78,7 +82,12 @@ public class AppleOCREngine: NSObject {
             logInfo("ocr result: \(mergedText)")
         }
 
+        let historySource = historySource
+        let language = result.from.rawValue
         Task { @MainActor in
+            if saveLocally {
+                OCRHistoryStore.shared.add(text: mergedText, image: image, language: language, source: historySource)
+            }
             OCRWindowManager.shared.showWindow(
                 image: image,
                 bands: textProcessor.bands,

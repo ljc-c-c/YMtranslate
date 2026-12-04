@@ -9,43 +9,31 @@
 import Foundation
 
 extension NSScreen {
-    /// Take screenshot of the specified area in the screen.
-    /// - Parameter rect: The rect in the screen to capture. The rect is `top-left` origin. If nil, capture the entire screen.
-    /// - Returns: NSImage of captured screenshot or nil if failed
-    func takeScreenshot(rect: CGRect? = nil) -> NSImage? {
-        let rect = rect ?? bounds
-        NSLog("Taking screenshot of rect: \(rect), screen: \(debugDescription)")
-
-        // Get screen's display ID
+    /// Captures the display before any screenshot overlays are shown.
+    func captureDisplayImage() -> CGImage? {
         let screenNumber = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
         guard let displayID = screenNumber?.uint32Value else {
             NSLog("Failed to get display ID for screen")
             return nil
         }
 
-        // Create a screenshot of the entire display
-        guard let displayImage = CGDisplayCreateImage(displayID) else {
-            NSLog("Failed to create display image")
-            return nil
-        }
+        return CGDisplayCreateImage(displayID)
+    }
 
-        // Apply screen scale factor for Retina displays
-        let scaleFactor = backingScaleFactor
+    /// Crops the displayed snapshot using coordinates measured from its top-left corner.
+    func cropScreenshot(_ displayImage: CGImage, to rect: CGRect) -> NSImage? {
+        let cropRect = rect.intersection(bounds)
+        guard !cropRect.isEmpty else { return nil }
+        let horizontalScale = CGFloat(displayImage.width) / bounds.width
+        let verticalScale = CGFloat(displayImage.height) / bounds.height
         let scaledCropRect = CGRect(
-            x: rect.origin.x * scaleFactor,
-            y: rect.origin.y * scaleFactor,
-            width: rect.width * scaleFactor,
-            height: rect.height * scaleFactor
+            x: cropRect.minX * horizontalScale,
+            y: cropRect.minY * verticalScale,
+            width: cropRect.width * horizontalScale,
+            height: cropRect.height * verticalScale
         ).integral
-
-        // Crop the image to the specified rect
-        guard let croppedImage = displayImage.cropping(to: scaledCropRect) else {
-            NSLog("Failed to crop display image")
-            return nil
-        }
-
-        let image = NSImage(cgImage: croppedImage, size: .zero)
-        return image
+        guard let croppedImage = displayImage.cropping(to: scaledCropRect) else { return nil }
+        return NSImage(cgImage: croppedImage, size: .zero)
     }
 
     var bounds: CGRect {

@@ -6,6 +6,7 @@
 //  Copyright © 2025 izual. All rights reserved.
 //
 
+import Defaults
 import SwiftUI
 
 // MARK: - ScreenshotOverlayView
@@ -15,7 +16,7 @@ struct ScreenshotOverlayView: View {
 
     init(state: ScreenshotState) {
         self.state = state
-        self._backgroundImage = State(initialValue: state.screen.takeScreenshot())
+        self.backgroundImage = NSImage(cgImage: state.displayImage, size: state.screen.frame.size)
     }
 
     // MARK: Internal
@@ -24,6 +25,7 @@ struct ScreenshotOverlayView: View {
         ZStack(alignment: .bottomLeading) {
             backgroundLayer
             selectionLayer
+            ScreenshotCrosshairView(crosshair: state.crosshair)
 
             if state.isTipVisible {
                 tipLayer
@@ -34,8 +36,26 @@ struct ScreenshotOverlayView: View {
 
     // MARK: Private
 
-    @State private var backgroundImage: NSImage?
     @ObservedObject private var state: ScreenshotState
+
+    private let backgroundImage: NSImage
+
+    @Default(.screenshotAccentColor) private var accentColorHex
+
+    private var accentNSColor: NSColor {
+        NSColor(screenshotHex: accentColorHex) ?? .white
+    }
+
+    private var accentColor: Color {
+        Color(nsColor: accentNSColor)
+    }
+
+    /// Dark halo around light border colours, light halo around dark ones.
+    private var accentHaloColor: Color {
+        let color = accentNSColor.usingColorSpace(.sRGB) ?? .white
+        let luminance = 0.2126 * color.redComponent + 0.7152 * color.greenComponent + 0.0722 * color.blueComponent
+        return luminance > 0.5 ? Color.black.opacity(0.3) : Color.white.opacity(0.6)
+    }
 
     // MARK: Gestures
 
@@ -51,15 +71,13 @@ struct ScreenshotOverlayView: View {
     /// Background screenshot with dark overlay
     private var backgroundLayer: some View {
         Group {
-            if let image = backgroundImage {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFit()
+            Image(nsImage: backgroundImage)
+                .resizable()
+                .scaledToFit()
 
-                Rectangle()
-                    .fill(Color.black.opacity(state.shouldHideDarkOverlay ? 0 : 0.3))
-                    .animation(.easeInOut, value: state.shouldHideDarkOverlay)
-            }
+            Rectangle()
+                .fill(Color.black.opacity(state.shouldHideDarkOverlay ? 0 : 0.3))
+                .animation(.easeInOut, value: state.shouldHideDarkOverlay)
         }
     }
 
@@ -81,19 +99,24 @@ struct ScreenshotOverlayView: View {
         }
     }
 
-    /// Visual representation of the selection area
+    /// Visual representation of the selection area, like the system screenshot.
+    ///
+    /// A translucent grey fill shows the area on light backgrounds and the border (accent colour,
+    /// white by default) outlines it on dark ones; a hairline in the opposite brightness just
+    /// outside the border keeps any chosen colour visible on any background.
     private var selectionRectangleView: some View {
-        Group {
-            // Selection border with semi-transparent dark background
-            Rectangle()
-                .stroke(Color.white, lineWidth: 2)
-                .background(Color.black.opacity(0.1)) // Add a darker overlay for selection area
-                .frame(width: state.selectedRect.width, height: state.selectedRect.height)
-                .position(
-                    x: state.selectedRect.midX,
-                    y: state.selectedRect.midY
-                )
+        let rect = state.selectedRect
+        return ZStack(alignment: .topLeading) {
+            Path { $0.addRect(rect) }
+                .fill(Color.gray.opacity(0.3))
+            Path { $0.addRect(rect.insetBy(dx: -1, dy: -1)) }
+                .stroke(accentHaloColor, lineWidth: 1)
+            Path { $0.addRect(rect) }
+                .stroke(accentColor, lineWidth: 1)
+
+            sizeBadge(for: rect)
         }
+        .allowsHitTesting(false)
     }
 
     /// Tip layer at bottom-left corner
@@ -134,6 +157,19 @@ struct ScreenshotOverlayView: View {
         }
     }
 
+    /// "W × H" above the selection (inside it when there is no room above).
+    private func sizeBadge(for rect: CGRect) -> some View {
+        let roomAbove = rect.minY > 26
+        return Text(verbatim: "\(Int(rect.width)) × \(Int(rect.height))")
+            .font(.system(size: 11, weight: .medium).monospacedDigit())
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.75)))
+            .fixedSize()
+            .offset(x: rect.minX, y: roomAbove ? rect.minY - 24 : rect.minY + 6)
+    }
+
     // MARK: Event Handlers
 
     /// Handle drag gesture change
@@ -162,6 +198,7 @@ struct ScreenshotOverlayView: View {
 
         state.selectedRect = CGRect(origin: origin, size: size).integral
         state.isTipVisible = false
+        state.crosshair.location = adjustedLocation
     }
 
     /// Handle drag gesture end
@@ -225,4 +262,61 @@ final class ScreenshotOverlayHostingView<Content: View>: NSHostingView<Content> 
     // MARK: Private
 
     private var mouseTrackingArea: NSTrackingArea?
+}
+
+// MARK: - ScreenshotCrosshair
+
+/// Pointer position on one overlay, kept apart from `ScreenshotState` so mouse moves only
+/// redraw the crosshair, not the whole overlay.
+final class ScreenshotCrosshair: ObservableObject {
+    /// In the overlay's coordinates (top-left origin); nil hides the crosshair.
+    @Published var location: CGPoint?
+}
+
+// MARK: - ScreenshotCrosshairView
+
+/// The system crosshair cursor image, drawn at the pointer while the real pointer is hidden
+/// (see `ScreenshotCursor`), so it never flickers back to the arrow.
+struct ScreenshotCrosshairView: View {
+    @ObservedObject var crosshair: ScreenshotCrosshair
+
+    var body: some View {
+        Canvas { context, _ in
+            guard let point = crosshair.location else { return }
+            let cursor = NSCursor.crosshair
+            let origin = CGPoint(x: point.x - cursor.hotSpot.x, y: point.y - cursor.hotSpot.y)
+            context.draw(Image(nsImage: cursor.image), at: origin, anchor: .topLeading)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+// MARK: - Screenshot accent colour
+
+extension Defaults.Keys {
+    /// Colour of the screenshot selection border, as "#RRGGBB". White reads on dark screens and the
+    /// grey selection fill covers light ones.
+    static let screenshotAccentColor = Key<String>("YMScreenshotAccentColor", default: "#FFFFFF")
+}
+
+extension NSColor {
+    convenience init?(screenshotHex hex: String) {
+        var text = hex.trimmingCharacters(in: .whitespaces)
+        if text.hasPrefix("#") { text.removeFirst() }
+        guard text.count == 6, let value = UInt32(text, radix: 16) else { return nil }
+        self.init(
+            srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
+            green: CGFloat((value >> 8) & 0xFF) / 255,
+            blue: CGFloat(value & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+
+    var screenshotHex: String {
+        let color = usingColorSpace(.sRGB) ?? self
+        let r = Int((color.redComponent * 255).rounded())
+        let g = Int((color.greenComponent * 255).rounded())
+        let b = Int((color.blueComponent * 255).rounded())
+        return String(format: "#%02X%02X%02X", r, g, b)
+    }
 }

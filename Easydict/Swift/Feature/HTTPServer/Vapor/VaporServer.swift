@@ -19,6 +19,7 @@ class VaporServer {
     // MARK: Lifecycle
 
     init() {
+        Self.isCreated = true
         do {
             // Vapor template code https://github.com/vapor/template-bare/blob/main/Sources/App/entrypoint.swift
 
@@ -30,13 +31,8 @@ class VaporServer {
             // These code should be run only once.
             try LoggingSystem.bootstrap(from: &env)
 
-            // This attempts to install NIO as the Swift Concurrency global executor.
-            // You should not call any async functions before this point.
-            let executorTakeoverSuccess = NIOSingletons
-                .unsafeTryInstallSingletonPosixEventLoopGroupAsConcurrencyGlobalExecutor()
-            logInfo(
-                "Running with \(executorTakeoverSuccess ? "SwiftNIO" : "standard") Swift Concurrency default executor"
-            )
+            // The server is created on demand, long after async code has run, so NIO is not
+            // installed as the Swift Concurrency global executor; Vapor runs on the default one.
         } catch {
             logError("Failed to detect environment: \(error)")
         }
@@ -45,6 +41,9 @@ class VaporServer {
     // MARK: Internal
 
     static let shared = VaporServer()
+
+    /// Whether `shared` exists, so a disabled server is never created just to be stopped.
+    private(set) static var isCreated = false
 
     var app: Vapor.Application?
     var env: Environment?

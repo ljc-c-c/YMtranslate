@@ -72,11 +72,11 @@ class Screenshot: NSObject {
         cancelPreviewScreenshotTimer()
         captureSessionID = nil
         isTakingScreenshot = false
-        popCrosshairCursor()
 
         let completion = captureCompletionHandler
         captureCompletionHandler = nil
         hideAllOverlayWindows()
+        popCrosshairCursor()
         removeEventMonitor()
         overlayViewStates.removeAll()
 
@@ -94,27 +94,23 @@ class Screenshot: NSObject {
         previewScreenshotWorkItem = nil
     }
 
-    /// Performs the actual screenshot operation asynchronously.
-    /// - Parameters:
-    ///   - screen: The screen to capture from.
-    ///   - rect: The rectangle area to capture within the screen coordinates.
+    /// Crops the picture under the selection without repainting the overlay first.
     func performScreenshot(screen: NSScreen, rect: CGRect) {
-        guard let sessionID = captureSessionID else { return }
-        NSLog("Performing screenshot, screen frame: \(screen.frame), rect: \(rect)")
-
-        // Reset the state for the specific screen to hide selection UI etc.
-        overlayViewStates[screen]?.reset()
-
-        // Save last screenshot rect and screen
+        guard let state = overlayViewStates[screen],
+              let image = screen.cropScreenshot(state.displayImage, to: rect) else {
+            finishCapture(nil)
+            return
+        }
         lastScreenshotRect = rect
         lastScreen = screen
+        finishCapture(image)
+    }
 
-        // Async dispatch to allow UI updates (state reset) before capturing
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            guard self.captureSessionID == sessionID else { return }
-            let image = screen.takeScreenshot(rect: rect)
-            // Finish the capture process with the result
-            self.finishCapture(image)
+    /// Moves the drawn crosshair to the screen under the pointer and hides it on the others.
+    func updateCrosshairs() {
+        let location = NSEvent.mouseLocation
+        for state in overlayViewStates.values {
+            state.updateCrosshair(mouseLocation: location)
         }
     }
 
@@ -133,6 +129,7 @@ class Screenshot: NSObject {
 
     private func pushCrosshairCursor() {
         guard !hasPushedCrosshairCursor else { return }
+        ScreenshotCursor.hideSystemCursor()
         NSCursor.crosshair.push()
         updateCrosshairCursor()
         hasPushedCrosshairCursor = true
@@ -142,6 +139,7 @@ class Screenshot: NSObject {
     private func popCrosshairCursor() {
         guard hasPushedCrosshairCursor else { return }
         NSCursor.pop()
+        ScreenshotCursor.showSystemCursor()
         hasPushedCrosshairCursor = false
     }
 
@@ -152,12 +150,20 @@ class Screenshot: NSObject {
         overlayViewStates.removeAll()
         hideAllOverlayWindows()
 
-        for screen in NSScreen.screens {
-            createOverlayWindow(for: screen)
+        let displays = NSScreen.screens.compactMap { screen in
+            screen.captureDisplayImage().map { (screen, $0) }
         }
+        guard !displays.isEmpty else {
+            finishCapture(nil)
+            return
+        }
+        for (screen, image) in displays {
+            createOverlayWindow(for: screen, displayImage: image)
+        }
+        updateCrosshairs()
     }
 
-    private func createOverlayWindow(for screen: NSScreen) {
+    private func createOverlayWindow(for screen: NSScreen, displayImage: CGImage) {
         let window = ScreenshotOverlayWindow(
             contentRect: screen.frame,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -175,11 +181,14 @@ class Screenshot: NSObject {
         window.becomesKeyOnlyIfNeeded = true
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        let state = ScreenshotState(screen: screen)
+        let state = ScreenshotState(screen: screen, displayImage: displayImage)
         state.isKeyboardAvailable = isKeyboardAvailable
         let contentView = ScreenshotOverlayView(state: state)
         let hostingView = ScreenshotOverlayHostingView(rootView: contentView)
-        hostingView.onMouseMoved = { [weak state] in state?.handleMouseMoved() }
+        hostingView.onMouseMoved = { [weak self, weak state] in
+            state?.handleMouseMoved()
+            self?.updateCrosshairs()
+        }
         window.contentView = hostingView
         if let contentView = window.contentView {
             window.invalidateCursorRects(for: contentView)
@@ -195,6 +204,54 @@ class Screenshot: NSObject {
             window.orderOut(nil)
         }
         overlayWindows.removeAll()
+    }
+}
+
+// MARK: - ScreenshotCursor
+
+/// Hides the real pointer during a capture; the overlay draws the system crosshair image instead.
+///
+/// The overlay panel never activates the app (so the frontmost app keeps focus). A background app's
+/// cursor changes are overridden by the frontmost app on every mouse move, so setting the crosshair
+/// cursor flickers between it and the arrow. Hiding the pointer (allowed for a background app via the
+/// window server property `SetsCursorInBackground`) and drawing the crosshair avoids that.
+enum ScreenshotCursor {
+    // MARK: Internal
+
+    static func hideSystemCursor() {
+        guard !isHidden else { return }
+        setsCursorInBackground(true)
+        isHidden = CGDisplayHideCursor(CGMainDisplayID()) == .success
+    }
+
+    static func showSystemCursor() {
+        if isHidden {
+            CGDisplayShowCursor(CGMainDisplayID())
+            isHidden = false
+        }
+        setsCursorInBackground(false)
+    }
+
+    // MARK: Private
+
+    private typealias DefaultConnection = @convention(c) () -> Int32
+    private typealias SetConnectionProperty = @convention(c) (Int32, Int32, CFString, CFTypeRef) -> Int32
+
+    private static var isHidden = false
+
+    private static let defaultConnection: DefaultConnection? = symbol("_CGSDefaultConnection")
+    private static let setConnectionProperty: SetConnectionProperty? = symbol("CGSSetConnectionProperty")
+
+    private static func setsCursorInBackground(_ enabled: Bool) {
+        guard let setConnectionProperty, let defaultConnection else { return }
+        let connection = defaultConnection()
+        let value = (enabled ? kCFBooleanTrue : kCFBooleanFalse) as CFTypeRef
+        _ = setConnectionProperty(connection, connection, "SetsCursorInBackground" as CFString, value)
+    }
+
+    private static func symbol<T>(_ name: String) -> T? {
+        guard let pointer = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil }
+        return unsafeBitCast(pointer, to: T.self)
     }
 }
 

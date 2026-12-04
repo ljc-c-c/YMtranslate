@@ -7,6 +7,7 @@
 //
 
 import Combine
+import SFSafeSymbols
 import SwiftUI
 
 // MARK: - DisabledAppViewModel
@@ -80,71 +81,100 @@ private class DisabledAppViewModel: ObservableObject {
 struct DisabledAppTab: View {
     // MARK: Internal
 
-    var listToolbar: some View {
-        ListToolbar()
-            .fileImporter(
-                isPresented: $disabledAppViewModel.isImporting,
-                allowedContentTypes: [.application],
-                allowsMultipleSelection: true
-            ) { result in
-                switch result {
-                case let .success(urls):
-                    disabledAppViewModel.newAppURLsSelected(from: urls)
-                case let .failure(error):
-                    logError("fileImporter error: \(error)")
-                    disabledAppViewModel.isShowImportErrorAlert.toggle()
-                }
-            }
-            .alert(isPresented: $disabledAppViewModel.isShowImportErrorAlert) {
-                Alert(
-                    title: Text(verbatim: ""),
-                    message: Text("setting.disabled.import_app_error.message"),
-                    dismissButton: .default(Text("ok"))
-                )
-            }
-    }
-
-    var appListView: some View {
-        List(selection: $disabledAppViewModel.selectedAppModels) {
-            ForEach(disabledAppViewModel.appModelList, id: \.self) { app in
-                BlockAppItemView(with: app)
-                    .tag(app)
-            }
-            .listRowSeparator(.hidden)
-        }
-        .listStyle(.plain)
-        .scrollIndicators(.never)
-    }
-
-    var appListViewWithToolbar: some View {
-        VStack(spacing: 0) {
-            appListView
-
-            listToolbar
-        }
-        .borderedCard()
-        .padding(.horizontal, 25)
-        .padding(.bottom, 25)
-        .onTapGesture {
-            disabledAppViewModel.selectedAppModels = []
-        }
-    }
-
     var body: some View {
-        VStack {
-            Text("disabled_title")
-                .padding(.horizontal)
-                .padding(.top, 18)
-                .padding(.bottom, 8)
+        VStack(spacing: 14) {
+            SettingPageHeader(page: .disabledApps) {
+                SettingStatusChip(text: Text(verbatim: "\(disabledAppViewModel.appModelList.count)"), tint: .red)
+                    .contentTransition(.numericText())
+                    .animation(SettingMotion.spring, value: disabledAppViewModel.appModelList.count)
+            }
 
-            appListViewWithToolbar
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemSymbol: .infoCircleFill)
+                    .foregroundStyle(SettingTint.red.color)
+                Text("disabled_title")
+                    .font(.system(size: 12))
+                    .lineLimit(3)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(SettingTint.red.color.opacity(0.09))
+            )
+
+            VStack(spacing: 0) {
+                appList
+                ListToolbar()
+            }
+            .modifier(SettingCardSurface())
+            .modifier(SettingEntrance(order: 1))
+            .onTapGesture {
+                disabledAppViewModel.selectedAppModels = []
+            }
         }
+        .frame(maxWidth: 760)
+        .padding(.horizontal, 28)
+        .padding(.top, 20)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity)
+        .background(SettingPageBackground(tint: .red))
         .environmentObject(disabledAppViewModel)
+        .fileImporter(
+            isPresented: $disabledAppViewModel.isImporting,
+            allowedContentTypes: [.application],
+            allowsMultipleSelection: true
+        ) { result in
+            switch result {
+            case let .success(urls):
+                let previousCount = disabledAppViewModel.appModelList.count
+                withAnimation(SettingMotion.spring) {
+                    disabledAppViewModel.newAppURLsSelected(from: urls)
+                }
+                if disabledAppViewModel.appModelList.count > previousCount {
+                    feedback?.show(.added, title: Text("disabled_app_list"))
+                }
+            case let .failure(error):
+                logError("fileImporter error: \(error)")
+                disabledAppViewModel.isShowImportErrorAlert.toggle()
+            }
+        }
+        .alert(isPresented: $disabledAppViewModel.isShowImportErrorAlert) {
+            Alert(
+                title: Text(verbatim: ""),
+                message: Text("setting.disabled.import_app_error.message"),
+                dismissButton: .default(Text("ok"))
+            )
+        }
     }
 
     // MARK: Private
 
     @StateObject private var disabledAppViewModel = DisabledAppViewModel()
+    @Environment(\.settingFeedback) private var feedback
+
+    @ViewBuilder private var appList: some View {
+        if disabledAppViewModel.appModelList.isEmpty {
+            SettingEmptyState(glyph: .pageDisabled, tint: .red, title: "setting.disabled.empty") {
+                Button("setting.disabled.add_app") {
+                    disabledAppViewModel.isImporting.toggle()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .frame(maxHeight: .infinity)
+        } else {
+            List(selection: $disabledAppViewModel.selectedAppModels) {
+                ForEach(disabledAppViewModel.appModelList, id: \.self) { app in
+                    BlockAppItemView(with: app)
+                        .tag(app)
+                }
+                .listRowSeparator(.hidden)
+            }
+            .listStyle(.inset)
+            .scrollContentBackground(.hidden)
+            .scrollIndicators(.never)
+        }
+    }
 }
 
 // MARK: - ListToolbar
@@ -155,57 +185,31 @@ private struct ListToolbar: View {
     var body: some View {
         VStack(spacing: 0) {
             Divider()
-            HStack(spacing: 0) {
-                ListButton(systemName: "plus") {
+            HStack(spacing: 10) {
+                Button {
                     disabledAppViewModel.isImporting.toggle()
+                } label: {
+                    Label("setting.disabled.add_app", systemSymbol: .plus)
                 }
-                .disabled(false)
-                Divider()
-                    .padding(.vertical, 1)
-                ListButton(systemName: "minus") {
-                    disabledAppViewModel.removeDisabledApp()
+                Button {
+                    withAnimation(SettingMotion.spring) {
+                        disabledAppViewModel.removeDisabledApp()
+                    }
+                    feedback?.show(.removed, title: Text("disabled_app_list"))
+                } label: {
+                    Label("setting.disabled.remove_app", systemSymbol: .minus)
                 }
                 .disabled(disabledAppViewModel.selectedAppModels.isEmpty)
                 Spacer()
             }
-            .padding(2)
+            .padding(10)
         }
-        .frame(height: 28)
-        .background(Color("add_minus_bg_color"))
     }
 
     // MARK: Private
 
     @EnvironmentObject private var disabledAppViewModel: DisabledAppViewModel
-}
-
-// MARK: - ListButton
-
-private struct ListButton: View {
-    // MARK: Internal
-
-    var systemName: String
-    var action: () -> ()
-
-    var body: some View {
-        Button(action: {
-            action()
-        }) {
-            Image(systemName: systemName)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 10, height: 10)
-                .padding(.horizontal, 8)
-                .contentShape(Rectangle())
-                .foregroundStyle(isEnabled ? Color(.secondaryLabelColor) : Color(.tertiaryLabelColor))
-                .font(.system(size: 14, weight: .semibold))
-        }
-        .buttonStyle(BorderlessButtonStyle())
-    }
-
-    // MARK: Private
-
-    @Environment(\.isEnabled) private var isEnabled: Bool
+    @Environment(\.settingFeedback) private var feedback
 }
 
 // MARK: - BlockAppItemView
@@ -222,25 +226,39 @@ private struct BlockAppItemView: View {
     @EnvironmentObject var disabledAppViewModel: DisabledAppViewModel
 
     var body: some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 12) {
             Image(nsImage: appItemViewModel.appIcon)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 24, height: 24)
+                .frame(width: 32, height: 32)
+                .scaleEffect(isHovered ? 1.12 : 1)
 
-            Text(appItemViewModel.appName)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(appItemViewModel.appName)
+                    .font(.system(size: 13, weight: .medium))
+                Text(verbatim: appItemViewModel.appModel.appBundleID)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
 
             Spacer()
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
-        .padding(.vertical, 4)
+        .padding(.vertical, 5)
         .padding(.leading, 6)
+        .onHover { hovering in
+            withAnimation(SettingMotion.bounce) {
+                isHovered = hovering
+            }
+        }
     }
 
     // MARK: Private
 
     @StateObject private var appItemViewModel: AppItemViewModel
+    @State private var isHovered = false
 }
 
 // MARK: - AppItemViewModel

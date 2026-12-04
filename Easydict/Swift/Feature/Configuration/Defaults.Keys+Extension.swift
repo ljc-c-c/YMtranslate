@@ -101,6 +101,11 @@ extension Defaults.Keys {
         "EZConfiguration_kShowMiniWindowPositionKey",
         default: .mouse
     )
+    /// Screenshot translation shows its window right of where the mouse was released,
+    /// regardless of the fixed / mini window position.
+    static let ocrWindowFollowsMouse = Key<Bool>("YMOCRWindowFollowsMouse", default: true)
+    /// A pinned query window turns see-through while the mouse hovers it from another app.
+    static let pinnedWindowFadesOnHover = Key<Bool>("YMPinnedWindowFadesOnHover", default: true)
     static let mouseSelectTranslateWindowType = Key<EZWindowType>(
         "EZConfiguration_kMouseSelectTranslateWindowTypeKey",
         default: .fixed

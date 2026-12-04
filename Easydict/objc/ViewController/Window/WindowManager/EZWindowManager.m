@@ -280,13 +280,23 @@ static EZWindowManager *_instance;
 
     MMLogInfo(@"Show window with OCR image");
 
-    EZWindowType windowType = MyConfiguration.shared.shortcutSelectTranslateWindowType;
-    EZBaseQueryWindow *window = [self windowWithType:windowType];
+    EZBaseQueryWindow *window = self.floatingWindow;
+    if (!window.isPin || !window.isVisible) {
+        window = [self windowWithType:MyConfiguration.shared.shortcutSelectTranslateWindowType];
+    }
+    BOOL reusePinnedWindow = window.isPin && window.isVisible;
 
     // Reset window height first, avoid being affected by previous window height.
     [window.queryViewController resetTableView:^{
         self.actionType = actionType;
-        [self showFloatingWindowType:windowType queryText:nil];
+        if (reusePinnedWindow) {
+            // A window explicitly closed while resetting should stay closed.
+            if (!window.isVisible) {
+                return;
+            }
+        } else {
+            [self showFloatingWindowType:window.windowType queryText:nil];
+        }
         [window.queryViewController startOCRImage:image actionType:actionType autoQuery:autoQuery];
     }];
 }
@@ -445,6 +455,12 @@ static EZWindowManager *_instance;
 
 /// Return top-left point.
 - (CGPoint)floatingWindowLocationWithType:(EZWindowType)type {
+    // Screenshot translation: show the window next to where the selection ended.
+    BOOL isSnipTranslate = [self.actionType isEqualToString:EZActionTypeOCRQuery];
+    if (isSnipTranslate && type != EZWindowTypeMain && MyConfiguration.shared.ocrWindowFollowsMouse) {
+        return [self locationRightOfMouseForWindow:[self windowWithType:type]];
+    }
+
     CGPoint location = CGPointZero;
     switch (type) {
         case EZWindowTypeMain: {
@@ -695,6 +711,21 @@ static EZWindowManager *_instance;
     return position;
 }
 
+/// Top-left point that puts the window just right of the mouse, or left of it when there is
+/// not enough room on the right. The caller keeps the window inside the visible screen frame.
+- (CGPoint)locationRightOfMouseForWindow:(NSWindow *)window {
+    CGFloat gap = 12;
+    NSPoint mouseLocation = NSEvent.mouseLocation;
+    NSRect screenVisibleFrame = self.screen.visibleFrame;
+    self.screenVisibleFrame = screenVisibleFrame;
+
+    CGFloat x = mouseLocation.x + gap;
+    if (x + window.width > NSMaxX(screenVisibleFrame)) {
+        x = mouseLocation.x - gap - window.width;
+    }
+    return CGPointMake(x, mouseLocation.y);
+}
+
 - (CGPoint)getFloatingWindowInRightSideOfScreenPoint:(NSWindow *)floatingWindow {
     CGPoint position = CGPointZero;
     NSRect screenRect = self.screen.visibleFrame;
@@ -732,8 +763,8 @@ static EZWindowManager *_instance;
 
 - (void)showMainWindowIfNeeded {
     BOOL showFlag = !MyConfiguration.shared.hideMainWindow;
-    NSApplicationActivationPolicy activationPolicy = showFlag ? NSApplicationActivationPolicyRegular : NSApplicationActivationPolicyAccessory;
-    [NSApp setActivationPolicy:activationPolicy];
+    // Also keeps the Dock icon while the settings window is open.
+    [EZAppActivationPolicy update];
 
     if (showFlag) {
         // If the main window does not exist, create it first, and show it center.
@@ -749,7 +780,8 @@ static EZWindowManager *_instance;
 }
 
 - (void)destroyMainWindow {
-    [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+    // Stays a regular app while the settings window is open (the option is toggled from there).
+    [EZAppActivationPolicy update];
 
     [self.floatingWindowTypeArray removeObject:@(EZWindowTypeMain)];
 

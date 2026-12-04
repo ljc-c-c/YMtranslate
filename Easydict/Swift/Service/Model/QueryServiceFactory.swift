@@ -87,11 +87,36 @@ final class QueryServiceFactory: NSObject {
     }
 
     var allServiceTypeIDs: [String] {
+        // Installed translate plugins can be added to service lists like built-in services.
         allServiceTypes.map(\.rawValue)
+            + BobPluginManager.shared.plugins(in: .translate).map(\.serviceID)
     }
 
     func service(withTypeId typeIdIfHave: String) -> QueryService? {
         let identifier = ServiceIdentifier(typeIdIfHave)
+
+        // TTS-only service: created on demand, deliberately not registered as a translator.
+        if identifier.serviceType == .customTTS {
+            let service = CustomTTSService()
+            service.uuid = identifier.uuid
+            return service
+        }
+
+        // Downloaded on-device OCR model.
+        if identifier.serviceType == .localOCR {
+            guard LocalOCRModel(rawValue: identifier.uuid) != nil else { return nil }
+            let service = LocalOCRService()
+            service.uuid = identifier.uuid
+            return service
+        }
+
+        // Installed plugin (translate, OCR or TTS); missing plugins yield nil.
+        if identifier.serviceType == .bobPlugin {
+            guard BobPluginManager.shared.plugin(withIdentifier: identifier.uuid) != nil else { return nil }
+            let service = BobPluginService()
+            service.uuid = identifier.uuid
+            return service
+        }
 
         guard let serviceClass = registration(for: identifier.serviceType)?.serviceClass else {
             return nil
@@ -115,6 +140,29 @@ final class QueryServiceFactory: NSObject {
 
     func metadata(withTypeId typeIdIfHave: String) -> QueryServiceMetadata? {
         let identifier = ServiceIdentifier(typeIdIfHave)
+        if identifier.serviceType == .localOCR {
+            guard let model = LocalOCRModel(rawValue: identifier.uuid) else { return nil }
+            return QueryServiceMetadata(
+                serviceType: .localOCR,
+                uuid: identifier.uuid,
+                title: model.title,
+                apiKeyRequirement: .none,
+                isStream: false,
+                allowsMultipleInstances: true
+            )
+        }
+        if identifier.serviceType == .bobPlugin {
+            guard let plugin = BobPluginManager.shared.plugin(withIdentifier: identifier.uuid) else { return nil }
+            return QueryServiceMetadata(
+                serviceType: .bobPlugin,
+                uuid: identifier.uuid,
+                title: plugin.name,
+                apiKeyRequirement: .none,
+                isStream: false,
+                // Every plugin shares the `BobPlugin` type; this keeps them from counting as duplicates.
+                allowsMultipleInstances: true
+            )
+        }
         guard let registration = registration(for: identifier.serviceType) else { return nil }
 
         return QueryServiceMetadata(

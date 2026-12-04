@@ -33,10 +33,12 @@ struct EasydictMainMenu: Commands {
 
         // Check for updates
         CommandGroup(after: .appInfo, addition: {
-            Button {
-                MyConfiguration.shared.updater.checkForUpdates()
-            } label: {
-                Text("check_updates")
+            if Bundle.main.isUpdateCheckEnabled {
+                Button {
+                    MyConfiguration.shared.updater.checkForUpdates()
+                } label: {
+                    Text("check_updates")
+                }
             }
         })
     }

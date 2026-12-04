@@ -6,115 +6,265 @@
 //  Copyright © 2023 izual. All rights reserved.
 //
 
+import AppKit
 import SwiftUI
-
-// MARK: - SettingTab
-
-enum SettingTab: Int {
-    case general
-    case service
-    case disabled
-    case advanced
-    case shortcut
-    case privacy
-    case favorites
-    case about
-}
 
 // MARK: - SettingView
 
+/// Shell of the settings window. The pages are mounted only while the window is open, so closing
+/// it releases their views and models, and the app shows in the Dock only while it is open.
 struct SettingView: View {
     // MARK: Internal
 
     var body: some View {
-        TabView(selection: $selection) {
-            GeneralTab()
-                .tabItem { Label("setting_general", systemImage: "gear") }
-                .tag(SettingTab.general)
-
-            ServiceTab()
-                .tabItem { Label("service", systemImage: "briefcase") }
-                .tag(SettingTab.service)
-
-            FavoritesTab()
-                .tabItem { Label("favorites.tab", systemImage: "star") }
-                .tag(SettingTab.favorites)
-
-            DisabledAppTab()
-                .tabItem { Label("disabled_app_list", systemImage: "nosign") }
-                .tag(SettingTab.disabled)
-
-            ShortcutTab()
-                .tabItem { Label("shortcut", systemImage: "command.square") }
-                .tag(SettingTab.shortcut)
-
-            AdvancedTab()
-                .tabItem { Label("advanced", systemImage: "gearshape.2") }
-                .tag(SettingTab.advanced)
-
-            PrivacyTab()
-                .tabItem { Label("privacy", systemImage: "hand.raised.square") }
-                .tag(SettingTab.privacy)
-
-            AboutTab()
-                .tabItem { Label("setting.about", systemImage: "info.bubble") }
-                .tag(SettingTab.about)
+        ZStack {
+            if isContentMounted {
+                SettingContentView()
+            }
         }
+        .frame(minWidth: 1020, idealWidth: 1080, minHeight: 640, idealHeight: 720)
         .background(
             WindowAccessor(window: $window.didSet(execute: { _ in
-                // reset frame when first launch
-                resizeWindowFrame()
+                configureWindow()
             }))
         )
-        .onChange(of: selection) { _ in
-            resizeWindowFrame()
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+            guard let window, let keyWindow = notification.object as? NSWindow else { return }
+            if keyWindow === window || keyWindow.sheetParent === window {
+                Self.matchQueryWindowLevel(window)
+                windowDidShow()
+            } else {
+                window.level = .normal
+            }
+        }
+        .onReceive(NotificationCenter.default
+            .publisher(for: NSWindow.didChangeOcclusionStateNotification)) { notification in
+                // Reopening through the Settings scene may show the window without making it key.
+                guard let window, notification.object as? NSWindow === window, window.isVisible else { return }
+                windowDidShow()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+            guard let window, notification.object as? NSWindow === window else { return }
+            windowDidClose()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            window?.level = .normal
         }
     }
 
-    func resizeWindowFrame() {
-        guard let window else { return }
-
-        // Disable zoom button, refer: https://stackoverflow.com/a/66039864/8378840
-        window.standardWindowButton(.zoomButton)?.isEnabled = false
-
-        // Keep the settings page Windows all the same width to avoid strange animations.
-        let height: Double = switch selection {
-        case .disabled:
-            500
-        case .privacy:
-            340
-        case .about:
-            300
-        case .favorites:
-            640
-        default:
-            defaultSettingsWindowHeight
-        }
-
-        let newSize = CGSize(width: settingsWindowWidth, height: height)
-
-        let originalFrame = window.frame
-        let newY = originalFrame.origin.y + originalFrame.size.height - newSize.height
-        let newRect = NSRect(origin: CGPoint(x: originalFrame.origin.x, y: newY), size: newSize)
-
-        window.setFrame(newRect, display: true, animate: false)
-        // macOS 27: keep the sidebar below the title bar by removing the
-        // `.fullSizeContentView` style SwiftUI keeps after resize. Older macOS
-        // versions are unaffected.
-        // Refer: https://github.com/tisfeng/Easydict/pull/1258#issuecomment-5186918247
-        if #available(macOS 27.0, *) {
-            window.styleMask.remove(.fullSizeContentView)
-        }
-        window.styleMask.remove(.resizable)
+    @MainActor
+    static func bringOpenWindowForward() -> Bool {
+        guard let settingsWindow, settingsWindow.isVisible || settingsWindow.isMiniaturized else { return false }
+        bringForward(settingsWindow)
+        return true
     }
 
     // MARK: Private
 
-    @State private var selection = SettingTab.general
-    @State private var window: NSWindow?
+    @MainActor private static weak var settingsWindow: NSWindow?
 
-    private let settingsWindowWidth: Double = 960
-    private let defaultSettingsWindowHeight: Double = 720
+    @State private var window: NSWindow?
+    @State private var isContentMounted = true
+
+    private let defaultWindowSize = CGSize(width: 1080, height: 720)
+
+    @MainActor
+    private static func bringForward(_ window: NSWindow) {
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        matchQueryWindowLevel(window)
+        // Show the Dock icon before activating, so the app comes forward as a regular app.
+        AppActivationPolicy.setSettingsWindowShown(true)
+        // Make settings visible before activation so an unpinned query panel can close
+        // without restoring focus to the previously active app.
+        window.orderFrontRegardless()
+        NSApp.activateApp()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    @MainActor
+    private static func matchQueryWindowLevel(_ window: NSWindow) {
+        let highestQueryLevel = NSApp.windows.lazy
+            .filter { $0 is EZBaseQueryWindow && $0.isVisible }
+            .map(\.level.rawValue)
+            .max() ?? NSWindow.Level.normal.rawValue
+        window.level = NSWindow.Level(rawValue: max(highestQueryLevel, NSWindow.Level.normal.rawValue))
+    }
+
+    private func windowDidShow() {
+        if !isContentMounted {
+            isContentMounted = true
+        }
+        AppActivationPolicy.setSettingsWindowShown(true)
+    }
+
+    private func windowDidClose() {
+        isContentMounted = false
+        AppActivationPolicy.setSettingsWindowShown(false)
+        // Once SwiftUI has torn the pages down, hand the freed malloc pages back to the system;
+        // otherwise they keep counting toward the app's memory until something reuses them.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            _ = malloc_zone_pressure_relief(nil, 0)
+        }
+    }
+
+    /// Give the window a comfortable size on first open; it stays resizable above the minimum.
+    private func configureWindow() {
+        guard let window else { return }
+        Self.settingsWindow = window
+        window.styleMask.insert(.resizable)
+        if window.frame.width < defaultWindowSize.width || window.frame.height < defaultWindowSize.height {
+            let frame = window.frame
+            let newOrigin = CGPoint(x: frame.minX, y: frame.maxY - defaultWindowSize.height)
+            window.setFrame(NSRect(origin: newOrigin, size: defaultWindowSize), display: true)
+        }
+        Self.bringForward(window)
+        // Opening the window should not hand the keyboard to the search field.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            if window.isKeyWindow {
+                window.makeFirstResponder(nil)
+            }
+        }
+    }
+}
+
+// MARK: - SettingContentView
+
+/// Sidebar and pages of the settings window; rebuilt each time the window opens.
+private struct SettingContentView: View {
+    // MARK: Internal
+
+    var body: some View {
+        NavigationSplitView {
+            SettingSidebar(
+                selection: route.page,
+                allowsSearchShortcut: route.page != .shortcut,
+                onSelect: { page in
+                    route = SettingRoute(page: page, revision: route.revision)
+                },
+                onPick: open
+            )
+            .frame(minWidth: 216, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .navigationSplitViewColumnWidth(min: 216, ideal: 226, max: 260)
+            .removingSidebarToggle()
+        } detail: {
+            detail
+                .id(route.identity)
+                // Constant size bounds: if a column's limits follow its animating content,
+                // AppKit's constraint passes can loop until the window throws.
+                .frame(
+                    minWidth: 640, idealWidth: 840, maxWidth: .infinity,
+                    minHeight: 480, idealHeight: 660, maxHeight: .infinity
+                )
+                .environment(\.settingFocus, route.focus)
+                .navigationTitle(Text(route.page.titleKey))
+                .overlay(alignment: .bottom) {
+                    SettingToastOverlay(center: feedback)
+                }
+        }
+        .environment(\.settingFeedback, feedback)
+    }
+
+    // MARK: Private
+
+    @State private var route = SettingRoute()
+    /// Held without observation: only the toast overlay re-renders when a message appears.
+    @State private var feedback = SettingFeedbackCenter()
+
+    @ViewBuilder private var detail: some View {
+        switch route.page {
+        case .general:
+            GeneralTab()
+        case .service:
+            ServiceTab(initialPage: route.servicePage ?? .translation)
+        case .plugins:
+            PluginsSettingsPage()
+        case .shortcut:
+            ShortcutTab(initialScope: route.shortcutScope ?? .translate)
+        case .query:
+            QuerySettingsPage()
+        case .selection:
+            SelectionSettingsPage()
+        case .ocr:
+            OCRSettingsPage {
+                route = SettingRoute(page: .service, servicePage: .ocr, revision: route.revision)
+            }
+        case .window:
+            WindowSettingsPage()
+        case .favorites:
+            FavoritesTab()
+        case .vocabulary:
+            VocabularySettingsPage()
+        case .disabledApps:
+            DisabledAppTab()
+        case .privacy:
+            PrivacyTab()
+        case .advanced:
+            AdvancedTab()
+        case .about:
+            AboutSettingsPage()
+        }
+    }
+
+    /// Jumps to a search result and highlights its row for a moment.
+    private func open(_ entry: SettingSearchEntry) {
+        let revision = route.revision + 1
+        route = SettingRoute(
+            page: entry.page,
+            servicePage: entry.servicePage,
+            shortcutScope: entry.shortcutScope,
+            focus: entry.isPage ? nil : entry.glyph,
+            revision: revision
+        )
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            if route.revision == revision {
+                route.focus = nil
+            }
+        }
+    }
+}
+
+// MARK: - AppActivationPolicy
+
+/// Keeps the Dock icon in step with visible windows: the app is a regular app while the settings
+/// window or the main window is shown, and a menu bar (accessory) app otherwise.
+@objc(EZAppActivationPolicy)
+@MainActor
+final class AppActivationPolicy: NSObject {
+    // MARK: Internal
+
+    static func setSettingsWindowShown(_ shown: Bool) {
+        guard isSettingsWindowShown != shown else { return }
+        isSettingsWindowShown = shown
+        update()
+    }
+
+    /// Applies the policy for the current main window setting and settings window state.
+    @objc
+    static func update() {
+        let showsInDock = !MyConfiguration.shared.hideMainWindow || isSettingsWindowShown
+        let policy: NSApplication.ActivationPolicy = showsInDock ? .regular : .accessory
+        if NSApp.activationPolicy() != policy {
+            NSApp.setActivationPolicy(policy)
+        }
+    }
+
+    // MARK: Private
+
+    private static var isSettingsWindowShown = false
+}
+
+extension View {
+    /// The settings sidebar is always visible, so hide its collapse button where supported.
+    @ViewBuilder
+    fileprivate func removingSidebarToggle() -> some View {
+        if #available(macOS 14.0, *) {
+            toolbar(removing: .sidebarToggle)
+        } else {
+            self
+        }
+    }
 }
 
 #Preview {

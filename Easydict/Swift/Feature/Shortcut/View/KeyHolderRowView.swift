@@ -8,22 +8,47 @@
 
 import SwiftUI
 
+/// One action and its recorder. The icon turns gray while no shortcut is assigned.
 struct KeyHolderRowView: View {
-    // MARK: Public
+    // MARK: Lifecycle
 
-    @State public var title: String
-    @State public var action: ShortcutAction
-    @Binding public var confictAlterMessage: ShortcutConfictAlertMessage
+    init(
+        action: ShortcutAction,
+        tint: SettingTint,
+        confictAlterMessage: Binding<ShortcutConfictAlertMessage>,
+        onChange: @escaping () -> ()
+    ) {
+        self.action = action
+        self.tint = tint
+        _confictAlterMessage = confictAlterMessage
+        self.onChange = onChange
+        _isAssigned = State(initialValue: action.hasAssignedShortcut)
+    }
 
     // MARK: Internal
 
     var body: some View {
-        HStack {
-            Text(LocalizedStringKey(title))
-            Spacer()
-            KeyHolderWrapper(shortcutType: action, confictAlterMessage: $confictAlterMessage)
-                .frame(width: 150, height: 28)
-                .borderedCard()
+        let title = LocalizedStringKey(action.localizedStringKey())
+        SettingRow(glyph: action.glyph, tint: tint, title: title, isActive: isAssigned) {
+            KeyHolderWrapper(shortcutType: action, confictAlterMessage: $confictAlterMessage) { result in
+                isAssigned = action.hasAssignedShortcut
+                feedback?.show(result.feedbackKind, title: Text(title))
+                onChange()
+            }
+            .id(action)
+            .frame(width: 196, height: 32)
+            .accessibilityElement()
+            .accessibilityLabel(Text(title))
         }
     }
+
+    // MARK: Private
+
+    @Binding private var confictAlterMessage: ShortcutConfictAlertMessage
+    @State private var isAssigned: Bool
+    @Environment(\.settingFeedback) private var feedback
+
+    private let action: ShortcutAction
+    private let tint: SettingTint
+    private let onChange: () -> ()
 }

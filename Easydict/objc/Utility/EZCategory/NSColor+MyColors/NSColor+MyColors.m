@@ -29,10 +29,10 @@
 
 // Query view background color
 + (NSColor *)ez_queryViewBgLightColor {
-    return [NSColor mm_colorWithHexString:@"#F4F4F4"];
+    return [NSColor ez_cardBgLightColor];
 }
 + (NSColor *)ez_queryViewBgDarkColor {
-    return [NSColor mm_colorWithHexString:@"#303132"];
+    return [NSColor ez_cardBgDarkColor];
 }
 
 // Query text color
@@ -53,15 +53,15 @@
 
 // Result view title bar color
 + (NSColor *)ez_titleBarBgLightColor {
-    return [NSColor mm_colorWithHexString:@"#F1F1F1"];
+    return [NSColor ez_cardBgLightColor];
 }
 + (NSColor *)ez_titleBarBgDarkColor {
-    return [NSColor mm_colorWithHexString:@"#2C2D2E"];
+    return [NSColor ez_cardBgDarkColor];
 }
 
 // Result view background color
 + (NSColor *)ez_resultViewBgLightColor {
-    return [NSColor mm_colorWithHexString:@"#F6F6F6"];
+    return [NSColor ez_cardBgLightColor];
 }
 + (NSColor *)ez_resultViewBgDarkColor {
     return [NSColor ez_queryViewBgDarkColor];
@@ -69,7 +69,7 @@
 
 // Button hover color
 + (NSColor *)ez_buttonHoverLightColor {
-    return [NSColor mm_colorWithHexString:@"#E2E2E2"];
+    return [NSColor mm_colorWithHexString:@"#EDEDEF"];
 }
 + (NSColor *)ez_buttonHoverDarkColor {
     return [NSColor ez_mainBorderDarkColor];
@@ -89,6 +89,22 @@
 
 + (NSColor *)ez_blueTitleColor {
     return [NSColor mm_colorWithHexString:@"#007AFF"];
+}
+
+// Card (query, language bar, result) background, drawn on top of the translucent window
++ (NSColor *)ez_cardBgLightColor {
+    return [NSColor mm_colorWithHexString:@"#FFFFFF"];
+}
++ (NSColor *)ez_cardBgDarkColor {
+    return [NSColor mm_colorWithHexString:@"#2C2C2E"];
+}
+
+// Hairline card border
++ (NSColor *)ez_cardBorderLightColor {
+    return [NSColor colorWithWhite:0 alpha:0.06];
+}
++ (NSColor *)ez_cardBorderDarkColor {
+    return [NSColor colorWithWhite:1 alpha:0.08];
 }
 
 + (NSColor *)ez_tableRowViewBgLightColor {

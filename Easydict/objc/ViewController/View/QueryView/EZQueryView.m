@@ -43,6 +43,13 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
 @property (nonatomic, strong) EDMarkdownLabel *formulaPreview;
 @property (nonatomic, assign) BOOL didChooseFormulaView;
 @property (nonatomic, strong) EDMarkdownToggleButton *markdownButton;
+/// Switches the OCR service (Apple / local models / ...) chosen in Settings › Text Recognition.
+@property (nonatomic, strong) EZButton *ocrModeButton;
+/// Width of the switcher title, refreshed only when the OCR modes change (computing it creates services).
+@property (nonatomic, assign) CGFloat ocrModeButtonWidth;
+/// Last layout inputs, so `updateConstraints` does not remake constraints on every pass.
+@property (nonatomic, assign) CGFloat ocrModeLaidOutWidth;
+@property (nonatomic, assign) BOOL ocrModeLaidOutAfterDetect;
 
 @end
 
@@ -66,11 +73,14 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
 
 - (void)setup {
     self.wantsLayer = YES;
-    self.layer.cornerRadius = EZCornerRadius_8;
-    [self.layer executeLight:^(id _Nonnull x) {
-        [x setBackgroundColor:[NSColor ez_queryViewBgLightColor].CGColor];
-    } dark:^(id _Nonnull x) {
-        [x setBackgroundColor:[NSColor ez_queryViewBgDarkColor].CGColor];
+    self.layer.cornerRadius = EZCardCornerRadius_12;
+    self.layer.borderWidth = 1;
+    [self.layer executeLight:^(CALayer *layer) {
+        layer.backgroundColor = [NSColor ez_queryViewBgLightColor].CGColor;
+        layer.borderColor = [NSColor ez_cardBorderLightColor].CGColor;
+    } dark:^(CALayer *layer) {
+        layer.backgroundColor = [NSColor ez_queryViewBgDarkColor].CGColor;
+        layer.borderColor = [NSColor ez_cardBorderDarkColor].CGColor;
     }];
     
     NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:self.bounds];
@@ -207,6 +217,30 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     }];
     
     detectButton.mas_key = @"detectButton";
+
+    EZButton *ocrModeButton = [[EZButton alloc] init];
+    [self addSubview:ocrModeButton];
+    self.ocrModeButton = ocrModeButton;
+    ocrModeButton.mas_key = @"ocrModeButton";
+    ocrModeButton.cornerRadius = 10;
+    [ocrModeButton executeLight:^(EZButton *button) {
+        button.backgroundColor = [NSColor mm_colorWithHexString:@"#E8E8E8"];
+        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#DCDCDC"];
+        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#CCCCCC"];
+    } dark:^(EZButton *button) {
+        button.backgroundColor = [NSColor mm_colorWithHexString:@"#3D3E3F"];
+        button.backgroundHoverColor = [NSColor mm_colorWithHexString:@"#47494A"];
+        button.backgroundHighlightColor = [NSColor mm_colorWithHexString:@"#585A5C"];
+    }];
+    [ocrModeButton setClickBlock:^(EZButton *button) {
+        mm_strongify(self);
+        [self showOCRModeMenu];
+    }];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(updateOCRModeButton)
+                                                 name:@"YMOCRModesDidChange"
+                                               object:nil];
+    [self updateOCRModeButton];
     
     EZHoverButton *clearButton = [[EZHoverButton alloc] init];
     [self addSubview:clearButton];
@@ -747,6 +781,79 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     self.alertTextField.hidden = hidden;
 }
 
+#pragma mark - OCR mode switcher
+
+- (void)showOCRModeMenu {
+    NSMenu *menu = [[NSMenu alloc] init];
+    NSArray<NSString *> *titles = OCRModeSwitcher.optionTitles;
+    NSArray<NSString *> *serviceIDs = OCRModeSwitcher.optionServiceIDs;
+    NSString *current = OCRModeSwitcher.currentServiceID;
+    for (NSUInteger i = 0; i < titles.count; i++) {
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:titles[i] action:@selector(selectOCRMode:) keyEquivalent:@""];
+        item.target = self;
+        item.representedObject = serviceIDs[i];
+        item.state = [serviceIDs[i] isEqualToString:current] ? NSControlStateValueOn : NSControlStateValueOff;
+        [menu addItem:item];
+    }
+    [menu popUpMenuPositioningItem:nil
+                        atLocation:NSMakePoint(0, -4)
+                            inView:self.ocrModeButton];
+}
+
+- (void)selectOCRMode:(NSMenuItem *)item {
+    [OCRModeSwitcher select:item.representedObject in:self.window];
+}
+
+/// Shown when two or more OCR services are checked for the switcher in settings.
+/// Runs at setup and when the OCR modes change, never from layout: it looks up services.
+- (void)updateOCRModeButton {
+    BOOL visible = OCRModeSwitcher.isVisible;
+    self.ocrModeButton.hidden = !visible;
+    if (!visible) {
+        return;
+    }
+    NSString *label = NSLocalizedString(@"local_ocr.switcher.label", nil);
+    NSString *mode = OCRModeSwitcher.currentTitle;
+    NSString *fullTitle = [NSString stringWithFormat:@"%@ %@ ▾", label, mode];
+    NSMutableAttributedString *title = [[NSMutableAttributedString alloc] initWithString:fullTitle attributes:@{
+        NSFontAttributeName : [NSFont systemFontOfSize:10],
+        NSForegroundColorAttributeName : NSColor.grayColor,
+    }];
+    [title addAttributes:@{NSForegroundColorAttributeName : [NSColor ez_blueTitleColor]}
+                   range:NSMakeRange(label.length + 1, mode.length)];
+    self.ocrModeButton.attributedTitle = title;
+    self.ocrModeButton.toolTip = NSLocalizedString(@"local_ocr.switcher.tooltip", nil);
+
+    self.ocrModeButtonWidth = [title mm_getTextWidth] + 10;
+    if (self.textCopyButton.superview) {
+        [self layoutOCRModeButton];
+    }
+}
+
+/// Places the switcher after the detect button; cheap, and only remakes constraints on change.
+- (void)layoutOCRModeButton {
+    if (self.ocrModeButton.hidden) {
+        return;
+    }
+    CGFloat width = self.ocrModeButtonWidth;
+    BOOL detectVisible = !self.detectButton.hidden && self.detectButton.alphaValue > 0;
+    if (width == self.ocrModeLaidOutWidth && detectVisible == self.ocrModeLaidOutAfterDetect) {
+        return;
+    }
+    self.ocrModeLaidOutWidth = width;
+    self.ocrModeLaidOutAfterDetect = detectVisible;
+    [self.ocrModeButton mas_remakeConstraints:^(MASConstraintMaker *make) {
+        if (detectVisible) {
+            make.left.equalTo(self.detectButton.mas_right).offset(6);
+        } else {
+            make.left.equalTo(self.detectButton.mas_left);
+        }
+        make.centerY.equalTo(self.textCopyButton).offset(-0.5);
+        make.height.mas_equalTo(20);
+        make.width.mas_equalTo(width);
+    }];
+}
+
 - (void)updateDetectButton {
     // If user has designated source language, there is no meaning to detect language.
     self.detectButton.enabled = !self.queryModel.hasUserSourceLanguage;
@@ -762,6 +869,7 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
         make.centerY.equalTo(self.textCopyButton).offset(-0.5);
         make.height.mas_equalTo(height);
     }];
+    [self layoutOCRModeButton];
 }
 
 /// Focus on textView, and scroll to text view bottom.

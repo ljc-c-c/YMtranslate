@@ -54,7 +54,9 @@ struct MenuItemView: View {
             Divider()
 
             settingItem.keyboardShortcut(.init(","))
-            checkUpdateItem
+            if Bundle.main.isUpdateCheckEnabled {
+                checkUpdateItem
+            }
             helpItem
 
             Divider()
@@ -62,6 +64,7 @@ struct MenuItemView: View {
             quitItem.keyboardShortcut(.init("q"))
         }
         .task(id: includeBetaUpdates) {
+            guard Bundle.main.isUpdateCheckEnabled else { return }
             latestVersion = await GitHubReleaseFetcher.latestVersion(includePrerelease: includeBetaUpdates)
         }
     }
@@ -89,7 +92,7 @@ struct MenuItemView: View {
     @Default(.includeBetaUpdates) private var includeBetaUpdates
 
     private var versionString: String {
-        let defaultLabel = "Easydict  \(currentVersion)"
+        let defaultLabel = "\(Bundle.main.applicationName)  \(currentVersion)"
         if let latestVersion, GitHubReleaseFetcher.isNewer(latestVersion, than: currentVersion) {
             return defaultLabel + "  (✨\(latestVersion) )"
         } else {

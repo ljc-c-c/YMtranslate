@@ -24,6 +24,10 @@ class CustomOpenAIService: BaseOpenAIService {
         .customOpenAI
     }
 
+    /// Lets a custom OpenAI-compatible vision model (e.g. Qwen-VL, GLM-4V, local Ollama) be
+    /// chosen as the OCR service; the image is sent as a chat image part.
+    public override func supportsOCR() -> Bool { true }
+
     // MARK: Internal
 
     override var supportsStreamingToggle: Bool { true }

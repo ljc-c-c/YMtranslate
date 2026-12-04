@@ -37,22 +37,40 @@ struct WindowConfigurationView: View {
     let windowType: EZWindowType
 
     var body: some View {
-        Form {
-            Section {
-                NotifyingToggle(
+        ScrollView {
+            SettingCard(title: "setting.service.window_configuration", order: 1) {
+                SettingRow(
+                    glyph: .scInputTranslate,
+                    tint: .blue,
                     title: "setting.service.show_input_text_field",
-                    isOn: $showInputTextField,
-                    windowType: windowType
-                )
-
-                NotifyingToggle(
+                    isActive: showInputTextField
+                ) {
+                    NotifyingToggle(
+                        title: "setting.service.show_input_text_field",
+                        isOn: $showInputTextField,
+                        windowType: windowType
+                    )
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+                SettingDivider()
+                SettingRow(
+                    glyph: .scToggleLang,
+                    tint: .purple,
                     title: "setting.service.show_select_language_bar",
-                    isOn: $showSelectLanguageTextField,
-                    windowType: windowType
-                )
+                    isActive: showSelectLanguageTextField
+                ) {
+                    NotifyingToggle(
+                        title: "setting.service.show_select_language_bar",
+                        isOn: $showSelectLanguageTextField,
+                        windowType: windowType
+                    )
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
             }
+            .padding(20)
         }
-        .formStyle(.grouped)
     }
 }
 

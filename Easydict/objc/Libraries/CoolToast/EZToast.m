@@ -46,6 +46,8 @@
 
 + (void)showSuccessToast {
     EZToast *toast = [EZToast toast];
+    // Silent OCR feedback should leave the pointer and focus with the foreground app.
+    toast.window.ignoresMouseEvents = YES;
     toast.toastPostion = CTPositionMouse;
     [toast executeLight:^(EZToast *toast) {
         toast.toastBackgroundColor = [NSColor mm_colorWithHexString:@"#D6D6D6"];

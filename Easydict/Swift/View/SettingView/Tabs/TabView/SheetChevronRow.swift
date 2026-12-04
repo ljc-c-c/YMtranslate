@@ -23,6 +23,7 @@ struct SheetChevronRow<Label: View, Content: View>: View {
                 label()
                 Image(systemSymbol: .chevronRight)
                     .foregroundStyle(.secondary)
+                    .padding(.trailing, 14)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())

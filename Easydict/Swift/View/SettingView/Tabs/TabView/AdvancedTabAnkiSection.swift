@@ -7,7 +7,6 @@
 //
 
 import Defaults
-import SFSafeSymbols
 import SwiftUI
 
 /// Presents the compact entry to Anki Connect settings.
@@ -15,22 +14,18 @@ struct AdvancedTabAnkiSection: View {
     // MARK: Internal
 
     var body: some View {
-        Section {
+        SettingCard(order: 1) {
             SheetChevronRow {
-                HStack {
-                    AdvancedTabItemView(
-                        color: enableAnkiConnect ? .green : .red,
-                        icon: .externaldriveConnectedToLineBelow,
-                        labelText: "setting.advance.header.anki_connect"
+                SettingRow(
+                    glyph: .anki,
+                    tint: enableAnkiConnect ? .green : .red,
+                    title: "setting.advance.header.anki_connect",
+                    isActive: enableAnkiConnect
+                ) {
+                    SettingStatusChip(
+                        text: Text(enableAnkiConnect ? "setting.sheet.enabled" : "setting.sheet.disabled"),
+                        tint: enableAnkiConnect ? .green : .slate
                     )
-                    Spacer()
-                    if enableAnkiConnect {
-                        Text("setting.sheet.enabled")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("setting.sheet.disabled")
-                            .foregroundStyle(.secondary)
-                    }
                 }
             } content: {
                 AnkiConnectSettingsView()

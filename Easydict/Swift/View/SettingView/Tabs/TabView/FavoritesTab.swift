@@ -19,92 +19,40 @@ struct FavoritesTab: View {
     // MARK: Internal
 
     var body: some View {
-        VStack(spacing: 16) {
-            Picker(selection: $selectedSection) {
-                Text("history.tab").tag(FavoritesSection.history)
-                Text("favorites.tab").tag(FavoritesSection.favorites)
-            } label: {
-                EmptyView()
+        VStack(spacing: 14) {
+            SettingPageHeader(page: .favorites) {
+                SettingStatusChip(text: Text(verbatim: "\(currentRecords.count)"), tint: .amber)
+                    .contentTransition(.numericText())
+                    .animation(SettingMotion.spring, value: currentRecords.count)
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.top)
-            .frame(width: 150)
 
-            // Header
-            HStack {
-                Text(headerTitleKey)
-                    .font(.headline)
-                Spacer()
-                HStack(spacing: 8) {
-                    Button {
-                        clearAllRecords()
-                    } label: {
-                        Label("common.delete", systemSymbol: .trash)
-                            .labelStyle(.iconOnly)
-                    }
-                    .disabled(currentRecords.isEmpty)
+            toolbar
 
-                    Menu {
-                        Button("favorites.export") {
-                            exportRecords(for: .favorites)
-                        }
-                        .disabled(favorites.isEmpty)
-                        Button("history.export") {
-                            exportRecords(for: .history)
-                        }
-                        .disabled(history.isEmpty)
-                    } label: {
-                        Label("common.export", systemImage: "square.and.arrow.up")
-                            .labelStyle(.iconOnly)
-                    }
-                    .frame(maxWidth: 60)
-                }
-            }
-            .padding(.horizontal)
-
-            if currentRecords.isEmpty {
-                // Empty state
-                VStack(spacing: 12) {
-                    Image(systemName: emptyStateImageName)
-                        .font(.system(size: 48))
-                        .foregroundColor(.secondary)
-                    Text(emptyStateTitleKey)
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                // List of records
-                List {
-                    ForEach(currentRecords) { record in
-                        QueryRecordRow(record: record, onDelete: {
-                            removeRecord(record)
-                        })
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) {
-                                removeRecord(record)
-                            } label: {
-                                Label("common.delete", systemImage: "trash")
-                            }
-                        }
-                    }
-                }
-            }
+            recordList
+                .modifier(SettingCardSurface())
+                .modifier(SettingEntrance(order: 1))
         }
-        .borderedCard()
-        .padding(20)
+        .frame(maxWidth: 760)
+        .padding(.horizontal, 28)
+        .padding(.top, 20)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity)
+        .background(SettingPageBackground(tint: .amber))
         .onReceive(
             Defaults.publisher(.favorites)
                 .receive(on: DispatchQueue.main)
         ) { change in
-            favorites = change.newValue
+            withAnimation(SettingMotion.spring) {
+                favorites = change.newValue
+            }
         }
         .onReceive(
             Defaults.publisher(.queryHistory)
                 .receive(on: DispatchQueue.main)
         ) { change in
-            history = change.newValue
+            withAnimation(SettingMotion.spring) {
+                history = change.newValue
+            }
         }
         .onAppear {
             loadRecords()
@@ -130,9 +78,19 @@ struct FavoritesTab: View {
     @State private var selectedSection: FavoritesSection = .favorites
     @State private var favorites: [QueryRecord] = []
     @State private var history: [QueryRecord] = []
+    @State private var searchText = ""
+    @Environment(\.settingFeedback) private var feedback
 
     private var currentRecords: [QueryRecord] {
         selectedSection == .favorites ? favorites : history
+    }
+
+    private var visibleRecords: [QueryRecord] {
+        guard !searchText.isEmpty else { return currentRecords }
+        return currentRecords.filter {
+            $0.queryText.localizedCaseInsensitiveContains(searchText)
+                || ($0.translatedResult?.localizedCaseInsensitiveContains(searchText) ?? false)
+        }
     }
 
     private var headerTitleKey: LocalizedStringKey {
@@ -143,8 +101,84 @@ struct FavoritesTab: View {
         selectedSection == .favorites ? "favorites.empty" : "history.empty"
     }
 
-    private var emptyStateImageName: String {
-        selectedSection == .favorites ? "star.slash" : "clock.badge.xmark"
+    private var toolbar: some View {
+        HStack(spacing: 10) {
+            SettingSegmentedBar(
+                segments: [
+                    SettingSegment(
+                        value: FavoritesSection.history,
+                        title: Text("history.tab"),
+                        glyph: .history,
+                        tint: .blue
+                    ),
+                    SettingSegment(
+                        value: FavoritesSection.favorites,
+                        title: Text("favorites.tab"),
+                        glyph: .pageFavorites,
+                        tint: .amber
+                    ),
+                ],
+                selection: $selectedSection
+            )
+
+            SettingSearchField(prompt: "setting.favorites.search", text: $searchText)
+
+            Button {
+                clearAllRecords()
+            } label: {
+                Label("common.delete", systemSymbol: .trash)
+                    .labelStyle(.iconOnly)
+            }
+            .help(Text(headerTitleKey))
+            .disabled(currentRecords.isEmpty)
+
+            Menu {
+                Button("favorites.export") {
+                    exportRecords(for: .favorites)
+                }
+                .disabled(favorites.isEmpty)
+                Button("history.export") {
+                    exportRecords(for: .history)
+                }
+                .disabled(history.isEmpty)
+            } label: {
+                Label("common.export", systemImage: "square.and.arrow.up")
+                    .labelStyle(.iconOnly)
+            }
+            .frame(width: 56)
+        }
+    }
+
+    @ViewBuilder private var recordList: some View {
+        if currentRecords.isEmpty {
+            SettingEmptyState(
+                glyph: selectedSection == .favorites ? .pageFavorites : .history,
+                tint: selectedSection == .favorites ? .amber : .blue,
+                title: emptyStateTitleKey
+            )
+            .frame(maxHeight: .infinity)
+            .id(selectedSection)
+        } else if visibleRecords.isEmpty {
+            SettingEmptyState(glyph: .search, tint: .slate, title: "setting.favorites.no_match")
+                .frame(maxHeight: .infinity)
+        } else {
+            List {
+                ForEach(visibleRecords) { record in
+                    QueryRecordRow(record: record, onDelete: {
+                        removeRecord(record)
+                    })
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            removeRecord(record)
+                        } label: {
+                            Label("common.delete", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+            .listStyle(.inset)
+            .scrollContentBackground(.hidden)
+        }
     }
 
     /// Removes a record from the currently selected section.
@@ -155,6 +189,7 @@ struct FavoritesTab: View {
         case .history:
             QueryRecordManager.shared.removeRecord(id: record.id, from: .history)
         }
+        feedback?.show(.removed, title: Text(verbatim: String(record.queryText.prefix(24))))
     }
 
     /// Clears all records from the currently selected section.
@@ -177,6 +212,7 @@ struct FavoritesTab: View {
                 QueryRecordManager.shared.clearAllRecords(for: .history)
             }
             loadRecords()
+            feedback?.show(.removed, title: Text(headerTitleKey))
         }
     }
 
@@ -271,7 +307,7 @@ struct QueryRecordRow: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(record.queryText)
-                    .font(.body)
+                    .font(.system(size: 13.5, weight: .semibold))
                     .lineLimit(1)
                 if let translatedResult = record.translatedResult,
                    !translatedResult.isEmpty {
@@ -282,7 +318,7 @@ struct QueryRecordRow: View {
                 }
                 Text(Self.timestampFormatter.string(from: record.timestamp))
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.tertiary)
             }
             Spacer()
             HStack(spacing: 12) {
@@ -298,11 +334,23 @@ struct QueryRecordRow: View {
                 } label: {
                     Label("common.delete", systemImage: "trash")
                         .labelStyle(.iconOnly)
+                        .foregroundStyle(isHovered ? Color.red : Color.secondary)
                 }
                 .buttonStyle(.borderless)
             }
+            .opacity(isHovered ? 1 : 0.65)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 6)
+        .background {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.primary.opacity(isHovered ? 0.045 : 0))
+        }
+        .onHover { hovering in
+            withAnimation(SettingMotion.hover) {
+                isHovered = hovering
+            }
+        }
     }
 
     // MARK: Private
@@ -314,6 +362,8 @@ struct QueryRecordRow: View {
         formatter.timeStyle = .short
         return formatter
     }()
+
+    @State private var isHovered = false
 
     /// Replays the query stored in this record.
     private func performQuery() {

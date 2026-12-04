@@ -19,6 +19,7 @@
 
 #import "EZWebViewManager.h"
 #import "EZOCRResult.h"
+#import "EZOnnxSession.h"
 #import "EZWindowPatch.h"
 
 #import "EZLabel.h"

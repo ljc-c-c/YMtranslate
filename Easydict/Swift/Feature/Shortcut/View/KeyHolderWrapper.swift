@@ -17,33 +17,47 @@ import SwiftUI
 struct KeyHolderWrapper: NSViewRepresentable {
     // MARK: Lifecycle
 
-    init(shortcutType: ShortcutAction, confictAlterMessage: Binding<ShortcutConfictAlertMessage>) {
+    init(
+        shortcutType: ShortcutAction,
+        confictAlterMessage: Binding<ShortcutConfictAlertMessage>,
+        onResult: @escaping (ShortcutRecordResult) -> () = { _ in }
+    ) {
         self.type = shortcutType
         _confictAlterMessage = confictAlterMessage
+        self.onResult = onResult
     }
 
     // MARK: Internal
 
     @Binding var confictAlterMessage: ShortcutConfictAlertMessage
 
+    static func dismantleNSView(_ nsView: KeycapRecordView, coordinator _: Coordinator) {
+        // A view removed mid-recording may never be asked to resign.
+        if nsView.isRecording {
+            MyConfiguration.shared.isRecordingSelectTextShortcutKey = false
+        }
+    }
+
     func makeCoordinator() -> Coordinator {
         .init(shortcutType: type, confictAlterMessage: $confictAlterMessage)
     }
 
-    func makeNSView(context: Context) -> some NSView {
-        let recordView = RecordView(frame: CGRect.zero)
+    func makeNSView(context: Context) -> KeycapRecordView {
+        let recordView = KeycapRecordView(frame: CGRect.zero)
         recordView.delegate = context.coordinator
-        recordView.layer?.cornerRadius = 6.0
-        recordView.layer?.masksToBounds = true
-        recordView.clearButtonMode = .whenRecorded
+        context.coordinator.onResult = onResult
 
         context.coordinator.restoreKeyCombo(recordView)
         return recordView
     }
 
-    func updateNSView(_ nsView: NSViewType, context: Context) {}
+    func updateNSView(_: KeycapRecordView, context: Context) {
+        context.coordinator.onResult = onResult
+    }
 
     // MARK: Private
+
+    private let onResult: (ShortcutRecordResult) -> ()
 
     private var type: ShortcutAction
 }
@@ -64,6 +78,8 @@ extension KeyHolderWrapper {
         // MARK: Internal
 
         @Binding var confictAlterMessage: ShortcutConfictAlertMessage
+
+        var onResult: (ShortcutRecordResult) -> () = { _ in }
 
         func recordViewShouldBeginRecording(_: KeyHolder.RecordView) -> Bool {
             MyConfiguration.shared.isRecordingSelectTextShortcutKey = true
@@ -96,8 +112,11 @@ extension KeyHolderWrapper {
                         title: title,
                         message: message
                     )
+                    isResolvingConflict = true
                     recordView.clear()
+                    isResolvingConflict = false
                     HotKeyCenter.shared.unregisterHotKey(with: action.rawValue)
+                    report(.conflict, on: recordView)
                     return
                 }
             } else {
@@ -106,6 +125,9 @@ extension KeyHolderWrapper {
             }
             storeKeyCombo(with: keyCombo)
             ShortcutManager.shared.bindingGlobalShortcutAction(keyCombo: keyCombo, action: action)
+            if !isResolvingConflict {
+                report(keyCombo == nil ? .cleared : .recorded, on: recordView)
+            }
         }
 
         /// Restore the key combo for the given record view based on the shortcut type.
@@ -123,6 +145,7 @@ extension KeyHolderWrapper {
         // MARK: Private
 
         private var action: ShortcutAction
+        private var isResolvingConflict = false
 
         /// Mapping from ShortcutType to corresponding Defaults.Key
         private var shortcutTypeToDefaultsKey: [ShortcutAction: DefaultsKeyWrapper] {
@@ -158,6 +181,11 @@ extension KeyHolderWrapper {
         }
 
         // MARK: - Private Helper Methods
+
+        private func report(_ result: ShortcutRecordResult, on recordView: RecordView) {
+            (recordView as? KeycapRecordView)?.flash(result)
+            onResult(result)
+        }
 
         /// Get the current key combo for the shortcut type.
         private func getKeyCombo() -> KeyCombo? {

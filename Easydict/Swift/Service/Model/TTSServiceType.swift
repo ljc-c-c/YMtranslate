@@ -17,6 +17,8 @@ enum TTSServiceType: String, CaseIterable {
     case google = "Google"
     case baidu = "Baidu"
     case apple = "Apple"
+    /// OpenAI-compatible speech endpoint configured by the user, see `CustomTTSService`.
+    case custom = "CustomTTS"
 }
 
 // MARK: CustomLocalizedStringResourceConvertible
@@ -34,6 +36,8 @@ extension TTSServiceType: CustomLocalizedStringResourceConvertible {
             "setting.tts_service.options.baidu"
         case .apple:
             "setting.tts_service.options.apple"
+        case .custom:
+            "setting.tts_service.options.custom"
         }
     }
 }
@@ -60,6 +64,8 @@ extension TTSServiceType: Defaults.Serializable {
                 return ServiceType.baidu.rawValue
             case .apple:
                 return ServiceType.apple.rawValue
+            case .custom:
+                return ServiceType.customTTS.rawValue
             }
         }
 
@@ -76,6 +82,8 @@ extension TTSServiceType: Defaults.Serializable {
                 return .baidu
             case "Apple":
                 return .apple
+            case "CustomTTS":
+                return .custom
             default:
                 return nil
             }

@@ -14,7 +14,13 @@
 
 @interface EZBaseQueryWindow () <NSWindowDelegate, NSToolbarDelegate>
 
+/// Whether the mouse is currently over the window (titlebar included).
+@property (nonatomic, assign) BOOL isMouseInside;
+
 @end
+
+/// Opacity of a pinned window while the mouse hovers it from another app.
+static CGFloat const EZPinnedWindowHoverAlpha = 0.3;
 
 @implementation EZBaseQueryWindow
 
@@ -38,15 +44,15 @@
         self.movableByWindowBackground = YES;
         self.level = NSNormalWindowLevel;
         self.titlebarAppearsTransparent = YES;
+        // No hairline between the titlebar and the content, so both read as one glass surface.
+        self.titlebarSeparatorStyle = NSTitlebarSeparatorStyleNone;
         self.titleVisibility = NSWindowTitleHidden;
         self.delegate = self;
         
         // !!!: must set backgroundColor
-        [self executeLight:^(NSWindow *window) {
-            window.backgroundColor = [NSColor ez_mainViewBgLightColor];
-        } dark:^(NSWindow *window) {
-            window.backgroundColor = [NSColor ez_mainViewBgDarkColor];
-        }];
+        // Clear background so the frosted-glass effect view added in setupUI shows through.
+        self.opaque = NO;
+        self.backgroundColor = NSColor.clearColor;
         
         [self setupUI];
     }
@@ -60,7 +66,20 @@
     // So we use lastObject to get the titleView.
     NSView *themeView = self.contentView.superview;
     NSView *titleView = themeView.subviews.lastObject;
-    
+
+    // Frosted-glass background for the titlebar area, below the titlebar buttons.
+    // (The content area gets its own glass view, see EZBaseQueryViewController -loadView.)
+    NSVisualEffectView *titlebarGlassView = [EZBaseQueryWindow glassBackgroundView];
+    [titleView addSubview:titlebarGlassView positioned:NSWindowBelow relativeTo:nil];
+    [titlebarGlassView mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.edges.equalTo(titleView);
+    }];
+
+    // Track the mouse over the whole window, for the pinned-window hover fade.
+    NSTrackingAreaOptions options = NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways | NSTrackingInVisibleRect;
+    NSTrackingArea *trackingArea = [[NSTrackingArea alloc] initWithRect:NSZeroRect options:options owner:self userInfo:nil];
+    [themeView addTrackingArea:trackingArea];
+
     self.titleBar = [[EZTitlebar alloc] initWithFrame:CGRectMake(0, 0, self.width, 30)];
     [titleView addSubview:self.titleBar];
     [self.titleBar mas_makeConstraints:^(MASConstraintMaker *make) {
@@ -74,6 +93,17 @@
     };
 }
 
+
+#pragma mark - Glass background
+
++ (NSVisualEffectView *)glassBackgroundView {
+    NSVisualEffectView *view = [[NSVisualEffectView alloc] init];
+    view.material = NSVisualEffectMaterialSidebar;
+    view.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+    // Always active, because most query windows are non-activating panels.
+    view.state = NSVisualEffectStateActive;
+    return view;
+}
 
 #pragma mark - Setter
 
@@ -102,6 +132,35 @@
     // !!!: Do not use kCGMaximumWindowLevel, otherwise it will obscure the tooltip.
     NSWindowLevel level = pin ? kCGUtilityWindowLevel : kCGNormalWindowLevel;
     self.level = level;
+
+    [self updateHoverTransparency];
+}
+
+#pragma mark - Pinned window hover fade
+
+- (void)mouseEntered:(NSEvent *)event {
+    self.isMouseInside = YES;
+    [self updateHoverTransparency];
+}
+
+- (void)mouseExited:(NSEvent *)event {
+    self.isMouseInside = NO;
+    [self updateHoverTransparency];
+}
+
+/// Like a pinned screenshot in CleanShot X: while pinned and you work in another app, hovering
+/// the window makes it see-through. Clicking into it (key window) makes it opaque again.
+- (void)updateHoverTransparency {
+    BOOL shouldFade = self.pin && self.isMouseInside && !self.isKeyWindow
+        && MyConfiguration.shared.pinnedWindowFadesOnHover;
+    CGFloat targetAlpha = shouldFade ? EZPinnedWindowHoverAlpha : 1.0;
+    if (fabs(self.alphaValue - targetAlpha) < 0.01) {
+        return;
+    }
+    [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+        context.duration = 0.15;
+        self.animator.alphaValue = targetAlpha;
+    }];
 }
 
 #pragma mark - Rewrite
@@ -112,6 +171,13 @@
 
 - (BOOL)canBecomeMainWindow {
     return YES;
+}
+
+- (void)orderOut:(id)sender {
+    // A hidden window gets no mouseExited:, so reset the hover fade here.
+    self.isMouseInside = NO;
+    self.alphaValue = 1.0;
+    [super orderOut:sender];
 }
 
 - (NSTimeInterval)animationResizeTime:(NSRect)newFrame {
@@ -134,6 +200,8 @@
     if (self.didBecomeKeyWindowBlock) {
         self.didBecomeKeyWindowBlock();
     }
+
+    [self updateHoverTransparency];
 }
 
 - (void)windowWillClose:(NSNotification *)notification {
@@ -145,6 +213,8 @@
     
     // Close floating window when losing focus if it's not pinned or main window.
     [EZWindowManager.shared closeFloatingWindowIfNotPinned:self.windowType exceptWindowType:EZWindowTypeMain];
+
+    [self updateHoverTransparency];
 }
 
 - (void)windowDidResize:(NSNotification *)aNotification {

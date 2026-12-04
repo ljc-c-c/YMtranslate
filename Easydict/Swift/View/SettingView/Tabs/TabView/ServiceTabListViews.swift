@@ -40,11 +40,20 @@ private struct ServiceItemView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            HStack {
-                ServiceIcon(type: item.type, iconSize: 18, containerSize: 22)
+            HStack(spacing: 10) {
+                ServiceIcon(type: item.type, iconSize: 18, containerSize: 24)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(Color.primary.opacity(0.055))
+                    )
+                    .saturation(item.enabled ? 1 : 0)
+                    .opacity(item.enabled ? 1 : 0.6)
+                    .scaleEffect(item.enabled ? 1 : 0.9)
+                    .animation(SettingMotion.bounce, value: item.enabled)
                 Text(verbatim: item.name)
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    .foregroundStyle(item.enabled ? Color.primary : Color.secondary)
             }
             .layoutPriority(1)
 
@@ -69,7 +78,7 @@ private struct ServiceItemView: View {
         }
         .listRowSeparator(.hidden)
         .listRowInsets(.init())
-        .padding(.vertical, 8)
+        .padding(.vertical, 7)
         .contentShape(Rectangle())
         .alert(
             "service.claude_code.enable_risk_alert.title",
@@ -80,7 +89,7 @@ private struct ServiceItemView: View {
             }
             Button("ok") {
                 showClaudeCodeRiskAlert = false
-                viewModel.setServiceEnabled(true, for: item)
+                setEnabled(true)
             }
         } message: {
             Text("service.claude_code.enable_risk_alert.message")
@@ -94,7 +103,7 @@ private struct ServiceItemView: View {
             }
             Button("ok") {
                 showCodexCLIRiskAlert = false
-                viewModel.setServiceEnabled(true, for: item)
+                setEnabled(true)
             }
         } message: {
             Text(codexAccessMode.enableMessage)
@@ -108,7 +117,7 @@ private struct ServiceItemView: View {
             }
             Button("ok") {
                 showGitHubCopilotRiskAlert = false
-                viewModel.setServiceEnabled(true, for: item)
+                setEnabled(true)
             }
         } message: {
             Text("service.github_copilot.enable_risk_alert.message")
@@ -123,12 +132,18 @@ private struct ServiceItemView: View {
     @State private var codexAccessMode: CodexAccessMode = .managed
 
     @EnvironmentObject private var viewModel: ServiceTabViewModel
+    @Environment(\.settingFeedback) private var feedback
+
+    private func setEnabled(_ enabled: Bool) {
+        viewModel.setServiceEnabled(enabled, for: item)
+        feedback?.show(enabled ? .enabled : .disabled, title: Text(verbatim: item.name))
+    }
 
     /// Toggles the service on or off. Enabling Claude Code, Codex CLI, or GitHub Copilot
     /// first prompts a risk confirmation; other services enable directly.
     private func toggleEnabled() {
         guard !item.enabled else {
-            viewModel.setServiceEnabled(false, for: item)
+            setEnabled(false)
             return
         }
 
@@ -141,7 +156,7 @@ private struct ServiceItemView: View {
         } else if item.type == .gitHubCopilot {
             showGitHubCopilotRiskAlert = true
         } else {
-            viewModel.setServiceEnabled(true, for: item)
+            setEnabled(true)
         }
     }
 }
@@ -244,8 +259,11 @@ private struct AddServiceSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("setting.service.add")
-                .font(.headline)
+            HStack(spacing: 10) {
+                SettingIconTile(glyph: .pageService, tint: .blue, size: 30)
+                Text("setting.service.add")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+            }
 
             Divider()
 
@@ -283,6 +301,13 @@ private struct AddServiceSheet: View {
             Divider()
 
             HStack {
+                if !selectedTypeIds.isEmpty {
+                    SettingStatusChip(
+                        text: Text("setting.service.selected_count \(selectedTypeIds.count)"),
+                        tint: .blue
+                    )
+                    .transition(.scale.combined(with: .opacity))
+                }
                 Spacer()
                 if additionTask != nil {
                     ProgressView().controlSize(.small)
@@ -304,6 +329,7 @@ private struct AddServiceSheet: View {
             }
         }
         .padding(18)
+        .animation(SettingMotion.spring, value: selectedTypeIds)
         .frame(width: 640, height: 540)
         .onDisappear { additionTask?.cancel() }
     }
@@ -383,17 +409,37 @@ private struct AddServiceTile: View {
             .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
             .contentShape(RoundedRectangle(cornerRadius: 8))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SettingPressButtonStyle())
         .background {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color(nsColor: .controlBackgroundColor))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(.primary.opacity(isSelected || isHovered ? 0.08 : 0))
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(isSelected ? Color.accentColor.opacity(0.13) : .primary.opacity(isHovered ? 0.06 : 0))
                 }
         }
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(
+                    isSelected ? Color.accentColor : Color.primary.opacity(0.08),
+                    lineWidth: isSelected ? 1.5 : 1
+                )
+                .allowsHitTesting(false)
+        }
+        .overlay(alignment: .topTrailing) {
+            Image(systemSymbol: .checkmarkCircleFill)
+                .font(.system(size: 15))
+                .foregroundStyle(.white, Color.accentColor)
+                .offset(x: 4, y: -4)
+                .scaleEffect(isSelected ? 1 : 0.2)
+                .opacity(isSelected ? 1 : 0)
+                .allowsHitTesting(false)
+        }
+        .scaleEffect(isHovered ? 1.025 : 1)
+        .animation(SettingMotion.bounce, value: isSelected)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.12)) {
+            withAnimation(SettingMotion.hover) {
                 isHovered = hovering
             }
         }

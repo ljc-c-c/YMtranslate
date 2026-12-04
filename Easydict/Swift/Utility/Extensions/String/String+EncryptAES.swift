@@ -20,8 +20,10 @@ extension String {
 
 extension String {
     private var aes: CryptoSwift.AES {
-        let bundleName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as! String
-        let key = String(bundleName.sha256().prefix(16))
+        // The built-in keys were encrypted with a key derived from the original app name.
+        // Keep it fixed so renaming the app (CFBundleName) does not break decryption.
+        let keySeed = "Easydict"
+        let key = String(keySeed.sha256().prefix(16))
         let aes = try! CryptoSwift.AES(key: key, iv: key) // aes128
         return aes
     }

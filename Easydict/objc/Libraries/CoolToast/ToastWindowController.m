@@ -182,7 +182,11 @@ static NSMutableArray<ToastWindowController *> *toastWindows;
     self.messageTextFieldLeadingConstraint.constant = windowWidth - labelWidth - labelWidth - (self.hiddenIcon ? 0 : _imageMarginLeft * 2 + self.iconImageView.frame.size.width);
     self.messageLabelLeadingConstraint.constant = labelMargin;
     self.containerTopConstraint.constant = windowPoint.y;
-    [self.window makeKeyAndOrderFront:nil];
+    if (self.window.ignoresMouseEvents) {
+        [self.window orderFrontRegardless];
+    } else {
+        [self.window makeKeyAndOrderFront:nil];
+    }
     if (self.autoDismiss) {
         [CTCommon delayToRunWithSecond:self.autoDismissTimeInSecond Block:^{
             [self dismissWithAnimator];

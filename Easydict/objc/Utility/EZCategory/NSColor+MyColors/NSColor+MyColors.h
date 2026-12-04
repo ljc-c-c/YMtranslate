@@ -52,6 +52,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (NSColor *)ez_blueTitleColor;
 
+// Card background and border
++ (NSColor *)ez_cardBgLightColor;
++ (NSColor *)ez_cardBgDarkColor;
++ (NSColor *)ez_cardBorderLightColor;
++ (NSColor *)ez_cardBorderDarkColor;
+
 + (NSColor *)ez_tableRowViewBgLightColor;
 + (NSColor *)ez_tableRowViewBgDarkColor;
 

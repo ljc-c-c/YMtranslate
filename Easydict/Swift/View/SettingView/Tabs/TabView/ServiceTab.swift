@@ -13,14 +13,99 @@ import SwiftUI
 // MARK: - ServiceTab
 
 struct ServiceTab: View {
+    // MARK: Lifecycle
+
+    init(initialPage: Page = .translation) {
+        _page = State(initialValue: initialPage)
+    }
+
     // MARK: Internal
 
+    /// The three service categories, each configured on its own page.
+    enum Page: String, CaseIterable, Identifiable {
+        case translation
+        case ocr
+        case tts
+
+        // MARK: Internal
+
+        var id: String { rawValue }
+
+        var titleKey: LocalizedStringKey {
+            switch self {
+            case .translation: "service_page.translation"
+            case .ocr: "service_page.ocr"
+            case .tts: "service_page.tts"
+            }
+        }
+
+        var glyph: SettingGlyph {
+            switch self {
+            case .translation: .translate
+            case .ocr: .textScan
+            case .tts: .speech
+            }
+        }
+
+        var tint: SettingTint {
+            switch self {
+            case .translation: .blue
+            case .ocr: .green
+            case .tts: .purple
+            }
+        }
+    }
+
     var body: some View {
-        HSplitView {
-            VStack(spacing: 16) {
+        VStack(spacing: 0) {
+            SettingPageHeader(page: .service) {
+                SettingSegmentedBar(
+                    segments: Page.allCases.map {
+                        SettingSegment(value: $0, title: Text($0.titleKey), glyph: $0.glyph, tint: $0.tint)
+                    },
+                    selection: $page
+                )
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 12)
+
+            Divider()
+
+            Group {
+                switch page {
+                case .translation:
+                    translationPage
+                case .ocr:
+                    OCRServicePage()
+                case .tts:
+                    TTSServicePage()
+                }
+            }
+            .id(page)
+            .modifier(SettingEntrance(order: 0))
+        }
+        .background(SettingPageBackground(tint: page.tint))
+    }
+
+    // MARK: Private
+
+    @State private var page: Page
+
+    @StateObject private var viewModel: ServiceTabViewModel = .init()
+
+    private let serviceHasUpdatedNotification = NotificationCenter.default
+        .publisher(for: .serviceHasUpdated)
+        .receive(on: DispatchQueue.main)
+
+    /// A plain stack instead of `HSplitView`: the split view builds an AppKit split controller with a
+    /// hosting view per pane on every visit and was most of the cost of opening this page.
+    private var translationPage: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 12) {
                 WindowTypePicker(windowType: $viewModel.windowType)
                     .padding(.horizontal, 12)
-                    .padding(.top)
+                    .padding(.top, 12)
 
                 VStack(alignment: .leading, spacing: 8) {
                     List(
@@ -35,8 +120,9 @@ struct ServiceTab: View {
                         ServiceItems()
                     }
                     .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
                     .scrollIndicators(.never)
-                    .borderedCard()
+                    .modifier(SettingCardSurface(radius: 12))
                     .onReceive(serviceHasUpdatedNotification) { _ in
                         viewModel.updateServices()
                     }
@@ -47,24 +133,19 @@ struct ServiceTab: View {
                 .padding(.horizontal, 12)
                 .padding(.bottom, 12)
             }
-            .frame(minWidth: 270, maxWidth: 320, maxHeight: .infinity)
+            .frame(width: 290)
+            .frame(maxHeight: .infinity)
+
+            Divider()
 
             ServiceDetailView()
-                .layoutPriority(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .environmentObject(viewModel)
         .onChange(of: viewModel.windowType) { _ in
             viewModel.handleWindowTypeChange()
         }
     }
-
-    // MARK: Private
-
-    @StateObject private var viewModel: ServiceTabViewModel = .init()
-
-    private let serviceHasUpdatedNotification = NotificationCenter.default
-        .publisher(for: .serviceHasUpdated)
-        .receive(on: DispatchQueue.main)
 }
 
 // MARK: - ServiceTabSelection
@@ -349,13 +430,16 @@ struct ServiceListItem: Identifiable {
 
 private struct WindowConfigurationItem: View {
     var body: some View {
-        Text("setting.service.window_configuration")
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 8)
-            .contentShape(Rectangle())
-            .listRowSeparator(.hidden)
-            .listRowInsets(.init())
+        HStack(spacing: 10) {
+            SettingIconTile(glyph: .pageWindow, tint: .teal, size: 24)
+            Text("setting.service.window_configuration")
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .listRowSeparator(.hidden)
+        .listRowInsets(.init())
     }
 }
 
@@ -367,21 +451,33 @@ private struct ServiceDetailView: View {
     var body: some View {
         Group {
             if let service = viewModel.selectedService {
-                if let view = service.configurationListItems() as? (any View) {
-                    Form {
-                        AnyView(view)
-                    }
-                    .formStyle(.grouped)
-                } else {
-                    VStack {
-                        Spacer()
+                VStack(spacing: 0) {
+                    ServiceDetailHeader(
+                        service: service,
+                        isEnabled: viewModel.serviceItems.first {
+                            $0.id == service.serviceTypeWithUniqueIdentifier()
+                        }?.enabled == true
+                    )
+                    if let view = service.configurationListItems() as? (any View) {
+                        Form {
+                            AnyView(view)
+                        }
+                        .formStyle(.grouped)
+                        .scrollContentBackground(.hidden)
+                    } else {
+                        VStack {
+                            Spacer()
 
-                        Text("setting.service.detail.no_configuration \(service.name())")
+                            Text("setting.service.detail.no_configuration \(service.name())")
+                                .foregroundStyle(.secondary)
 
-                        Spacer()
+                            Spacer()
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .id(service.serviceTypeWithUniqueIdentifier())
+                .modifier(SettingEntrance(order: 0))
             } else {
                 WindowConfigurationView(windowType: viewModel.windowType)
             }
@@ -393,21 +489,50 @@ private struct ServiceDetailView: View {
     @EnvironmentObject private var viewModel: ServiceTabViewModel
 }
 
+// MARK: - ServiceDetailHeader
+
+/// Names the service being configured and shows whether it is switched on.
+private struct ServiceDetailHeader: View {
+    let service: QueryService
+    let isEnabled: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(service.serviceType().rawValue)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 26, height: 26)
+                .frame(width: 40, height: 40)
+                .modifier(SettingCardSurface(radius: 11))
+                .saturation(isEnabled ? 1 : 0)
+            Text(verbatim: service.name())
+                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .lineLimit(1)
+            Spacer()
+            SettingStatusChip(
+                text: Text(isEnabled ? "setting.sheet.enabled" : "setting.sheet.disabled"),
+                tint: isEnabled ? .green : .slate
+            )
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 2)
+        .animation(SettingMotion.spring, value: isEnabled)
+    }
+}
+
 // MARK: - WindowTypePicker
 
 private struct WindowTypePicker: View {
     @Binding var windowType: EZWindowType
 
     var body: some View {
-        Picker(selection: $windowType) {
-            ForEach([EZWindowType]([.fixed, .mini, .main]), id: \.rawValue) { windowType in
-                Text(windowType.localizedStringResource)
-                    .tag(windowType)
-            }
-        } label: {
-            EmptyView()
-        }
-        .labelsHidden()
-        .pickerStyle(.segmented)
+        SettingSegmentedBar(
+            segments: [EZWindowType]([.fixed, .mini, .main]).map {
+                SettingSegment(value: $0, title: Text($0.localizedStringResource))
+            },
+            selection: $windowType,
+            fillsWidth: true
+        )
     }
 }

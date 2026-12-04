@@ -27,6 +27,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)updateWindowLevel:(BOOL)pin;
 
+/// Frosted-glass view used as the window background (titlebar and content).
++ (NSVisualEffectView *)glassBackgroundView;
+
 @end
 
 NS_ASSUME_NONNULL_END

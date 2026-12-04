@@ -26,8 +26,8 @@ struct AnkiConnectSettingsView: View {
                 Section {
                     Toggle(isOn: $enableAnkiConnect) {
                         AdvancedTabItemView(
-                            color: ankiIconColor,
-                            icon: .externaldriveConnectedToLineBelow,
+                            tint: ankiIconTint,
+                            glyph: .anki,
                             labelText: "setting.advance.enable_anki_connect"
                         )
                     }
@@ -94,7 +94,7 @@ struct AnkiConnectSettingsView: View {
 }
 
 extension AnkiConnectSettingsView {
-    private var ankiIconColor: Color {
+    private var ankiIconTint: SettingTint {
         enableAnkiConnect ? .green : .red
     }
 
@@ -115,8 +115,8 @@ extension AnkiConnectSettingsView {
             .fixedSize(horizontal: true, vertical: false)
         } label: {
             AdvancedTabItemView(
-                color: ankiIconColor,
-                icon: .network,
+                tint: ankiIconTint,
+                glyph: .endpoint,
                 labelText: "setting.advance.anki_endpoint",
                 subtitleText: "setting.advance.anki_endpoint_desc"
             )
@@ -132,8 +132,8 @@ extension AnkiConnectSettingsView {
             .fixedSize(horizontal: true, vertical: false)
         } label: {
             AdvancedTabItemView(
-                color: ankiIconColor,
-                icon: .book,
+                tint: ankiIconTint,
+                glyph: .deck,
                 labelText: "setting.advance.anki_deck"
             )
         }
@@ -148,8 +148,8 @@ extension AnkiConnectSettingsView {
             .fixedSize(horizontal: true, vertical: false)
         } label: {
             AdvancedTabItemView(
-                color: ankiIconColor,
-                icon: .ellipsisBubbleFill,
+                tint: ankiIconTint,
+                glyph: .cardModel,
                 labelText: "setting.advance.anki_model"
             )
         }
@@ -186,8 +186,8 @@ extension AnkiConnectSettingsView {
             }
         } label: {
             AdvancedTabItemView(
-                color: ankiIconColor,
-                icon: .textformat,
+                tint: ankiIconTint,
+                glyph: .fieldMapping,
                 labelText: "setting.advance.anki_field_mapping",
                 subtitleText: "setting.advance.anki_field_mapping_desc"
             )
@@ -243,8 +243,8 @@ extension AnkiConnectSettingsView {
             }
         } label: {
             AdvancedTabItemView(
-                color: ankiIconColor,
-                icon: .magnifyingglass,
+                tint: ankiIconTint,
+                glyph: .preview,
                 labelText: "setting.advance.anki_preview",
                 subtitleText: "setting.advance.anki_preview_desc"
             )
