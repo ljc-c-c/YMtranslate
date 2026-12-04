@@ -1089,7 +1089,7 @@ static EZWindowManager *_instance;
     /// And `windowDidResignKey:` will call `closeFloatingWindowIfNotPinned:`
     [floatingWindow close];
 
-    if (![self currentShowingSettingsWindow]) {
+    if (![self currentShowingSettingsWindow] && !OCRHistoryWindowManager.shared.isWindowVisible) {
         // Recover last app.
         [self activeLastFrontmostApplication];
     }

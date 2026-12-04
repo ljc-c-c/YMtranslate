@@ -17,6 +17,10 @@ final class OCRHistoryWindowManager: NSObject {
 
     static let shared = OCRHistoryWindowManager()
 
+    var isWindowVisible: Bool {
+        window?.isVisible == true
+    }
+
     func showWindow() {
         if let window {
             bringForward(window)
@@ -34,6 +38,7 @@ final class OCRHistoryWindowManager: NSObject {
         window.hasShadow = true
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         window.minSize = NSSize(width: 660, height: 420)
         window.delegate = self
 
@@ -56,12 +61,23 @@ final class OCRHistoryWindowManager: NSObject {
         window.center()
         self.window = window
 
+        resignActiveObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.window?.level = .normal
+            }
+        }
+
         bringForward(window)
     }
 
     // MARK: Private
 
     private var window: NSWindow?
+    private var resignActiveObserver: Any?
 
     private func bringForward(_ window: NSWindow) {
         let highestQueryLevel = NSApp.windows.lazy
@@ -70,12 +86,20 @@ final class OCRHistoryWindowManager: NSObject {
             .max() ?? NSWindow.Level.normal.rawValue
         let targetLevel = highestQueryLevel > NSWindow.Level.normal.rawValue
             ? highestQueryLevel + 1
-            : NSWindow.Level.normal.rawValue
+            : NSWindow.Level.floating.rawValue
         window.level = NSWindow.Level(rawValue: targetLevel)
+        // Make visible before activating so closing an unpinned query panel sees isWindowVisible == true.
+        window.orderFrontRegardless()
         NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.invalidateShadow()
+
+        DispatchQueue.main.async { [weak window] in
+            guard let window, window.isVisible else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 
     private func roundedMaskImage(cornerRadius: CGFloat) -> NSImage {
@@ -101,11 +125,11 @@ final class OCRHistoryWindowManager: NSObject {
 
 extension OCRHistoryWindowManager: NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
+        if let resignActiveObserver {
+            NotificationCenter.default.removeObserver(resignActiveObserver)
+            self.resignActiveObserver = nil
+        }
         window = nil
-    }
-
-    func windowDidResignKey(_ notification: Notification) {
-        window?.level = .normal
     }
 
     func windowDidResize(_ notification: Notification) {
@@ -653,6 +677,7 @@ struct OCRHistoryView: View {
     }
 
     private func translate(_ record: OCRHistoryRecord) {
+        hostWindow?.level = .normal
         let windowType = Defaults[.shortcutSelectTranslateWindowType]
         EZWindowManager.shared().showFloating(
             windowType,
