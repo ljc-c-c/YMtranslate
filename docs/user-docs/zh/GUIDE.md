@@ -255,6 +255,5 @@ end tell
 
 ## 参与贡献
 
-- 开发流程和代码贡献见[贡献指南](../../../CONTRIBUTING.md)。
 - 本地化贡献见[如何翻译 Easydict](./How-to-translate-Easydict.md)。
-- 问题和建议请提交到 [GitHub Issues](https://github.com/tisfeng/Easydict/issues)。
+- 问题和建议请提交到 [GitHub Issues](https://github.com/ljc-c-c/YMtranslate/issues)。

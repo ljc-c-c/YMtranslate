@@ -259,6 +259,5 @@ end tell
 
 ## Contributing
 
-- See the [contribution guide](../../../CONTRIBUTING.md) for development and code contributions.
 - See [How to translate Easydict](./How-to-translate-Easydict.md) for localization contributions.
-- Report bugs and ideas in [GitHub Issues](https://github.com/tisfeng/Easydict/issues).
+- Report bugs and ideas in [GitHub Issues](https://github.com/ljc-c-c/YMtranslate/issues).

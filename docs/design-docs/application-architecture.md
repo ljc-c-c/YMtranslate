@@ -45,6 +45,4 @@ scripts/build-ymtranslate.sh     # 构建、打包、签名并安装 YMtranslate
 
 ## 文档边界
 
-- Agent 内部规则：`../agents/`。
 - 公共英文和中文指南：`../user-docs/en/` 和 `../user-docs/zh/`。
-- 当前任务计划和已完成工作记录：`../exec-plans/` 和 `../histories/`。

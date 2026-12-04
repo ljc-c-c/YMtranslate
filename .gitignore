@@ -118,3 +118,16 @@ Easydict.local.xcconfig
 
 # ONNX Runtime package used by scripts/build-ymtranslate.sh
 vendor/
+
+# Development-only files kept locally, not published: AI agent tooling and rules, task plans and
+# work records, and the GitHub issue templates and workflows inherited from Easydict
+.agents/
+.claude/
+AGENTS.md
+skills-lock.json
+CONTRIBUTING.md
+docs/agents/
+docs/references/
+docs/exec-plans/
+docs/histories/
+.github/
