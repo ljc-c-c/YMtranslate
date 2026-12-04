@@ -360,7 +360,7 @@
     CGFloat promptModeButtonWidth = 0;
     if ([self isLLLStreamService:self.service]) {
         [self.serviceModelButton sizeToFit];
-        modelButtonWidth = MIN(self.serviceModelButton.width + 12, 112 * [self windowWidthRatio]);
+        modelButtonWidth = MIN(self.serviceModelButton.width + 12, 124 * [self windowWidthRatio]);
 
         [self.promptModeButton sizeToFit];
         promptModeButtonWidth = MIN(self.promptModeButton.width + 12, 76 * [self windowWidthRatio]);
@@ -524,7 +524,10 @@
     EZStreamService *service = (EZStreamService *)self.service;
     // Relay providers prefix models with a route, e.g. `auto/deepseek-v4.1-flash`: show the model
     // only, the full name stays in the tooltip.
-    NSString *title = [service.modelDisplayName componentsSeparatedByString:@"/"].lastObject ?: @"";
+    NSString *shortName = [service.modelDisplayName componentsSeparatedByString:@"/"].lastObject ?: @"";
+    NSString *title = (service.selectableModels.count > 1 && shortName.length > 0)
+        ? [NSString stringWithFormat:@"%@ ▾", shortName]
+        : shortName;
     self.serviceModelButton.title = title;
     self.serviceModelButton.hoverTitle = title;
     self.serviceModelButton.highlightTitle = title;

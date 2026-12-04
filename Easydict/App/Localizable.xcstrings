@@ -32199,6 +32199,75 @@
           }
         }
       }
+    },
+    "service.configuration.fetch_models.multi_select_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select multiple models to quick-switch in the query window."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可多选多个常用模型，方便在翻译窗口直接切换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可多選多個常用模型，方便在翻譯視窗直接切換。"
+          }
+        }
+      }
+    },
+    "service.configuration.fetch_models.selected_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%ld selected (switchable in query window)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选 %ld 个模型（可在翻译窗口快捷切换）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已選 %ld 個模型（可在翻譯視窗快捷切換）"
+          }
+        }
+      }
+    },
+    "service.configuration.fetch_models.selected_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected (%ld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅看已选 (%ld)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅看已選 (%ld)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

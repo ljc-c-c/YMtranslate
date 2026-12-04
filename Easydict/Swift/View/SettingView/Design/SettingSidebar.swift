@@ -12,6 +12,21 @@ import SwiftUI
 
 /// App badge, search field and the grouped page list.
 struct SettingSidebar: View {
+    // MARK: Lifecycle
+
+    init(
+        selection: SettingPage,
+        allowsSearchShortcut: Bool = true,
+        onSelect: @escaping (SettingPage) -> (),
+        onPick: @escaping (SettingSearchEntry) -> ()
+    ) {
+        self.selection = selection
+        self.allowsSearchShortcut = allowsSearchShortcut
+        self.onSelect = onSelect
+        self.onPick = onPick
+        _listSelection = State(initialValue: selection)
+    }
+
     // MARK: Internal
 
     let selection: SettingPage
@@ -58,6 +73,12 @@ struct SettingSidebar: View {
         .onChange(of: query) { newValue in
             matches = index.matches(for: newValue)
         }
+        .onChange(of: selection) { newSelection in
+            // Only pull external route jumps (e.g. search or deep link) when no sidebar click is pending.
+            if pendingPage == nil, listSelection != newSelection {
+                listSelection = newSelection
+            }
+        }
     }
 
     // MARK: Private
@@ -66,23 +87,36 @@ struct SettingSidebar: View {
     @State private var matches: [SettingSearchIndex.Match] = []
     @State private var index = SettingSearchIndex()
     @State private var focusRequest = 0
+    @State private var listSelection: SettingPage
+    @State private var pendingPage: SettingPage?
+    @State private var selectionRevision = 0
 
-    private var pageList: some View {
-        List(selection: Binding<SettingPage?>(
-            get: { selection },
+    private var listSelectionBinding: Binding<SettingPage?> {
+        Binding(
+            get: { listSelection },
             set: { page in
-                guard let page, page != selection else { return }
+                guard let page, page != listSelection else { return }
+                listSelection = page
+                selectionRevision += 1
+                let revision = selectionRevision
+                pendingPage = page
                 // Swap pages after the table finishes handling the click: rebuilding the detail
                 // column from inside the selection callback re-enters AppKit layout.
                 DispatchQueue.main.async {
+                    guard revision == selectionRevision else { return }
+                    pendingPage = nil
                     onSelect(page)
                 }
             }
-        )) {
+        )
+    }
+
+    private var pageList: some View {
+        List(selection: listSelectionBinding) {
             ForEach(SettingPageGroup.sidebar) { group in
                 Section {
                     ForEach(group.pages) { page in
-                        SettingSidebarRow(page: page, isSelected: page == selection)
+                        SettingSidebarRow(page: page, isSelected: page == listSelection)
                             .tag(page)
                     }
                 } header: {
@@ -114,6 +148,9 @@ struct SettingSidebar: View {
 
     private func pick(_ match: SettingSearchIndex.Match) {
         query = ""
+        selectionRevision += 1
+        pendingPage = nil
+        listSelection = match.entry.page
         onPick(match.entry)
     }
 }

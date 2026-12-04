@@ -156,6 +156,7 @@ private struct SettingContentView: View {
                 selection: route.page,
                 allowsSearchShortcut: route.page != .shortcut,
                 onSelect: { page in
+                    guard route.page != page else { return }
                     route = SettingRoute(page: page, revision: route.revision)
                 },
                 onPick: open

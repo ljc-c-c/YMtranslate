@@ -9,6 +9,7 @@
 import Combine
 import Defaults
 import Foundation
+import SFSafeSymbols
 import SwiftUI
 
 // MARK: - StreamConfigurationView
@@ -56,6 +57,8 @@ struct StreamConfigurationView: View {
         self._apiKey = .init(service.apiKeyKey)
         self._endpoint = .init(service.endpointKey)
         self._showCustomPromptTextEditor = .init(service.enableCustomPromptKey)
+        self._validModels = .init(service.validModelsKey)
+        self._currentModel = .init(service.modelKey)
     }
 
     // MARK: Internal
@@ -84,6 +87,8 @@ struct StreamConfigurationView: View {
 
     // show system prompt and user prompt, according to service.enableCustomPrompt
     @Default var showCustomPromptTextEditor: Bool
+    @Default var validModels: [String]
+    @Default var currentModel: String
 
     var body: some View {
         ServiceConfigurationSecretSectionView(
@@ -119,7 +124,7 @@ struct StreamConfigurationView: View {
             }
 
             if showSupportedModelsSection {
-                VStack(alignment: .trailing, spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     TextEditorCell(
                         titleKey: "service.configuration.custom_openai.supported_models.title",
                         storedValueKey: service.supportedModelsKey,
@@ -129,15 +134,31 @@ struct StreamConfigurationView: View {
                     )
                     .disabled(!isEditable)
 
-                    if canFetchModels {
-                        Button {
-                            isFetchModelsPresented = true
-                        } label: {
-                            Text(fetchModelsTitle)
+                    if !configuredQuickSwitchModels.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(configuredQuickSwitchModels, id: \.self) { modelID in
+                                    quickSwitchModelPill(modelID)
+                                }
+                            }
+                            .padding(.vertical, 1)
                         }
-                        .disabled(isFetchModelsDisabled)
-                        .help(Text(fetchModelsHelp))
-                        .padding(.trailing, 10)
+                    }
+
+                    HStack(spacing: 8) {
+                        Text("service.configuration.fetch_models.multi_select_hint")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        if canFetchModels {
+                            Button {
+                                isFetchModelsPresented = true
+                            } label: {
+                                Text(fetchModelsTitle)
+                            }
+                            .disabled(isFetchModelsDisabled)
+                            .help(Text(fetchModelsHelp))
+                        }
                     }
                 }
             }
@@ -299,9 +320,67 @@ struct StreamConfigurationView: View {
             : "service.configuration.fetch_models.title"
     }
 
+    private var configuredQuickSwitchModels: [String] {
+        validModels.filter { !$0.trim().isEmpty }
+    }
+
     private var existingModelIDs: [String] {
         let storedModels = Defaults[service.supportedModelsKey]
         return service.validModels(from: storedModels)
+    }
+
+    private func quickSwitchModelPill(_ modelID: String) -> some View {
+        let isActive = modelID == currentModel
+        let displayTitle = modelID.split(separator: "/").last.map(String.init) ?? modelID
+        return HStack(spacing: 4) {
+            Button {
+                service.selectModel(modelID)
+            } label: {
+                HStack(spacing: 4) {
+                    if isActive {
+                        Image(systemSymbol: .checkmark)
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    Text(displayTitle)
+                        .font(.caption.weight(isActive ? .semibold : .regular))
+                        .lineLimit(1)
+                }
+            }
+            .buttonStyle(.plain)
+            .help(modelID)
+
+            if isEditable, configuredQuickSwitchModels.count > 1 {
+                Button {
+                    removeSupportedModel(modelID)
+                } label: {
+                    Image(systemSymbol: .xmark)
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+        .background(
+            isActive ? Color.accentColor.opacity(0.14) : Color(NSColor.quaternaryLabelColor).opacity(0.35),
+            in: Capsule()
+        )
+    }
+
+    private func removeSupportedModel(_ modelID: String) {
+        let remaining = configuredQuickSwitchModels.filter { $0 != modelID }
+        guard !remaining.isEmpty else { return }
+        service.supportedModels = service.supportedModels(from: remaining)
+        if !remaining.contains(service.model) {
+            service.selectModel(remaining[0])
+        }
+        NotificationCenter.default.postServiceUpdateNotification(
+            serviceType: service.serviceTypeWithUniqueIdentifier(),
+            windowType: service.windowType,
+            autoQuery: false
+        )
     }
 
     private func updateModels(remoteModelIDs: [String], selectedModelIDs: [String]) {
@@ -324,6 +403,14 @@ struct StreamConfigurationView: View {
             models.append(modelID)
         }
         service.supportedModels = service.supportedModels(from: models)
+        if let first = models.first, !models.contains(service.model) {
+            service.selectModel(first)
+        }
+        NotificationCenter.default.postServiceUpdateNotification(
+            serviceType: service.serviceTypeWithUniqueIdentifier(),
+            windowType: service.windowType,
+            autoQuery: false
+        )
     }
 
     private func isValidEndpoint(_ endpoint: String) -> Bool {
@@ -358,6 +445,14 @@ private struct RemoteModelsSheet: View {
             }
 
             HStack {
+                if !isLoading, errorMessage.isEmpty, !models.isEmpty {
+                    Text(String(
+                        format: String(localized: "service.configuration.fetch_models.selected_count"),
+                        selectedIDs.count
+                    ))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
                 Spacer()
                 Button("cancel", role: .cancel) {
                     dismiss()
@@ -388,15 +483,17 @@ private struct RemoteModelsSheet: View {
     @State private var selectedIDs = Set<String>()
     @State private var searchText = ""
     @State private var selectedGroup = ""
+    @State private var showSelectedOnly = false
     @State private var isLoading = true
     @State private var errorMessage = ""
 
     private var filteredModels: [RemoteModelRow] {
         let query = searchText.trim()
         return models.filter { model in
+            let matchesSelected = !showSelectedOnly || selectedIDs.contains(model.id)
             let matchesGroup = selectedGroup.isEmpty || model.groupName == selectedGroup
             let matchesSearch = query.isEmpty || model.id.localizedCaseInsensitiveContains(query)
-            return matchesGroup && matchesSearch
+            return matchesSelected && matchesGroup && matchesSearch
         }
     }
 
@@ -448,6 +545,16 @@ private struct RemoteModelsSheet: View {
                     )
                 }
                 .disabled(selectableIDs.isEmpty)
+
+                Toggle(isOn: $showSelectedOnly) {
+                    Text(String(
+                        format: String(localized: "service.configuration.fetch_models.selected_only"),
+                        selectedIDs.count
+                    ))
+                }
+                .toggleStyle(.button)
+                .disabled(selectedIDs.isEmpty && !showSelectedOnly)
+
                 Spacer()
             }
 
@@ -473,22 +580,28 @@ private struct RemoteModelsSheet: View {
     }
 
     private func modelToggle(_ model: RemoteModelRow) -> some View {
-        Toggle(isOn: binding(for: model.id)) {
-            Text(model.id)
-                .textSelection(.enabled)
-        }
-    }
-
-    private func binding(for modelID: String) -> Binding<Bool> {
-        Binding {
-            selectedIDs.contains(modelID)
-        } set: { isSelected in
+        let isSelected = selectedIDs.contains(model.id)
+        return Button {
             if isSelected {
-                selectedIDs.insert(modelID)
+                selectedIDs.remove(model.id)
             } else {
-                selectedIDs.remove(modelID)
+                selectedIDs.insert(model.id)
             }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemSymbol: isSelected ? .checkmarkSquareFill : .square)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .font(.system(size: 14))
+                Text(model.id)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
     private func toggleSelectAll() {
