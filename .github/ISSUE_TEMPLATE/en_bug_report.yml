@@ -9,13 +9,11 @@ body:
     attributes:
       label: "Please confirm the following:"
       options:
-        - label: Be sure to check out [FAQ](https://github.com/tisfeng/Easydict/wiki/FAQ)
+        - label: I have carefully read the README
           required: true
-        - label: I have carefully read the [README](https://github.com/tisfeng/Easydict#readme)
+        - label: I have searched through the issues page but couldn't find a solution.(Including issue that has been closed)
           required: true
-        - label: I have searched through the [issues](https://github.com/tisfeng/Easydict/issues) page but couldn't find a solution.(Including issue that has been closed)
-          required: true
-        - label: Easydict has been upgraded to the [latest version](https://github.com/tisfeng/Easydict/releases)
+        - label: YMtranslate has been upgraded to the latest version
           required: true
         - label: I understand and agree to the above, and understand that the project maintainer has limited energy, **issues that do not follow the rules may be ignored or closed directly**
           required: true
@@ -48,7 +46,7 @@ body:
       label: Steps to Reproduce
       description: |
         If the issue is reproducible, please provide detailed steps to reproduce it. Otherwise, the developer may not be able to locate the issue.
-        If the issue is intermittent, you can try restarting Easydict, restarting your computer, or uninstalling and reinstalling the application to see if the problem can be resolved 🤔
+        If the issue is intermittent, you can try restarting YMtranslate, restarting your computer, or uninstalling and reinstalling the application to see if the problem can be resolved 🤔
         Note: Given the limited resources of the developer, only issues that can be reliably reproduced will be addressed at this time. For non-reproducible issues, they will be simply recorded for future observation.
       placeholder: Steps to Reproduce
     validations:
@@ -68,7 +66,7 @@ body:
     id: log
     attributes:
       label: Runtime log(zip file)
-      description: "Please provide the runtime log zip file for the developer to troubleshoot: menu icon -> Help -> Export log. (Log directory: `~/Library/Application Support/com.izual.Easydict/logs/app`)"
+      description: "Please provide the runtime log zip file for the developer to troubleshoot: menu icon -> Help -> Export log. (Log directory: `~/Library/Application Support/com.izual.YMtranslate/logs/app`)"
       placeholder: Upload runtime log zip file
     validations:
       required: true

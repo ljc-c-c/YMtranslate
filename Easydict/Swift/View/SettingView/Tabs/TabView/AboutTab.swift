@@ -70,7 +70,7 @@ struct AboutTab: View {
     private var copyrightInfo: String {
         Bundle.main.localizedString(
             forKey: "NSHumanReadableCopyright",
-            value: "Copyright © 2023-2025 tisfeng. All rights reserved.",
+            value: "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors",
             table: "InfoPlist"
         )
     }

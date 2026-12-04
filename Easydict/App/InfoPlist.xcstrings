@@ -151,44 +151,44 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Copyright © 2023-2025 tisfeng. All rights reserved."
+            "state" : "translated",
+            "value" : "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copyright © 2023-2025 tisfeng. All rights reserved."
+            "value" : "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorské práva © 2023-2025 tisfeng. Všetky práva vyhradené."
+            "value" : "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copyright © 2023-2025 tisfeng. جملہ حقوق محفوظ ہیں۔"
+            "value" : "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copyright © 2023-2025 tisfeng. 保留一切权利。"
+            "value" : "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copyright © 2023-2025 tisfeng. 保留一切權利。"
+            "value" : "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copyright © 2023-2025 tisfeng. Todos los derechos reservados."
+            "value" : "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors"
           }
         }
       }

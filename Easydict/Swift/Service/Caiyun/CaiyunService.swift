@@ -33,8 +33,17 @@ public final class CaiyunService: QueryService {
         CaiyunTranslateType.supportLanguagesDictionary.toMMOrderedDictionary()
     }
 
+    /// No bundled token: requests need the user's own Caiyun token.
     public override func apiKeyRequirement() -> ServiceAPIKeyRequirement {
-        .builtIn
+        .userProvided
+    }
+
+    public override func hasPrivateAPIKey() -> Bool {
+        !token.isEmpty
+    }
+
+    public override func totalFreeQueryCharacterCount() -> Int {
+        0
     }
 
     /// Returns configuration items for the Caiyun service settings view.
@@ -121,12 +130,7 @@ public final class CaiyunService: QueryService {
 
     // ymtranslate://writeKeyValue?EZCaiyunToken=
     private var token: String {
-        let token = Defaults[.caiyunToken]
-        if !token.isEmpty {
-            return token
-        } else {
-            return caiyunToken
-        }
+        Defaults[.caiyunToken].trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

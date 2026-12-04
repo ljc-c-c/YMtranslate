@@ -1,3 +1,7 @@
-DEVELOPMENT_TEAM = 45Z6V4YD5U
-CODE_SIGN_IDENTITY = Apple Development
-CODE_SIGN_STYLE = Automatic
+// Ad-hoc signing by default. To sign with your own team, create Easydict.local.xcconfig
+// (not tracked) with e.g. DEVELOPMENT_TEAM = ABCDE12345 and CODE_SIGN_STYLE = Automatic.
+DEVELOPMENT_TEAM =
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Manual
+
+#include? "Easydict.local.xcconfig"

@@ -3589,6 +3589,62 @@
         }
       }
     },
+    "setting.about.license" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "License (GPL-3.0)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライセンス（GPL-3.0）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "许可证（GPL-3.0）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授權條款（GPL-3.0）"
+          }
+        }
+      }
+    },
+    "setting.about.license_notice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Based on Easydict by tisfeng. Released under the GPL-3.0 license, without any warranty."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tisfeng 氏の Easydict を基に改変し、GPL-3.0 ライセンスで公開しています。いかなる保証もありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于 tisfeng 的 Easydict 修改，按 GPL-3.0 协议发布，不提供任何担保。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基於 tisfeng 的 Easydict 修改，依 GPL-3.0 授權發布，不提供任何擔保。"
+          }
+        }
+      }
+    },
     "setting.about.tagline" : {
       "extractionState" : "manual",
       "localizations" : {

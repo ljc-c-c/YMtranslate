@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2263EAFAB9774FA995903ED5 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = D745440D8AB043F38B5E07B7 /* LICENSE */; };
 		BDB250567533782248C7E6D7 /* LanguageBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E37A10DF81006A2309ED952B /* LanguageBadge.swift */; };
 		C61F8ACECF5E969AC51D4F40 /* SettingTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9624A7DD8C4C0B56F03A795 /* SettingTheme.swift */; };
 		6E89E4E03D86975DA5F4F07E /* SettingGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12651A022C03AB383C4F6B65 /* SettingGlyph.swift */; };
@@ -741,6 +742,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D745440D8AB043F38B5E07B7 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = SOURCE_ROOT; };
 		E37A10DF81006A2309ED952B /* LanguageBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageBadge.swift; sourceTree = "<group>"; };
 		F9624A7DD8C4C0B56F03A795 /* SettingTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingTheme.swift; sourceTree = "<group>"; };
 		12651A022C03AB383C4F6B65 /* SettingGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingGlyph.swift; sourceTree = "<group>"; };
@@ -2291,6 +2293,7 @@
 				03B022E329231FA6001C7E63 /* PrefixHeader.pch */,
 				03B0221B29231FA6001C7E63 /* Easydict-Bridging-Header.h */,
 				03B022E429231FA6001C7E63 /* Info.plist */,
+				D745440D8AB043F38B5E07B7 /* LICENSE */,
 				03CC6C092B21B0DC0049ED29 /* Info-debug.plist */,
 			);
 			path = App;
@@ -4537,6 +4540,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2263EAFAB9774FA995903ED5 /* LICENSE in Resources */,
 				CA9CF8A72D2E6D3C000C1860 /* 人的一生_v4.json in Resources */,
 				03BFBB802923A2FA00C48725 /* white-black-icon@2x.png in Resources */,
 				031DBD792AE01E130071CF85 /* easydict in Resources */,
@@ -5346,7 +5350,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.1;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.izual.EasydictSwiftTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ymtranslate.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
@@ -5379,7 +5383,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.1;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.izual.EasydictSwiftTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ymtranslate.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -5496,7 +5500,7 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = 45Z6V4YD5U;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -5553,7 +5557,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.izual.Easydict-debug";
+				PRODUCT_BUNDLE_IDENTIFIER = com.ymtranslate.app.debug;
 				PRODUCT_MODULE_NAME = Easydict;
 				PRODUCT_NAME = "Easydict-debug";
 				RUNTIME_EXCEPTION_ALLOW_JIT = YES;
@@ -5585,7 +5589,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=macosx*]" = 45Z6V4YD5U;
+				"DEVELOPMENT_TEAM[sdk=macosx*]" = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_DEBUG_DYLIB = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -5602,7 +5606,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.izual.Easydict;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ymtranslate.app;
 				PRODUCT_MODULE_NAME = Easydict;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

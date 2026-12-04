@@ -20,7 +20,7 @@ Easydict 直接从仓库运行共享 Skills，安装内容需要可离线审查�
 
 - 普通任务不得修改受管快照或手工调整 hash；只有用户明确要求升级时才使用安装器同步。
 - 不同来源分别同步，并按下方来源基线的版本和命令核验，不递归复制上游工作目录。
-- `fireworks-tech-graph` 保持独立来源；`release-easydict` 是不进入 lock 的项目专属 Skill。
+- `fireworks-tech-graph` 保持独立来源。
 - `.claude/skills` 指向 `.agents/skills`，不是独立副本。
 - 同步后核对来源 tree、目录 hash、lock、项目专属 Skill 和符号链接，并运行风险匹配的静态
   检查与 Skill 测试。
@@ -45,7 +45,7 @@ npx -y skills@1.5.25 add \
   返回 `EPERM`，用独立的 `npm_config_cache` 运行安装器。
 - `skills-lock.json` 的内容哈希为 sha256：把 Skill 目录内全部文件按相对路径排序后拼接路径
   与内容再哈希。
-- v0.8.0 的 `submit-pr`、`review-pr`、`worktree-rebase-merge` 与项目专属 `release-easydict`
+- v0.8.0 的 `submit-pr`、`review-pr`、`worktree-rebase-merge`
   依赖同级完整安装的 `git-commit`；分支命名只在
   [统一规范](../../.agents/skills/git-commit/references/branch-naming.md)维护。
 - v0.6.3 强制双语提交的本地语言与英文标题分别使用对应语言，并保持相同的 Angular

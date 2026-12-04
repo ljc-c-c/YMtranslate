@@ -111,3 +111,10 @@ BuildTools/.swiftpm
 *.zip
 *.app
 *.dmg
+
+# Local signing overrides and profiling output
+Easydict.local.xcconfig
+*.profraw
+
+# ONNX Runtime package used by scripts/build-ymtranslate.sh
+vendor/

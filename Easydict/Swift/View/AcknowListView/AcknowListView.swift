@@ -49,6 +49,17 @@ struct AcknowListView: View {
                 title: "CoolToast",
                 repository: URL(string: "https://github.com/socoolby/CoolToast")!
             ),
+            // Bundled outside the package managers, so not in the generated list.
+            .init(
+                title: "ONNX Runtime",
+                license: "MIT",
+                repository: URL(string: "https://github.com/microsoft/onnxruntime")!
+            ),
+            .init(
+                title: "Dark Reader",
+                license: "MIT",
+                repository: URL(string: "https://github.com/darkreader/darkreader")!
+            ),
         ]
 
         acknowList?.acknowledgements += manualAcknowList

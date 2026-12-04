@@ -1,0 +1,171 @@
+#!/bin/bash
+# Build YMtranslate (a modified Easydict, GPL-3.0) and install it to /Applications.
+#
+# Usage:  bash scripts/build-ymtranslate.sh [--no-install]
+#           --no-install  build, package and sign only; prints the staged app path.
+#
+# Requirements: Xcode, CocoaPods dependencies in Pods/ (checked in), and for local OCR models
+# the ONNX Runtime 1.32.0 package: download Microsoft.ML.OnnxRuntime 1.32.0 from NuGet, unzip it
+# to vendor/onnxruntime-1.32.0 in the repository root (git-ignored), or set ORT_DIR.
+#
+# What it does:
+#   1. Release build with Xcode 26.3, ad-hoc signed (no Apple developer account needed).
+#   2. Renames the app to YMtranslate (CFBundleName and CFBundleDisplayName, incl. localizations).
+#      Safe because String+EncryptAES.swift now pins its key to "Easydict" instead of CFBundleName.
+#   3. Own bundle ID / URL scheme (com.ymtranslate.app, ymtranslate://), so it does not clash
+#      with the official Easydict. The app has no auto-update, crash reporting or analytics.
+#   4. Strips debug symbols and drops Intel code (Apple Silicon only): ~280 MB -> ~80 MB.
+#   5. Moves the previous /Applications/YMtranslate.app to the Trash and installs the new one.
+set -euo pipefail
+
+INSTALL=1
+if [ "${1:-}" = "--no-install" ]; then
+  INSTALL=0
+fi
+
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DERIVED="$HOME/Library/Developer/Xcode/DerivedData/YMtranslate"
+DEST="/Applications/YMtranslate.app"
+BUNDLE_ID="com.ymtranslate.app"
+STAGE="$(mktemp -d /tmp/ymtranslate-stage.XXXXXX)"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+PB=/usr/libexec/PlistBuddy
+
+echo "==> Building (Release)..."
+cd "$SRC_DIR"
+xcodebuild -workspace Easydict.xcworkspace -scheme Easydict -configuration Release \
+  -jobs "${YM_BUILD_JOBS:-3}" \
+  -derivedDataPath "$DERIVED" build \
+  DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGN_ENTITLEMENTS= \
+  ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon-YM "EXCLUDED_SOURCE_FILE_NAMES=Easydict-26.icon Easydict-27.icon" \
+  > "$STAGE/build.log" 2>&1 || { grep -E "error:" "$STAGE/build.log" | sort -u | head -20; echo "Build failed, full log: $STAGE/build.log"; exit 1; }
+
+echo "==> Packaging as YMtranslate..."
+APP="$STAGE/YMtranslate.app"
+ditto "$DERIVED/Build/Products/Release/Easydict.app" "$APP"
+# Incremental builds can retain the upstream icons in the product directory.
+rm -f "$APP/Contents/Resources/Easydict-26.icns" "$APP/Contents/Resources/Easydict-27.icns"
+PLIST="$APP/Contents/Info.plist"
+$PB -c "Set :CFBundleName YMtranslate" "$PLIST"
+$PB -c "Set :CFBundleDisplayName YMtranslate" "$PLIST"
+$PB -c "Set :CFBundleIdentifier $BUNDLE_ID" "$PLIST"
+$PB -c "Set :CFBundleURLTypes:0:CFBundleURLName $BUNDLE_ID" "$PLIST"
+$PB -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 ymtranslate" "$PLIST"
+# Permission prompts in Info.plist itself (used when no localization overrides them).
+/usr/bin/python3 -I - "$PLIST" <<'PY'
+import plistlib, sys
+path = sys.argv[1]
+with open(path, "rb") as f:
+    info = plistlib.load(f)
+for key, value in info.items():
+    if key.endswith("UsageDescription") and isinstance(value, str):
+        info[key] = value.replace("Easydict", "YMtranslate")
+with open(path, "wb") as f:
+    plistlib.dump(info, f)
+PY
+for strings in "$APP"/Contents/Resources/*.lproj/InfoPlist.strings; do
+  if plutil -convert xml1 -o - "$strings" 2>/dev/null | grep -q "CFBundle\(Display\)\{0,1\}Name"; then
+    plutil -convert xml1 "$strings"
+    for key in CFBundleName CFBundleDisplayName; do
+      $PB -c "Set :$key YMtranslate" "$strings" 2>/dev/null || true
+    done
+  fi
+done
+# Interface texts and permission prompts say "Easydict" (e.g. "enable Easydict in System Settings");
+# rename them in the packaged translations only. Values are changed, lookup keys are left alone.
+/usr/bin/python3 -I - "$APP/Contents/Resources" <<'PY'
+import pathlib, plistlib, subprocess, sys
+for path in pathlib.Path(sys.argv[1]).glob("*.lproj/*.strings"):
+    if path.name not in ("Localizable.strings", "InfoPlist.strings"):
+        continue
+    xml = subprocess.run(["plutil", "-convert", "xml1", "-o", "-", str(path)], capture_output=True)
+    if xml.returncode != 0:
+        continue
+    table = plistlib.loads(xml.stdout)
+    # Attribution must keep naming the original project.
+    keep = {"NSHumanReadableCopyright", "setting.about.license_notice"}
+    changed = {k: (v if k in keep else v.replace("Easydict", "YMtranslate")) for k, v in table.items() if isinstance(v, str)}
+    if changed != {k: v for k, v in table.items() if isinstance(v, str)}:
+        table.update(changed)
+        path.write_bytes(plistlib.dumps(table, fmt=plistlib.FMT_XML))
+PY
+
+echo "==> Bundling ONNX Runtime (local OCR models)..."
+ORT_VERSION="1.32.0"
+if [ -z "${ORT_DIR:-}" ]; then
+  ORT_DIR="$SRC_DIR/vendor/onnxruntime-$ORT_VERSION"
+  # Also accept a vendor/ folder next to the repository.
+  [ -d "$ORT_DIR" ] || ORT_DIR="$SRC_DIR/../vendor/onnxruntime-$ORT_VERSION"
+fi
+ORT_DYLIB="$ORT_DIR/runtimes/osx-arm64/native/libonnxruntime.dylib"
+if [ -f "$ORT_DYLIB" ]; then
+  mkdir -p "$APP/Contents/Frameworks"
+  cp "$ORT_DYLIB" "$APP/Contents/Frameworks/libonnxruntime.dylib"
+  # MIT license notices of the bundled runtime.
+  cp "$SRC_DIR/ThirdPartyLicenses/onnxruntime/LICENSE" "$APP/Contents/Resources/onnxruntime-LICENSE.txt"
+  cp "$SRC_DIR/ThirdPartyLicenses/onnxruntime/ThirdPartyNotices.txt" "$APP/Contents/Resources/onnxruntime-ThirdPartyNotices.txt"
+else
+  echo "    warning: $ORT_DYLIB missing, local OCR models will be unavailable"
+fi
+
+echo "==> Slimming (strip symbols, Apple Silicon only)..."
+BIN="$APP/Contents/MacOS/Easydict"
+lipo "$BIN" -thin arm64 -output "$BIN.arm64" && mv "$BIN.arm64" "$BIN"
+strip -x "$BIN" 2>/dev/null || true
+while IFS= read -r -d '' f; do
+  if lipo -info "$f" 2>/dev/null | grep -q x86_64; then lipo "$f" -thin arm64 -output "$f.thin" && mv "$f.thin" "$f"; fi
+done < <(find "$APP/Contents/Frameworks" -type f -print0)
+echo "==> Signing..."
+# Sign with a stable certificate so macOS keeps Accessibility / Screen Recording permissions
+# across reinstalls. Ad-hoc signatures are identified by a per-build hash (cdhash), so every
+# rebuild would look like a new app. Uses the first valid "Apple Development" identity in the
+# keychain (an expired one may sit next to it, so pick by hash); falls back to ad-hoc.
+SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null | awk '/Apple Development/ {print $2; exit}')"
+if [ -z "$SIGN_ID" ]; then
+  echo "    warning: no valid Apple Development certificate, signing ad-hoc (permissions reset on reinstall)"
+  SIGN_ID="-"
+fi
+for fw in "$APP"/Contents/Frameworks/*; do
+  codesign --force --deep --sign "$SIGN_ID" --timestamp=none \
+    --preserve-metadata=identifier,entitlements,flags,runtime "$fw" >/dev/null
+done
+codesign --force --sign "$SIGN_ID" --timestamp=none \
+  --preserve-metadata=entitlements,flags,runtime "$APP" >/dev/null
+codesign --verify --deep --strict "$APP"
+
+if [ "$INSTALL" -eq 0 ]; then
+  echo "==> Done (not installed): $APP"
+  exit 0
+fi
+
+echo "==> Installing to $DEST ..."
+osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
+sleep 2
+pkill -f "$DEST/Contents/MacOS/" 2>/dev/null || true
+if [ -e "$DEST" ]; then
+  # Move the old copy to the Trash (recoverable). Fall back to moving it there directly.
+  osascript -e "tell application \"Finder\" to delete POSIX file \"$DEST\"" >/dev/null 2>&1 \
+    || mv "$DEST" "$HOME/.Trash/YMtranslate $(date +%Y%m%d-%H%M%S).app"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$DEST" ] || break; sleep 0.5; done
+fi
+if ! ditto "$APP" "$DEST"; then
+  echo "Install failed. The new build is still at: $APP"
+  echo "The previous version is in the Trash (Put Back restores it)."
+  exit 1
+fi
+# ditto keeps the build product's old folder dates; Finder keys its icon cache on them, so it would
+# keep showing an earlier icon. Fresh dates make Finder and the Dock read the current icon.
+touch "$DEST" "$DEST/Contents" "$DEST/Contents/Info.plist"
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST"
+
+# Clean up settings of the removed crash reporting, analytics and update features.
+for key in EZConfiguration_kAllowCrashLogKey EZConfiguration_kAllowAnalyticsKey EZConfiguration_kIncludeBetaUpdatesKey \
+  SUEnableAutomaticChecks SUAutomaticallyUpdate SUHasLaunchedBefore SULastCheckTime SUUpdateGroupIdentifier; do
+  defaults delete "$BUNDLE_ID" "$key" >/dev/null 2>&1 || true
+done
+
+# Refresh the Spotlight / launcher index so the new name shows up.
+mdimport "$DEST" 2>/dev/null || true
+
+open "$DEST"
+echo "==> Done: $(du -sh "$DEST" | cut -f1) installed at $DEST (staging dir: $STAGE)"

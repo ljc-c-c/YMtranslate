@@ -220,8 +220,8 @@ final class QueryServiceFactory: NSObject {
         .init(.baidu, BaiduService.self, "baidu_translate"),
         .init(.bing, BingService.self, "bing_translate", apiKeyRequirement: .none),
         .init(.volcano, VolcanoService.self, "volcano_translate"),
-        .init(.niuTrans, NiuTransService.self, "niuTrans_translate", apiKeyRequirement: .builtIn),
-        .init(.caiyun, CaiyunService.self, "caiyun_translate", apiKeyRequirement: .builtIn),
+        .init(.niuTrans, NiuTransService.self, "niuTrans_translate"),
+        .init(.caiyun, CaiyunService.self, "caiyun_translate"),
         .init(.alibaba, AliService.self, "ali_translate"),
         .init(.doubao, DoubaoService.self, "doubao_translate"),
     ]

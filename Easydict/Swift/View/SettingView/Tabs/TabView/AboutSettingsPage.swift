@@ -26,6 +26,14 @@ struct AboutSettingsPage: View {
                 ) {
                     HostWindowManager.shared.showAcknowWindow()
                 }
+                SettingDivider()
+                linkRow(
+                    glyph: .pageAbout,
+                    tint: .slate,
+                    title: "setting.about.license"
+                ) {
+                    openLicense()
+                }
             }
         }
     }
@@ -42,7 +50,7 @@ struct AboutSettingsPage: View {
     private var copyrightInfo: String {
         Bundle.main.localizedString(
             forKey: "NSHumanReadableCopyright",
-            value: "Copyright © 2023-2025 tisfeng. All rights reserved.",
+            value: "Copyright © 2023-2025 tisfeng · © 2026 YMtranslate contributors",
             table: "InfoPlist"
         )
     }
@@ -77,6 +85,12 @@ struct AboutSettingsPage: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+            // GPL-3.0 section 5(d): origin, license and the absence of warranty.
+            Text("setting.about.license_notice")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 26)
@@ -99,6 +113,17 @@ struct AboutSettingsPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SettingPressButtonStyle())
+    }
+
+    /// Opens the bundled GPL-3.0 text in TextEdit.
+    private func openLicense() {
+        guard let url = Bundle.main.url(forResource: "LICENSE", withExtension: nil) else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        if let textEdit = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit") {
+            NSWorkspace.shared.open([url], withApplicationAt: textEdit, configuration: configuration)
+        } else {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     /// One short wiggle of the mascot, on arrival and on click.

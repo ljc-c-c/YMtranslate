@@ -49,12 +49,17 @@ class NiuTransService: QueryService {
 
     // MARK: - API Key
 
+    /// No bundled key: requests need the user's own NiuTrans API key.
     override func apiKeyRequirement() -> ServiceAPIKeyRequirement {
-        .builtIn
+        .userProvided
+    }
+
+    override func hasPrivateAPIKey() -> Bool {
+        !apiKey.isEmpty
     }
 
     override func totalFreeQueryCharacterCount() -> Int {
-        1000 * 10000
+        0
     }
 
     // MARK: - Supported Languages
@@ -153,11 +158,7 @@ class NiuTransService: QueryService {
 
     private var apiKey: String {
         // ymtranslate://writeKeyValue?EZNiuTransAPIKey=
-        let key = Defaults[.niuTransAPIKey]
-        if key.isEmpty {
-            return niutransAPIKey
-        }
-        return key
+        Defaults[.niuTransAPIKey].trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
