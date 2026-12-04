@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import SFSafeSymbols
 
 // MARK: - PopupMenuItem
 
@@ -65,6 +66,12 @@ final class PopupMenu: NSObject {
         highlight(index)
     }
 
+    fileprivate func rowDidUnhover(_ index: Int) {
+        if highlightedIndex == index {
+            highlight(nil)
+        }
+    }
+
     fileprivate func rowDidClick(_ index: Int) {
         choose(index)
     }
@@ -72,16 +79,19 @@ final class PopupMenu: NSObject {
     // MARK: Private
 
     private enum Metrics {
-        static let rowHeight: CGFloat = 26
+        static let cornerRadius: CGFloat = 8
+        static let rowCornerRadius: CGFloat = 4
+        static let inset: CGFloat = 4
+        static let rowHeight: CGFloat = 22
         static let separatorHeight: CGFloat = 9
-        static let inset: CGFloat = 5
-        static let checkColumn: CGFloat = 22
-        static let trailingPadding: CGFloat = 14
-        static let minWidth: CGFloat = 120
-        static let maxWidth: CGFloat = 320
-        static let maxHeight: CGFloat = 360
+        static let checkColumn: CGFloat = 20
+        static let labelTrailingInset: CGFloat = 10
+        static let minWidth: CGFloat = 84
+        static let maxWidth: CGFloat = 300
+        static let maxHeight: CGFloat = 320
         static let gap: CGFloat = 4
-        static let font = NSFont.systemFont(ofSize: 13)
+        static let slideOffset: CGFloat = 4
+        static let font = NSFont.systemFont(ofSize: 12.5)
     }
 
     private static var current: PopupMenu?
@@ -101,20 +111,37 @@ final class PopupMenu: NSObject {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
+    /// Nine-slice rounded mask so WindowServer clips both the behind-window blur and the drop shadow.
+    private func roundedMaskImage(cornerRadius: CGFloat) -> NSImage {
+        let edge = cornerRadius * 2 + 1
+        let size = NSSize(width: edge, height: edge)
+        let image = NSImage(size: size, flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(
+            top: cornerRadius,
+            left: cornerRadius,
+            bottom: cornerRadius,
+            right: cornerRadius
+        )
+        image.resizingMode = .stretch
+        return image
+    }
+
     private func present(in window: NSWindow) {
         guard let anchor else { return }
         parentWindow = window
 
-        // Size from the content.
+        // Size from the content, staying flush with compact trigger buttons when text is short.
         let textWidth = items.map { ($0.title as NSString).size(withAttributes: [.font: Metrics.font]).width }
             .max() ?? 0
+        // NSTextField adds ~4pt of horizontal cell padding around measured string width.
+        let contentWidth = ceil(textWidth) + 4 + Metrics.checkColumn + Metrics.labelTrailingInset + Metrics.inset * 2
         let width = min(
             Metrics.maxWidth,
-            max(
-                Metrics.minWidth,
-                anchor.bounds.width,
-                ceil(textWidth) + Metrics.checkColumn + Metrics.trailingPadding + Metrics.inset * 2
-            )
+            max(Metrics.minWidth, ceil(anchor.bounds.width), contentWidth)
         )
         let contentHeight = items.reduce(Metrics.inset * 2) { height, item in
             height + Metrics.rowHeight + (item.hasSeparatorBefore ? Metrics.separatorHeight : 0)
@@ -138,6 +165,7 @@ final class PopupMenu: NSObject {
             backing: .buffered,
             defer: false
         )
+        panel.appearance = window.effectiveAppearance
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -149,16 +177,15 @@ final class PopupMenu: NSObject {
         background.material = .menu
         background.blendingMode = .behindWindow
         background.state = .active
-        background.wantsLayer = true
-        background.layer?.cornerRadius = 10
-        background.layer?.masksToBounds = true
-        background.layer?.borderWidth = 1 / (window.backingScaleFactor > 0 ? window.backingScaleFactor : 2)
-        background.layer?.borderColor = NSColor.separatorColor.cgColor
+        background.maskImage = roundedMaskImage(cornerRadius: Metrics.cornerRadius)
         panel.contentView = background
 
         let scrollView = NSScrollView(frame: background.bounds)
         scrollView.autoresizingMask = [.width, .height]
         scrollView.drawsBackground = false
+        scrollView.wantsLayer = true
+        scrollView.layer?.cornerRadius = Metrics.cornerRadius
+        scrollView.layer?.masksToBounds = true
         scrollView.hasVerticalScroller = contentHeight > height
         scrollView.scrollerStyle = .overlay
         scrollView.verticalScrollElasticity = contentHeight > height ? .allowed : .none
@@ -184,6 +211,8 @@ final class PopupMenu: NSObject {
                 index: index,
                 font: Metrics.font,
                 checkColumn: Metrics.checkColumn,
+                trailingInset: Metrics.labelTrailingInset,
+                cornerRadius: Metrics.rowCornerRadius,
                 menu: self
             )
             document.addSubview(row)
@@ -195,33 +224,37 @@ final class PopupMenu: NSObject {
             document.scrollToVisible(checked.frame.insetBy(dx: 0, dy: -Metrics.rowHeight))
         }
 
+        let borderView = PopupMenuBorderView(frame: background.bounds, cornerRadius: Metrics.cornerRadius)
+        borderView.autoresizingMask = [.width, .height]
+        background.addSubview(borderView)
+
         window.addChildWindow(panel, ordered: .above)
         installMonitors()
         animateIn(opensUpward: opensUpward)
     }
 
     private func animateIn(opensUpward: Bool) {
-        guard let panel, let layer = panel.contentView?.layer else { return }
+        guard let panel else { return }
+        let targetFrame = panel.frame
+        if !reducesMotion {
+            var startFrame = targetFrame
+            startFrame.origin.y += opensUpward ? -Metrics.slideOffset : Metrics.slideOffset
+            panel.setFrame(startFrame, display: false)
+        }
         panel.alphaValue = 0
         panel.orderFront(nil)
+        panel.invalidateShadow()
+
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.16
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            context.duration = reducesMotion ? 0.11 : 0.14
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
             panel.animator().alphaValue = 1
+            if !reducesMotion {
+                panel.animator().setFrame(targetFrame, display: true)
+            }
+        } completionHandler: {
+            panel.invalidateShadow()
         }
-        guard !reducesMotion else { return }
-        // Grow from the edge next to the anchor.
-        let size = layer.bounds.size
-        let pivot = CGPoint(x: size.width / 2, y: opensUpward ? 0 : size.height)
-        var transform = CATransform3DMakeTranslation(pivot.x, pivot.y, 0)
-        transform = CATransform3DScale(transform, 0.94, 0.94, 1)
-        transform = CATransform3DTranslate(transform, -pivot.x, -pivot.y, 0)
-        let grow = CABasicAnimation(keyPath: "transform")
-        grow.fromValue = NSValue(caTransform3D: transform)
-        grow.toValue = NSValue(caTransform3D: CATransform3DIdentity)
-        grow.duration = 0.18
-        grow.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1)
-        layer.add(grow, forKey: "ez_grow")
     }
 
     private func installMonitors() {
@@ -235,6 +268,7 @@ final class PopupMenu: NSObject {
                 return event
             }
             dismiss(animated: true)
+            swallowNextMouseUp(for: event.type)
             // Like a menu: the click that closes it does nothing else.
             return nil
         }
@@ -253,6 +287,40 @@ final class PopupMenu: NSObject {
                 name: NSWindow.willCloseNotification,
                 object: parentWindow
             )
+        }
+    }
+
+    /// Consumes the matching mouseUp after a menu-dismissing mouseDown so EZButton
+    /// (which triggers on mouseUp whenever hovered) does not immediately reopen the menu.
+    private func swallowNextMouseUp(for mouseDownType: NSEvent.EventType) {
+        let upMask: NSEvent.EventTypeMask = switch mouseDownType {
+        case .rightMouseDown: .rightMouseUp
+        case .otherMouseDown: .otherMouseUp
+        default: .leftMouseUp
+        }
+        var localMonitor: Any?
+        var globalMonitor: Any?
+        let cleanup = {
+            if let localMonitor {
+                NSEvent.removeMonitor(localMonitor)
+            }
+            if let globalMonitor {
+                NSEvent.removeMonitor(globalMonitor)
+            }
+            localMonitor = nil
+            globalMonitor = nil
+        }
+        localMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [upMask, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { event in
+            let isMatchingUp = event.type == .leftMouseUp
+                || event.type == .rightMouseUp
+                || event.type == .otherMouseUp
+            cleanup()
+            return isMatchingUp ? nil : event
+        }
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: upMask) { _ in
+            cleanup()
         }
     }
 
@@ -307,12 +375,12 @@ final class PopupMenu: NSObject {
     private func choose(_ index: Int) {
         guard !isClosing, items.indices.contains(index), items[index].isEnabled else { return }
         isClosing = true
-        // A short blink of the chosen row, like a menu, then close.
+        // A brief confirmation blink like a native macOS menu, then close.
         let row = rows[index]
         row.isHighlighted = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
             row.isHighlighted = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [self] in
                 isClosing = false
                 dismiss(animated: true)
                 onSelect(index)
@@ -341,7 +409,8 @@ final class PopupMenu: NSObject {
             return
         }
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
+            context.duration = 0.10
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
             panel.animator().alphaValue = 0
         } completionHandler: {
             close()
@@ -357,6 +426,51 @@ private final class PopupMenuPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+// MARK: - PopupMenuBorderView
+
+/// Draws a crisp 1px rounded hairline inside the menu mask without fighting NSVisualEffectView's layer.
+private final class PopupMenuBorderView: NSView {
+    // MARK: Lifecycle
+
+    init(frame: NSRect, cornerRadius: CGFloat) {
+        self.cornerRadius = cornerRadius
+        super.init(frame: frame)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    // MARK: Internal
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        let lineWidth = 1 / max(scale, 1)
+        let insetRect = bounds.insetBy(dx: lineWidth / 2, dy: lineWidth / 2)
+        let path = NSBezierPath(
+            roundedRect: insetRect,
+            xRadius: max(cornerRadius - lineWidth / 2, 0),
+            yRadius: max(cornerRadius - lineWidth / 2, 0)
+        )
+        path.lineWidth = lineWidth
+        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let borderColor = isDark
+            ? NSColor(white: 1, alpha: 0.14)
+            : NSColor(white: 0, alpha: 0.10)
+        borderColor.setStroke()
+        path.stroke()
+    }
+
+    // MARK: Private
+
+    private let cornerRadius: CGFloat
+}
+
 // MARK: - PopupMenuDocumentView
 
 private final class PopupMenuDocumentView: NSView {
@@ -368,18 +482,29 @@ private final class PopupMenuDocumentView: NSView {
 private final class PopupMenuRow: NSView {
     // MARK: Lifecycle
 
-    init(frame: NSRect, item: PopupMenuItem, index: Int, font: NSFont, checkColumn: CGFloat, menu: PopupMenu) {
+    init(
+        frame: NSRect,
+        item: PopupMenuItem,
+        index: Int,
+        font: NSFont,
+        checkColumn: CGFloat,
+        trailingInset: CGFloat,
+        cornerRadius: CGFloat,
+        menu: PopupMenu
+    ) {
         self.item = item
         self.index = index
         self.ownerMenu = menu
         super.init(frame: frame)
         wantsLayer = true
-        layer?.cornerRadius = 6
+        layer?.cornerRadius = cornerRadius
         toolTip = item.toolTip
 
-        let check = NSImageView(frame: NSRect(x: 6, y: (frame.height - 14) / 2, width: 14, height: 14))
-        check.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
+        let check = NSImageView(frame: NSRect(x: 4, y: 0, width: checkColumn - 6, height: frame.height))
+        check.image = NSImage(systemSymbol: .checkmark, accessibilityDescription: nil)
+            .withSymbolConfiguration(.init(pointSize: 9.5, weight: .semibold))
+        check.imageScaling = .scaleNone
+        check.imageAlignment = .alignCenter
         check.contentTintColor = .labelColor
         check.isHidden = !item.isChecked
         addSubview(check)
@@ -391,8 +516,8 @@ private final class PopupMenuRow: NSView {
         label.sizeToFit()
         label.frame = NSRect(
             x: checkColumn,
-            y: (frame.height - label.frame.height) / 2,
-            width: frame.width - checkColumn - 8,
+            y: floor((frame.height - label.frame.height) / 2),
+            width: frame.width - checkColumn - trailingInset,
             height: label.frame.height
         )
         addSubview(label)
@@ -429,6 +554,10 @@ private final class PopupMenuRow: NSView {
         ownerMenu?.rowDidHover(index)
     }
 
+    override func mouseExited(with event: NSEvent) {
+        ownerMenu?.rowDidUnhover(index)
+    }
+
     override func mouseUp(with event: NSEvent) {
         if bounds.contains(convert(event.locationInWindow, from: nil)) {
             ownerMenu?.rowDidClick(index)
@@ -449,7 +578,7 @@ private final class PopupMenuRow: NSView {
     private func updateHighlight() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let fill = NSColor(white: isDark ? 1 : 0, alpha: isDark ? 0.12 : 0.07)
+            let fill = NSColor(white: isDark ? 1 : 0, alpha: isDark ? 0.14 : 0.08)
             layer?.backgroundColor = isHighlighted && item.isEnabled ? fill.cgColor : NSColor.clear.cgColor
         }
     }
