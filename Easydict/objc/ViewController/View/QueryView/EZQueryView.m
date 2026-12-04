@@ -171,8 +171,12 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
     [textCopyButton setClickBlock:^(EZButton *_Nonnull button) {
         MMLogInfo(@"copyActionBlock");
         mm_strongify(self);
+        NSString *text = self.copiedText;
         if (self.copyTextBlock) {
-            self.copyTextBlock(self.copiedText);
+            self.copyTextBlock(text);
+        }
+        if (text.length > 0) {
+            [(EZCopyButton *)button showCopiedFeedback];
         }
     }];
     textCopyButton.mas_key = @"queryView_copyButton";
@@ -310,6 +314,12 @@ static const NSTimeInterval EZAutoQueryWhenTextChangedDelay = 0.8;
 
 - (CGFloat)heightOfQueryView {
     return [self heightOfTextView] + EZQueryViewExceptInputViewHeight;
+}
+
+- (void)showCopiedFeedback {
+    if ([self.textCopyButton isKindOfClass:EZCopyButton.class]) {
+        [(EZCopyButton *)self.textCopyButton showCopiedFeedback];
+    }
 }
 
 - (void)setClearButtonHidden:(BOOL)hidden {

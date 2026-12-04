@@ -837,6 +837,9 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
 - (void)copyQueryText {
     [self.inputText ns_copyAndShowToast:YES];
+    if (self.inputText.length > 0) {
+        [self.queryView showCopiedFeedback];
+    }
 }
 
 - (void)copyFirstTranslatedText {

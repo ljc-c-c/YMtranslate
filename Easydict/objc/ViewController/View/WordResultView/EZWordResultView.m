@@ -934,6 +934,9 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
     [textCopyButton setClickBlock:^(EZButton *_Nonnull button) {
         MMLogInfo(@"copyActionBlock");
         [result.copiedText ns_copyAndShowToast:YES];
+        if (result.copiedText.length > 0) {
+            [(EZCopyButton *)button showCopiedFeedback];
+        }
     }];
     textCopyButton.mas_key = @"result_copyButton";
 

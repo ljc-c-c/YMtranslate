@@ -12,6 +12,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface EZCopyButton : EZHoverButton
 
+/// Animates a temporary green checkmark and floating "Copied" capsule above the button.
+- (void)showCopiedFeedback;
+
 @end
 
 NS_ASSUME_NONNULL_END

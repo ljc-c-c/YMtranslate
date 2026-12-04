@@ -70,6 +70,9 @@ static NSTimeInterval const EZDelayDetectTextLanguageInterval = 1.0;
 /// Cancel the pending auto-query-while-typing debounce.
 - (void)cancelAutoQuery;
 
+/// Shows copy feedback on the query card's copy button.
+- (void)showCopiedFeedback;
+
 @end
 
 NS_ASSUME_NONNULL_END
