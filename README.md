@@ -21,6 +21,8 @@ YMtranslate is modified from [Easydict](https://github.com/tisfeng/Easydict). Se
 and see results from several dictionaries, translators and AI services at once, such as Bilibili Translate (Index-Translate) and
 Youdao in the screenshots above.
 
+See the [macOS feature demos](./功能演示/README.md) for screenshots and recordings.
+
 ## ✨ Highlights
 
 ### Offline OCR models that read better than the system OCR
