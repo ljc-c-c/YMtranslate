@@ -20,6 +20,13 @@
     [toast showCoolToast:message];
 }
 
++ (void)showCenteredToast:(NSString *)message {
+    EZToast *toast = [self toast];
+    toast.toastPostion = CTPositionCenter;
+    toast.window.ignoresMouseEvents = YES;
+    [toast showCoolToast:message];
+}
+
 /// Show only text.
 + (void)showText:(NSString *)message {
     EZToast *toast = [EZToast toast];

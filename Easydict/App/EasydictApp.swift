@@ -143,6 +143,7 @@ struct EasydictApp: App {
     @MainActor
     private static func performPostLaunchTasks() {
         GitHubCopilotModelStore.shared.startAutomaticRefresh()
+        MangaDexTranslation.shared.readerPreferencesDidChange()
     }
 
     /// Persist queued writes synchronously; an asynchronous task may not run before exit.

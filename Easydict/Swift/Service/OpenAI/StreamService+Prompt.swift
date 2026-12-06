@@ -31,7 +31,7 @@ extension StreamService {
     func translationMessages(_ chatQuery: ChatQueryParam) -> [ChatMessage] {
         let (text, sourceLanguage, targetLanguage, _, enableSystemPrompt) = chatQuery.unpack()
 
-        let mode = TranslationPromptModeStore.activeMode
+        let mode = translationPromptModeOverride ?? TranslationPromptModeStore.activeMode
         let resolvedSystem = replaceCustomPromptWithVariable(mode.systemPrompt)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let customUser = replaceCustomPromptWithVariable(mode.userPrompt)

@@ -219,7 +219,7 @@ final class SelectionWorkflow {
         Task {
             do {
                 let selectedText = try await systemUtility?.getSelectedText(strategy: .shortcut)
-                logInfo("Get selected text by simulated key success: \(selectedText ?? "")")
+                logInfo("Get selected text by simulated key success")
                 let isEditable = systemUtility?.isFocusedTextField() ?? false
                 isSelectedTextEditable = isEditable
                 completion(.init(

@@ -11,6 +11,12 @@
 #import "NSView+EZAnimatedHidden.h"
 
 
+@interface EZDetectLanguageButton ()
+
+- (void)updateAttributedTitleForDarkMode:(BOOL)isDarkMode;
+
+@end
+
 @implementation EZDetectLanguageButton
 
 - (instancetype)initWithFrame:(NSRect)frameRect {
@@ -27,6 +33,11 @@
     [EZGlassStyle styleChipButton:self];
     
     mm_weakify(self);
+    [self executeOnAppearanceChange:^(EZDetectLanguageButton *button, BOOL isDarkMode) {
+        if (button.detectedLanguage.length > 0) {
+            [button updateAttributedTitleForDarkMode:isDarkMode];
+        }
+    }];
     [self setClickBlock:^(EZButton *_Nonnull button) {
         mm_strongify(self);
         
@@ -43,8 +54,15 @@
     }
     
     [self setAnimatedHidden:NO];
-    
-    NSString *detectLanguageTitle = [EZLanguageManager.shared showingLanguageName:detectedLanguage];
+    BOOL isDark = [self.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+        NSAppearanceNameDarkAqua,
+        NSAppearanceNameAqua,
+    ]] == NSAppearanceNameDarkAqua;
+    [self updateAttributedTitleForDarkMode:isDark];
+}
+
+- (void)updateAttributedTitleForDarkMode:(BOOL)isDarkMode {
+    NSString *detectLanguageTitle = [EZLanguageManager.shared showingLanguageName:self.detectedLanguage];
 
     // Button title format: Detected English
     NSFont *titleFont = [NSFont systemFontOfSize:11];
@@ -54,12 +72,12 @@
     NSMutableAttributedString *attrTitle = [[NSMutableAttributedString alloc] initWithString:fullTitle
                                                                                    attributes:@{
         NSFontAttributeName : titleFont,
-        NSForegroundColorAttributeName : NSColor.secondaryLabelColor,
+        NSForegroundColorAttributeName : [EZGlassStyle iconTintColor:isDarkMode],
     }];
     
     NSRange languageRange = NSMakeRange(detectedTitle.length + 1, detectLanguageTitle.length);
     [attrTitle addAttributes:@{
-        NSForegroundColorAttributeName : NSColor.labelColor,
+        NSForegroundColorAttributeName : [EZGlassStyle primaryTextColor],
     } range:languageRange];
     self.attributedTitle = attrTitle;
     
@@ -80,9 +98,10 @@
     [languages removeObject:EZLanguageAuto];
     NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray arrayWithCapacity:languages.count];
     for (EZLanguage language in languages) {
-        NSString *languageNameWithFlag = [languageManager showingLanguageNameWithFlag:language];
-        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:languageNameWithFlag
-                                                         checked:[language isEqualToString:self.detectedLanguage]]];
+        EZPopupMenuItem *item = [[EZPopupMenuItem alloc] initWithTitle:[languageManager showingLanguageName:language]
+                                                               checked:[language isEqualToString:self.detectedLanguage]];
+        item.image = [languageManager languageBadgeImage:language];
+        [items addObject:item];
     }
     mm_weakify(self);
     [EZPopupMenu showItems:items fromView:self onSelect:^(NSInteger index) {

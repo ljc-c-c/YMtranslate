@@ -99,7 +99,7 @@
     self.serviceModelButton.lineBreakMode = NSLineBreakByTruncatingTail;
     [EZGlassStyle styleChipButton:self.serviceModelButton];
     [self.serviceModelButton executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
-        button.titleColor = NSColor.secondaryLabelColor;
+        button.titleColor = [EZGlassStyle iconTintColor:isDarkMode];
     }];
     self.serviceModelButton.mas_key = @"modelButton";
 

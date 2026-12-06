@@ -53,11 +53,7 @@
 
     // good / girl
     [routes addRoute:@"*" handler:^BOOL(NSDictionary *parameters) {
-        MMLogInfo(@"parameters: %@", parameters);
-
         NSURL *URL = parameters[JLRouteURLKey];
-        MMLogInfo(@"URL: %@", URL);
-
         NSString *queryText = [self extractQueryTextFromURL:URL];
         [self showFloatingWindowAndAutoQueryText:queryText];
 
@@ -107,10 +103,6 @@
     NSURL *URL = [NSURL URLWithString:[urlString ns_encodeIncludingAmpersandSafely]];
 
     // ymtranslate://query?text=good, ymtranslate://query?text=你好
-    if ([URL.scheme containsString:EZAppScheme]) {
-        MMLogInfo(@"handle URL: %@", URL);
-    }
-
     [JLRoutes routeURL:URL];
 }
 

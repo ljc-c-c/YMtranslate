@@ -45,15 +45,10 @@ void parseArmguments(void) {
     } else {
         NSString *query_text = [[arguments firstObjectForSignature:queryTextSig] description];
         if (query_text) {
-            MMLogInfo(@"queryText: %@", query_text);
             queryText(query_text);
         }
         
         NSString *detect_text = [[arguments firstObjectForSignature:detectTextSig] description];
-        if (detect_text) {
-            MMLogInfo(@"detectText: %@", detect_text);
-        }
-        
         if (detect_text) {
             delay_block(^{
                 [EZWindowManager.shared detectQueryText:detect_text completion:^(NSString * _Nonnull language) {

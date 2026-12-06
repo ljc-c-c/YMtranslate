@@ -116,16 +116,23 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 /// 用代码创建 NSViewController 貌似不会自动创建 view，需要手动初始化
 - (void)loadView {
     CGRect frame = [[EZLayoutManager shared] windowFrameWithType:self.windowType];
-    // Frosted-glass root view; the cards are drawn on top of it.
-    NSVisualEffectView *glassView = [EZBaseQueryWindow glassBackgroundView];
-    glassView.frame = frame;
-    self.view = glassView;
-    self.view.wantsLayer = YES;
-    self.view.layer.cornerRadius = EZCornerRadius_8;
+    NSView *rootView = [[NSView alloc] initWithFrame:frame];
+    rootView.wantsLayer = YES;
+    rootView.layer.cornerRadius = EZCornerRadius_8;
     // Round only the bottom corners (layer y-axis points up): the top edge meets the titlebar
     // glass, and rounding it would leave see-through notches between the two.
-    self.view.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
-    self.view.layer.masksToBounds = YES;
+    rootView.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+    rootView.layer.masksToBounds = YES;
+
+    NSVisualEffectView *glassView = [EZBaseQueryWindow glassBackgroundView];
+    [rootView addSubview:glassView];
+    [glassView mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.edges.equalTo(rootView);
+    }];
+    [glassView executeOnAppearanceChange:^(NSVisualEffectView *view, BOOL isDarkMode) {
+        view.hidden = AppThemeHelper.shared.isMangaInk;
+    }];
+    self.view = rootView;
 }
 
 
@@ -443,7 +450,6 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
         NSTableView *tableView = [[EZQueryTableView alloc] initWithFrame:self.scrollView.bounds];
         _tableView = tableView;
         tableView.wantsLayer = YES;
-        tableView.layer.drawsAsynchronously = YES;
 
         tableView.backgroundColor = NSColor.clearColor;
 
@@ -655,6 +661,12 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     };
     void (^ocrCompletion)(EZQueryModel *, NSError *) = ^(EZQueryModel *queryModel, NSError *error) {
         mm_strongify(self);
+        BOOL isSilentOCR = [actionType isEqualToString:EZActionTypeScreenshotOCR];
+        NSImage *historyImage = saveOCRLocally && !error ? queryModel.ocrImage : nil;
+        if (isSilentOCR) {
+            // The hidden OCR controller is reused. Only visible results can retry with this image.
+            queryModel.ocrImage = nil;
+        }
         if ([error.domain isEqualToString:NSCocoaErrorDomain] && error.code == NSUserCancelledError) {
             [self.queryView startLoadingAnimation:NO];
             return;
@@ -689,14 +701,13 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
         }
 
         if (saveOCRLocally) {
-            NSImage *ocrImage = queryModel.ocrImage;
             EZLanguage ocrLanguage = queryModel.detectedLanguage;
             dispatch_block_on_main_safely(^{
-                [OCRHistoryStore.shared addWithText:inputText image:ocrImage language:ocrLanguage actionType:actionType];
+                [OCRHistoryStore.shared addWithText:inputText image:historyImage language:ocrLanguage actionType:actionType];
             });
         }
 
-        if ([actionType isEqualToString:EZActionTypeScreenshotOCR]) {
+        if (isSilentOCR) {
             [inputText copyToPasteboard];
 
             dispatch_block_on_main_safely(^{

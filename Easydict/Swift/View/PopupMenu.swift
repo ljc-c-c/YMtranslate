@@ -30,6 +30,8 @@ final class PopupMenuItem: NSObject {
     /// Draws a separator above the row.
     @objc var hasSeparatorBefore = false
     @objc var toolTip: String?
+    /// Small leading icon, e.g. a language badge, drawn between the checkmark and the title.
+    @objc var image: NSImage?
 }
 
 // MARK: - PopupMenu
@@ -85,6 +87,8 @@ final class PopupMenu: NSObject {
         static let rowHeight: CGFloat = 22
         static let separatorHeight: CGFloat = 9
         static let checkColumn: CGFloat = 20
+        static let imageSize = NSSize(width: 20, height: 18)
+        static let imageGap: CGFloat = 6
         static let labelTrailingInset: CGFloat = 10
         static let minWidth: CGFloat = 84
         static let maxWidth: CGFloat = 300
@@ -135,8 +139,10 @@ final class PopupMenu: NSObject {
         parentWindow = window
 
         // Size from the content, staying flush with compact trigger buttons when text is short.
-        let textWidth = items.map { ($0.title as NSString).size(withAttributes: [.font: Metrics.font]).width }
-            .max() ?? 0
+        let textWidth = items.map {
+            ($0.title as NSString).size(withAttributes: [.font: Metrics.font]).width
+                + ($0.image == nil ? 0 : Metrics.imageSize.width + Metrics.imageGap)
+        }.max() ?? 0
         // NSTextField adds ~4pt of horizontal cell padding around measured string width.
         let contentWidth = ceil(textWidth) + 4 + Metrics.checkColumn + Metrics.labelTrailingInset + Metrics.inset * 2
         let width = min(
@@ -164,8 +170,15 @@ final class PopupMenu: NSObject {
             y: opensUpward ? aboveBottom : belowTop - height
         )
 
+        let isMangaInk = AppThemeHelper.shared.isMangaInk
+        let menuCornerRadius: CGFloat = isMangaInk ? 11 : Metrics.cornerRadius
+        let rowCornerRadius: CGFloat = isMangaInk ? 6 : Metrics.rowCornerRadius
+        let shadowPad: CGFloat = isMangaInk ? 4 : 0
+        let panelOrigin = NSPoint(x: origin.x, y: origin.y - shadowPad)
+        let panelSize = NSSize(width: width + shadowPad, height: height + shadowPad)
+
         let panel = PopupMenuPanel(
-            contentRect: NSRect(origin: origin, size: NSSize(width: width, height: height)),
+            contentRect: NSRect(origin: panelOrigin, size: panelSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -173,41 +186,63 @@ final class PopupMenu: NSObject {
         panel.appearance = window.effectiveAppearance
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = !isMangaInk
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
         self.panel = panel
 
-        let background = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: width, height: height))
-        background.material = .menu
-        background.blendingMode = .behindWindow
-        background.state = .active
-        background.maskImage = roundedMaskImage(cornerRadius: Metrics.cornerRadius)
-        panel.contentView = background
+        let contentHost: NSView
+        let cardFrame: NSRect
+        if isMangaInk {
+            cardFrame = NSRect(x: 0, y: shadowPad, width: width, height: height)
+            let mangaContainer = PopupMenuMangaContainerView(
+                frame: NSRect(origin: .zero, size: panelSize),
+                cardFrame: cardFrame,
+                cornerRadius: menuCornerRadius,
+                shadowOffset: 3.5
+            )
+            panel.contentView = mangaContainer
+            contentHost = mangaContainer
+        } else {
+            cardFrame = NSRect(x: 0, y: 0, width: width, height: height)
+            let background = NSVisualEffectView(frame: cardFrame)
+            background.material = .menu
+            background.blendingMode = .behindWindow
+            background.state = .active
+            background.maskImage = roundedMaskImage(cornerRadius: menuCornerRadius)
+            panel.contentView = background
+            contentHost = background
+        }
 
-        let scrollView = NSScrollView(frame: background.bounds)
-        scrollView.autoresizingMask = [.width, .height]
+        let scrollView = NSScrollView(frame: cardFrame)
+        scrollView.autoresizingMask = isMangaInk ? [] : [.width, .height]
         scrollView.drawsBackground = false
         scrollView.wantsLayer = true
-        scrollView.layer?.cornerRadius = Metrics.cornerRadius
+        scrollView.layer?.cornerRadius = menuCornerRadius
         scrollView.layer?.masksToBounds = true
         scrollView.hasVerticalScroller = contentHeight > height
         scrollView.scrollerStyle = .overlay
         scrollView.verticalScrollElasticity = contentHeight > height ? .allowed : .none
-        background.addSubview(scrollView)
+        contentHost.addSubview(scrollView)
 
         let document = PopupMenuDocumentView(frame: NSRect(x: 0, y: 0, width: width, height: contentHeight))
         var y = Metrics.inset
         for (index, item) in items.enumerated() {
             if item.hasSeparatorBefore {
-                let separator = NSBox(frame: NSRect(
+                let separatorFrame = NSRect(
                     x: Metrics.inset + 6,
                     y: y + 4,
                     width: width - (Metrics.inset + 6) * 2,
                     height: 1
-                ))
-                separator.boxType = .separator
-                document.addSubview(separator)
+                )
+                if isMangaInk {
+                    let rule = PopupMenuMangaSeparatorView(frame: separatorFrame)
+                    document.addSubview(rule)
+                } else {
+                    let separator = NSBox(frame: separatorFrame)
+                    separator.boxType = .separator
+                    document.addSubview(separator)
+                }
                 y += Metrics.separatorHeight
             }
             let row = PopupMenuRow(
@@ -216,8 +251,11 @@ final class PopupMenu: NSObject {
                 index: index,
                 font: Metrics.font,
                 checkColumn: Metrics.checkColumn,
+                imageSize: Metrics.imageSize,
+                imageGap: Metrics.imageGap,
                 trailingInset: Metrics.labelTrailingInset,
-                cornerRadius: Metrics.rowCornerRadius,
+                cornerRadius: rowCornerRadius,
+                isMangaInk: isMangaInk,
                 menu: self
             )
             document.addSubview(row)
@@ -229,9 +267,13 @@ final class PopupMenu: NSObject {
             document.scrollToVisible(checked.frame.insetBy(dx: 0, dy: -Metrics.rowHeight))
         }
 
-        let borderView = PopupMenuBorderView(frame: background.bounds, cornerRadius: Metrics.cornerRadius)
-        borderView.autoresizingMask = [.width, .height]
-        background.addSubview(borderView)
+        let borderView = PopupMenuBorderView(
+            frame: cardFrame,
+            cornerRadius: menuCornerRadius,
+            isMangaInk: isMangaInk
+        )
+        borderView.autoresizingMask = isMangaInk ? [] : [.width, .height]
+        contentHost.addSubview(borderView)
 
         window.addChildWindow(panel, ordered: .above)
         installMonitors()
@@ -431,14 +473,114 @@ private final class PopupMenuPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+// MARK: - PopupMenuMangaContainerView
+
+/// Draws a Manga Ink warm-paper menu surface with subtle halftone dots and a crisp hard offset shadow.
+private final class PopupMenuMangaContainerView: NSView {
+    // MARK: Lifecycle
+
+    init(frame: NSRect, cardFrame: NSRect, cornerRadius: CGFloat, shadowOffset: CGFloat) {
+        self.cardFrame = cardFrame
+        self.cornerRadius = cornerRadius
+        self.shadowOffset = shadowOffset
+        super.init(frame: frame)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    // MARK: Internal
+
+    override func draw(_ dirtyRect: NSRect) {
+        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+
+        // Hard comic offset shadow (AppKit y points up, so downward offset is negative y).
+        let shadowRect = NSRect(
+            x: cardFrame.origin.x + shadowOffset,
+            y: cardFrame.origin.y - shadowOffset,
+            width: cardFrame.width,
+            height: cardFrame.height
+        )
+        let shadowColor = isDark
+            ? NSColor(srgbRed: 6 / 255, green: 6 / 255, blue: 6 / 255, alpha: 1)
+            : NSColor(srgbRed: 18 / 255, green: 18 / 255, blue: 18 / 255, alpha: 1)
+        shadowColor.setFill()
+        NSBezierPath(roundedRect: shadowRect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+
+        // Warm manga paper fill.
+        let cardPath = NSBezierPath(roundedRect: cardFrame, xRadius: cornerRadius, yRadius: cornerRadius)
+        let paperColor = isDark
+            ? NSColor(srgbRed: 32 / 255, green: 31 / 255, blue: 28 / 255, alpha: 1)
+            : NSColor(srgbRed: 255 / 255, green: 253 / 255, blue: 246 / 255, alpha: 1)
+        paperColor.setFill()
+        cardPath.fill()
+
+        // Subtle halftone corner wash clipped to the paper card.
+        NSGraphicsContext.saveGraphicsState()
+        cardPath.addClip()
+        let patternW = min(cardFrame.width, 90)
+        let patternH = min(cardFrame.height, 64)
+        let spacing: CGFloat = 5.5
+        let dotRadius: CGFloat = 0.9
+        let maxAlpha: CGFloat = isDark ? 0.10 : 0.13
+        var y = cardFrame.maxY - spacing * 0.5
+        while y >= cardFrame.maxY - patternH {
+            let ny = (cardFrame.maxY - y) / max(patternH, 1)
+            var x = cardFrame.maxX - spacing * 0.5
+            while x >= cardFrame.maxX - patternW {
+                let nx = (cardFrame.maxX - x) / max(patternW, 1)
+                let dist = sqrt(nx * nx + ny * ny)
+                if dist < 1 {
+                    let alpha = maxAlpha * pow(1 - dist, 1.5)
+                    let dotColor = isDark
+                        ? NSColor(srgbRed: 240 / 255, green: 234 / 255, blue: 224 / 255, alpha: alpha)
+                        : NSColor(srgbRed: 18 / 255, green: 18 / 255, blue: 18 / 255, alpha: alpha)
+                    dotColor.setFill()
+                    NSBezierPath(ovalIn: NSRect(
+                        x: x - dotRadius,
+                        y: y - dotRadius,
+                        width: dotRadius * 2,
+                        height: dotRadius * 2
+                    )).fill()
+                }
+                x -= spacing
+            }
+            y -= spacing
+        }
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    // MARK: Private
+
+    private let cardFrame: NSRect
+    private let cornerRadius: CGFloat
+    private let shadowOffset: CGFloat
+}
+
+// MARK: - PopupMenuMangaSeparatorView
+
+private final class PopupMenuMangaSeparatorView: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let color = isDark
+            ? NSColor(srgbRed: 240 / 255, green: 234 / 255, blue: 224 / 255, alpha: 0.18)
+            : NSColor(srgbRed: 18 / 255, green: 18 / 255, blue: 18 / 255, alpha: 0.18)
+        color.setFill()
+        dirtyRect.fill()
+    }
+}
+
 // MARK: - PopupMenuBorderView
 
-/// Draws a crisp 1px rounded hairline inside the menu mask without fighting NSVisualEffectView's layer.
+/// Draws a crisp rounded border inside the menu mask without fighting NSVisualEffectView's layer.
 private final class PopupMenuBorderView: NSView {
     // MARK: Lifecycle
 
-    init(frame: NSRect, cornerRadius: CGFloat) {
+    init(frame: NSRect, cornerRadius: CGFloat, isMangaInk: Bool) {
         self.cornerRadius = cornerRadius
+        self.isMangaInk = isMangaInk
         super.init(frame: frame)
     }
 
@@ -454,8 +596,21 @@ private final class PopupMenuBorderView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-        let lineWidth = 1 / max(scale, 1)
+        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let lineWidth: CGFloat
+        let borderColor: NSColor
+        if isMangaInk {
+            lineWidth = 1.8
+            borderColor = isDark
+                ? NSColor(srgbRed: 229 / 255, green: 222 / 255, blue: 201 / 255, alpha: 0.78)
+                : NSColor(srgbRed: 18 / 255, green: 18 / 255, blue: 18 / 255, alpha: 1)
+        } else {
+            let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+            lineWidth = 1 / max(scale, 1)
+            borderColor = isDark
+                ? NSColor(white: 1, alpha: 0.14)
+                : NSColor(white: 0, alpha: 0.10)
+        }
         let insetRect = bounds.insetBy(dx: lineWidth / 2, dy: lineWidth / 2)
         let path = NSBezierPath(
             roundedRect: insetRect,
@@ -463,10 +618,6 @@ private final class PopupMenuBorderView: NSView {
             yRadius: max(cornerRadius - lineWidth / 2, 0)
         )
         path.lineWidth = lineWidth
-        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        let borderColor = isDark
-            ? NSColor(white: 1, alpha: 0.14)
-            : NSColor(white: 0, alpha: 0.10)
         borderColor.setStroke()
         path.stroke()
     }
@@ -474,6 +625,7 @@ private final class PopupMenuBorderView: NSView {
     // MARK: Private
 
     private let cornerRadius: CGFloat
+    private let isMangaInk: Bool
 }
 
 // MARK: - PopupMenuDocumentView
@@ -493,12 +645,16 @@ private final class PopupMenuRow: NSView {
         index: Int,
         font: NSFont,
         checkColumn: CGFloat,
+        imageSize: NSSize,
+        imageGap: CGFloat,
         trailingInset: CGFloat,
         cornerRadius: CGFloat,
+        isMangaInk: Bool,
         menu: PopupMenu
     ) {
         self.item = item
         self.index = index
+        self.isMangaInk = isMangaInk
         self.ownerMenu = menu
         super.init(frame: frame)
         wantsLayer = true
@@ -507,12 +663,28 @@ private final class PopupMenuRow: NSView {
 
         let check = NSImageView(frame: NSRect(x: 4, y: 0, width: checkColumn - 6, height: frame.height))
         check.image = NSImage(systemSymbol: .checkmark, accessibilityDescription: nil)
-            .withSymbolConfiguration(.init(pointSize: 9.5, weight: .semibold))
+            .withSymbolConfiguration(.init(pointSize: 9.5, weight: isMangaInk ? .bold : .semibold))
         check.imageScaling = .scaleNone
         check.imageAlignment = .alignCenter
         check.contentTintColor = .labelColor
         check.isHidden = !item.isChecked
         addSubview(check)
+        self.checkView = check
+
+        var labelX = checkColumn
+        if let image = item.image {
+            let icon = NSImageView(frame: NSRect(
+                x: labelX,
+                y: floor((frame.height - imageSize.height) / 2),
+                width: imageSize.width,
+                height: imageSize.height
+            ))
+            icon.image = image
+            icon.imageScaling = .scaleProportionallyUpOrDown
+            icon.alphaValue = item.isEnabled ? 1 : 0.5
+            addSubview(icon)
+            labelX += imageSize.width + imageGap
+        }
 
         let label = NSTextField(labelWithString: item.title)
         label.font = font
@@ -520,12 +692,13 @@ private final class PopupMenuRow: NSView {
         label.lineBreakMode = .byTruncatingTail
         label.sizeToFit()
         label.frame = NSRect(
-            x: checkColumn,
+            x: labelX,
             y: floor((frame.height - label.frame.height) / 2),
-            width: frame.width - checkColumn - trailingInset,
+            width: frame.width - labelX - trailingInset,
             height: label.frame.height
         )
         addSubview(label)
+        self.titleLabel = label
 
         addTrackingArea(NSTrackingArea(
             rect: .zero,
@@ -578,13 +751,35 @@ private final class PopupMenuRow: NSView {
 
     // MARK: Private
 
+    private let isMangaInk: Bool
     private weak var ownerMenu: PopupMenu?
+    private weak var checkView: NSImageView?
+    private weak var titleLabel: NSTextField?
 
     private func updateHighlight() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let fill = NSColor(white: isDark ? 1 : 0, alpha: isDark ? 0.14 : 0.08)
-            layer?.backgroundColor = isHighlighted && item.isEnabled ? fill.cgColor : NSColor.clear.cgColor
+            let active = isHighlighted && item.isEnabled
+            if isMangaInk {
+                let ink = isDark
+                    ? NSColor(srgbRed: 240 / 255, green: 234 / 255, blue: 224 / 255, alpha: 1)
+                    : NSColor(srgbRed: 18 / 255, green: 18 / 255, blue: 18 / 255, alpha: 1)
+                let invertedInk = isDark
+                    ? NSColor(srgbRed: 21 / 255, green: 20 / 255, blue: 18 / 255, alpha: 1)
+                    : NSColor(srgbRed: 255 / 255, green: 253 / 255, blue: 246 / 255, alpha: 1)
+                let secondaryInk = isDark
+                    ? NSColor(srgbRed: 168 / 255, green: 160 / 255, blue: 146 / 255, alpha: 1)
+                    : NSColor(srgbRed: 84 / 255, green: 79 / 255, blue: 69 / 255, alpha: 1)
+                let accent = isDark
+                    ? NSColor(srgbRed: 255 / 255, green: 90 / 255, blue: 54 / 255, alpha: 1)
+                    : NSColor(srgbRed: 255 / 255, green: 74 / 255, blue: 36 / 255, alpha: 1)
+                layer?.backgroundColor = active ? ink.cgColor : NSColor.clear.cgColor
+                titleLabel?.textColor = active ? invertedInk : (item.isEnabled ? ink : secondaryInk)
+                checkView?.contentTintColor = active ? invertedInk : accent
+            } else {
+                let fill = NSColor(white: isDark ? 1 : 0, alpha: isDark ? 0.14 : 0.08)
+                layer?.backgroundColor = active ? fill.cgColor : NSColor.clear.cgColor
+            }
         }
     }
 }

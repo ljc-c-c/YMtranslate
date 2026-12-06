@@ -29,7 +29,9 @@
         self.iconLayer.anchorPoint = CGPointMake(0.5, 0.5);
         self.iconLayer.contentsGravity = kCAGravityCenter;
         [self.layer addSublayer:self.iconLayer];
-        [self updateIconImage];
+        [self executeOnAppearanceChange:^(EZSwapLanguageButton *button, BOOL isDarkMode) {
+            [button updateIconImage];
+        }];
     }
     return self;
 }
@@ -76,7 +78,11 @@
     CGFloat scale = self.window.backingScaleFactor ?: NSScreen.mainScreen.backingScaleFactor ?: 2.0;
     __block CGImageRef cgImage = NULL;
     [self.effectiveAppearance performAsCurrentDrawingAppearance:^{
-        NSColor *tintColor = NSColor.secondaryLabelColor;
+        BOOL isDark = [self.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+            NSAppearanceNameDarkAqua,
+            NSAppearanceNameAqua,
+        ]] == NSAppearanceNameDarkAqua;
+        NSColor *tintColor = [EZGlassStyle iconTintColor:isDark];
         NSImage *tinted = [NSImage imageWithSize:size flipped:NO drawingHandler:^BOOL(NSRect dstRect) {
             [symbol drawInRect:dstRect fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1.0];
             [tintColor set];

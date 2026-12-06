@@ -18,6 +18,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// Show toast, message with App icon.
 + (void)showToast:(NSString *)message;
 
+/// Show an App-icon toast at the center of the current screen without taking focus.
++ (void)showCenteredToast:(NSString *)message;
+
 /// Show only text.
 + (void)showText:(NSString *)message;
 

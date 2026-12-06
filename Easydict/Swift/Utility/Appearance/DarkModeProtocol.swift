@@ -79,6 +79,12 @@ private final class DarkModeObserverStore: NSObject {
             name: .appDarkModeDidChange,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAppThemeDidChange(_:)),
+            name: AppThemeHelper.didChangeNotification,
+            object: nil
+        )
     }
 
     deinit {
@@ -115,6 +121,19 @@ private final class DarkModeObserverStore: NSObject {
         }
 
         dispatchHandlers(isDark: isDark)
+    }
+
+    @objc
+    private func handleAppThemeDidChange(_ notification: Notification) {
+        let dispatch = { [weak self] in
+            let isDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            self?.dispatchHandlers(isDark: isDark)
+        }
+        if !Thread.isMainThread {
+            DispatchQueue.main.async(execute: dispatch)
+            return
+        }
+        dispatch()
     }
 
     private func dispatchHandlers(isDark: Bool) {

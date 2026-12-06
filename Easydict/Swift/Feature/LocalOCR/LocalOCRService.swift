@@ -45,7 +45,7 @@ final class LocalOCRService: QueryService {
         guard EZOnnxSession.isRuntimeAvailable() else {
             throw QueryError(type: .unsupportedServiceType)
         }
-        guard let model, let engine = Self.engine(for: model) else {
+        guard let model, model.isDownloaded else {
             throw QueryError(type: .parameter, message: String(localized: "local_ocr.error.not_downloaded"))
         }
         guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
@@ -54,6 +54,10 @@ final class LocalOCRService: QueryService {
         // Inference is CPU heavy; keep it off the caller's actor.
         let work = Task.detached(priority: .userInitiated) {
             try Task.checkCancellation()
+            guard let engine = Self.engine(for: model) else {
+                throw QueryError(type: .parameter, message: String(localized: "local_ocr.error.not_downloaded"))
+            }
+            defer { Self.keepWarmBriefly(engine) }
             switch model {
             case .general: return try await engine.recognizeGeneral(cgImage)
             case .manga: return [try engine.recognizeManga(cgImage)]
@@ -88,11 +92,22 @@ final class LocalOCRService: QueryService {
     static func discardEngine(for model: LocalOCRModel) {
         let previousEngine = lock.withLock { () -> LocalOCREngine? in
             let engine = engineReferences.removeValue(forKey: model)?.value
-            if engine === cachedEngine { cachedEngine = nil }
-            return engine
+            guard engine === cachedEngine else { return nil }
+            return removeCachedEngine()
         }
-        // ONNX session teardown can block; release after unlocking.
-        withExtendedLifetime(previousEngine) {}
+        releaseOffMainThread(previousEngine)
+    }
+
+    /// Releases an idle OCR model when the user switches to another OCR service.
+    static func discardCachedEngine(except serviceID: String) {
+        let previousEngine = lock.withLock { () -> LocalOCREngine? in
+            if let model = LocalOCRModel(serviceID: serviceID),
+               engineReferences[model]?.value === cachedEngine {
+                return nil
+            }
+            return removeCachedEngine()
+        }
+        releaseOffMainThread(previousEngine)
     }
 
     // MARK: Private
@@ -112,6 +127,8 @@ final class LocalOCRService: QueryService {
     private static let lock = NSLock()
     private static var engineReferences: [LocalOCRModel: EngineReference] = [:]
     private static var cachedEngine: LocalOCREngine?
+    private static var expiration: DispatchWorkItem?
+    private static var expirationID: UUID?
 
     private var model: LocalOCRModel? {
         LocalOCRModel(rawValue: uuid)
@@ -129,9 +146,46 @@ final class LocalOCRService: QueryService {
                 engineReferences[model] = EngineReference(engine)
             }
             let previousEngine = cachedEngine
+            expiration?.cancel()
+            expiration = nil
+            expirationID = nil
             cachedEngine = engine
             return (engine, previousEngine)
         }
         return withExtendedLifetime(previousEngine) { engine }
+    }
+
+    /// Keep repeated captures and consecutive manga pages fast without retaining an idle ONNX arena indefinitely.
+    private static func keepWarmBriefly(_ engine: LocalOCREngine) {
+        lock.withLock {
+            guard cachedEngine === engine else { return }
+            expiration?.cancel()
+            let id = UUID()
+            let workItem = DispatchWorkItem {
+                let expiredEngine = lock.withLock { () -> LocalOCREngine? in
+                    guard expirationID == id else { return nil }
+                    return removeCachedEngine()
+                }
+                withExtendedLifetime(expiredEngine) {}
+            }
+            expirationID = id
+            expiration = workItem
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 15, execute: workItem)
+        }
+    }
+
+    /// Called while holding `lock`. Return the strong reference so teardown happens after unlocking.
+    private static func removeCachedEngine() -> LocalOCREngine? {
+        expiration?.cancel()
+        expiration = nil
+        expirationID = nil
+        let previousEngine = cachedEngine
+        cachedEngine = nil
+        return previousEngine
+    }
+
+    private static func releaseOffMainThread(_ engine: LocalOCREngine?) {
+        guard let engine else { return }
+        DispatchQueue.global(qos: .utility).async { withExtendedLifetime(engine) {} }
     }
 }

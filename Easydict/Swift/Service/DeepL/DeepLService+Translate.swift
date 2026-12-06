@@ -157,6 +157,10 @@ extension DeepLService {
                     return
                 }
 
+                if response.response?.statusCode == 429 {
+                    completion(result, QueryError(type: .deepLRateLimited))
+                    return
+                }
                 if let errorMessage = parseDeepLErrorMessage(from: response.data) {
                     queryError = QueryError(type: .api, message: nil, errorDataMessage: errorMessage)
                 }
@@ -272,6 +276,10 @@ extension DeepLService {
                     return
                 }
 
+                if response.response?.statusCode == 429 {
+                    completion(result, QueryError(type: .deepLRateLimited))
+                    return
+                }
                 let queryError = QueryError(type: .api, message: error.localizedDescription)
                 queryError.errorDataMessage = parseDeepLErrorMessage(from: response.data)
                 completion(result, queryError)

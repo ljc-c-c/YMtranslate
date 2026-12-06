@@ -49,10 +49,13 @@ static CGFloat const EZPinnedWindowHoverAlpha = 0.3;
         self.titleVisibility = NSWindowTitleHidden;
         self.delegate = self;
         
-        // !!!: must set backgroundColor
-        // Clear background so the frosted-glass effect view added in setupUI shows through.
         self.opaque = NO;
-        self.backgroundColor = NSColor.clearColor;
+        [self executeOnAppearanceChange:^(EZBaseQueryWindow *window, BOOL isDarkMode) {
+            // Paint paper on the window itself, behind AppKit's content and titlebar layers.
+            window.backgroundColor = AppThemeHelper.shared.isMangaInk
+                ? [EZGlassStyle windowPaperColorForDarkMode:isDarkMode]
+                : NSColor.clearColor;
+        }];
         
         [self setupUI];
     }
@@ -68,11 +71,14 @@ static CGFloat const EZPinnedWindowHoverAlpha = 0.3;
     NSView *titleView = themeView.subviews.lastObject;
 
     // Frosted-glass background for the titlebar area, below the titlebar buttons.
-    // (The content area gets its own glass view, see EZBaseQueryViewController -loadView.)
+    // In Manga Ink mode the window background supplies the paper.
     NSVisualEffectView *titlebarGlassView = [EZBaseQueryWindow glassBackgroundView];
     [titleView addSubview:titlebarGlassView positioned:NSWindowBelow relativeTo:nil];
     [titlebarGlassView mas_makeConstraints:^(MASConstraintMaker *make) {
         make.edges.equalTo(titleView);
+    }];
+    [titlebarGlassView executeOnAppearanceChange:^(NSVisualEffectView *view, BOOL isDarkMode) {
+        view.hidden = AppThemeHelper.shared.isMangaInk;
     }];
 
     // Track the mouse over the whole window, for the pinned-window hover fade.

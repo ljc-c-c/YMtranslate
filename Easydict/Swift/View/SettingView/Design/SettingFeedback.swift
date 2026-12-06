@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import Defaults
 import SFSafeSymbols
 import SwiftUI
 
@@ -93,9 +94,12 @@ final class SettingFeedbackCenter: ObservableObject {
 // MARK: - SettingToastOverlay
 
 struct SettingToastOverlay: View {
+    // MARK: Internal
+
     @ObservedObject var center: SettingFeedbackCenter
 
     var body: some View {
+        let isMangaInk = appTheme == .mangaInk
         ZStack {
             if let toast = center.toast {
                 HStack(spacing: 9) {
@@ -104,23 +108,46 @@ struct SettingToastOverlay: View {
                         .foregroundStyle(.white)
                         .frame(width: 20, height: 20)
                         .background(Circle().fill(toast.kind.tint.gradient))
+                        .overlay {
+                            if isMangaInk {
+                                Circle()
+                                    .strokeBorder(MangaInkPalette.border(for: colorScheme), lineWidth: 1.25)
+                            }
+                        }
                     if let title = toast.title {
                         title
                             .fontWeight(.semibold)
                             .lineLimit(1)
                     }
                     Text(toast.kind.message)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(isMangaInk ? MangaInkPalette.secondaryInk(for: colorScheme) : Color.secondary)
                         .lineLimit(1)
                         .fixedSize()
                 }
-                .font(.system(size: 12.5))
+                .font(.system(size: 12.5, design: isMangaInk ? .rounded : .default))
                 .padding(.leading, 9)
                 .padding(.trailing, 15)
                 .padding(.vertical, 8)
-                .background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.1), lineWidth: 1))
-                .shadow(color: .black.opacity(0.16), radius: 12, y: 5)
+                .background {
+                    if isMangaInk {
+                        ZStack {
+                            Capsule()
+                                .fill(MangaInkPalette.hardShadow(for: colorScheme))
+                                .offset(x: 3.5, y: 3.5)
+                            Capsule()
+                                .fill(MangaInkPalette.cardPaper(for: colorScheme))
+                        }
+                    } else {
+                        Capsule().fill(.regularMaterial)
+                    }
+                }
+                .overlay(
+                    Capsule().strokeBorder(
+                        isMangaInk ? MangaInkPalette.border(for: colorScheme) : Color.primary.opacity(0.1),
+                        lineWidth: isMangaInk ? 1.8 : 1
+                    )
+                )
+                .shadow(color: isMangaInk ? .clear : .black.opacity(0.16), radius: 12, y: 5)
                 .id(toast.id)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -129,6 +156,12 @@ struct SettingToastOverlay: View {
         .padding(.bottom, 18)
         .allowsHitTesting(false)
     }
+
+    // MARK: Private
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    @Default(.appTheme) private var appTheme
 }
 
 // MARK: - SettingFeedbackKey

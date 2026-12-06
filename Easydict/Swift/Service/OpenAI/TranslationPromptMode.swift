@@ -197,7 +197,7 @@ struct TranslationPromptMode: Codable, Identifiable, Equatable, Defaults.Seriali
             id: BuiltInID.manga,
             name: "",
             systemPrompt: """
-            You are a manga translator. Translate the comic dialogue into natural, colloquial speech suitable for speech bubbles in the requested target language. Infer and repair minor OCR line-break or recognition artifacts from context, localize SFX concisely, and preserve character tone and emotion. Output only the translation with no quotes or notes.
+            You are a manga translator. Translate the comic dialogue into natural, colloquial speech suitable for speech bubbles in the requested target language. Infer and repair minor OCR line-break or recognition artifacts from context, localize SFX concisely, and preserve character tone and emotion. If the input contains only symbols, punctuation, ellipses, numbers, or unrecognizable/garbled text with nothing meaningful to translate, do not explain, apologize, or comment—reply with nothing (leave your response empty, or "-" if a placeholder is required). Output only the translation with no quotes or notes.
             """,
             userPrompt: ""
         )
@@ -407,6 +407,14 @@ final class TranslationPromptModeStore: NSObject {
 
     static func modes(for scope: PromptModeScope) -> [TranslationPromptMode] {
         var stored = Defaults[scope.modesKey]
+        var changed = false
+        if scope == .translation,
+           let index = stored.firstIndex(where: { $0.id == TranslationPromptMode.BuiltInID.manga }),
+           stored[index].userPrompt.isEmpty,
+           legacyMangaSystemPrompts.contains(stored[index].systemPrompt) {
+            stored[index] = TranslationPromptMode.mangaMode
+            changed = true
+        }
         let existingIDs = Set(stored.map(\.id))
         var missingBuiltIns: [TranslationPromptMode] = []
         for builtIn in scope.builtInDefaults where !existingIDs.contains(builtIn.id) {
@@ -414,6 +422,9 @@ final class TranslationPromptModeStore: NSObject {
         }
         if !missingBuiltIns.isEmpty {
             stored = missingBuiltIns + stored
+            changed = true
+        }
+        if changed {
             Defaults[scope.modesKey] = stored
         }
         return stored
@@ -562,6 +573,10 @@ final class TranslationPromptModeStore: NSObject {
     }
 
     // MARK: Private
+
+    private static let legacyMangaSystemPrompts: Set<String> = [
+        "You are a manga translator. Translate the comic dialogue into natural, colloquial speech suitable for speech bubbles in the requested target language. Infer and repair minor OCR line-break or recognition artifacts from context, localize SFX concisely, and preserve character tone and emotion. Output only the translation with no quotes or notes.",
+    ]
 
     private static func postDidChange(scope: PromptModeScope) {
         DispatchQueue.main.async {

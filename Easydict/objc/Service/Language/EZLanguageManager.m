@@ -391,6 +391,11 @@ static EZLanguageManager *_instance;
     return languageName;
 }
 
+- (NSImage *)languageBadgeImage:(EZLanguage)language {
+    EZLanguageModel *lang = [[EZLanguageModel allLanguagesDict] objectForKey:language ?: EZLanguageAuto];
+    return [EZLanguageBadgeImages.shared imageForCode:lang.code ?: @"und"];
+}
+
 - (NSString *)showingLanguageNameWithFlag:(EZLanguage)language {
     NSString *languageName = [self showingLanguageName:language];
     NSString *flagEmoji = [self languageFlagEmoji:language];

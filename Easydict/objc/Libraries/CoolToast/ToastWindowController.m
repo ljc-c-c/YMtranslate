@@ -142,8 +142,11 @@ static NSMutableArray<ToastWindowController *> *toastWindows;
         self.containerView.layer.backgroundColor = self.toastBackgroundColor.CGColor;
     }
     
-    [self.window setContentSize:NSMakeSize(focusedScreen.visibleFrame.size.width, focusedScreen.frame.size.height)];
-    [self.window setFrameOrigin:NSMakePoint(focusedScreen.visibleFrame.origin.x, focusedScreen.visibleFrame.origin.y)];
+    NSRect visibleFrame = focusedScreen.visibleFrame;
+    // Centering offsets are measured in the usable area, so the overlay must use the same height.
+    CGFloat layoutHeight = self.toastPostion == CTPositionCenter ? NSHeight(visibleFrame) : NSHeight(focusedScreen.frame);
+    [self.window setContentSize:NSMakeSize(NSWidth(visibleFrame), layoutHeight)];
+    [self.window setFrameOrigin:visibleFrame.origin];
     [self.messageLabel setFont:self.textFont];
     CGFloat labelMargin = self.labelMargin;
     if (self.hiddenIcon)

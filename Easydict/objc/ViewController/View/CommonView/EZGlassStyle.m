@@ -14,17 +14,87 @@ static CGFloat const EZIconButtonHoverRadius = 6;
 static void *const EZChipToneKey = (void *)&EZChipToneKey;
 static void *const EZChipToneObservedKey = (void *)&EZChipToneObservedKey;
 
+static NSColor *EZMangaColor(CGFloat r, CGFloat g, CGFloat b, CGFloat a) {
+    return [NSColor colorWithSRGBRed:r / 255.0 green:g / 255.0 blue:b / 255.0 alpha:a];
+}
+
+static BOOL EZCurrentAppearanceIsDark(void) {
+    return [NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+        NSAppearanceNameDarkAqua,
+        NSAppearanceNameAqua,
+    ]] == NSAppearanceNameDarkAqua;
+}
+
+@interface EZGlassStyle ()
+
++ (NSColor *)mangaCardPaperColorForDarkMode:(BOOL)isDarkMode;
++ (NSColor *)mangaToneColorForDarkMode:(BOOL)isDarkMode;
++ (NSColor *)mangaBorderColorForDarkMode:(BOOL)isDarkMode;
+
+@end
+
 @implementation EZGlassStyle
 
++ (NSColor *)mangaHardShadowColorForDarkMode:(BOOL)isDarkMode {
+    return isDarkMode
+        ? EZMangaColor(6, 6, 6, 1.0)
+        : EZMangaColor(18, 18, 18, 1.0);
+}
+
++ (NSColor *)mangaCardPaperColorForDarkMode:(BOOL)isDarkMode {
+    return isDarkMode
+        ? EZMangaColor(32, 31, 28, 1.0)     // #201F1C
+        : EZMangaColor(255, 253, 246, 1.0); // #FFFDF6
+}
+
++ (NSColor *)mangaToneColorForDarkMode:(BOOL)isDarkMode {
+    return isDarkMode
+        ? EZMangaColor(42, 40, 36, 1.0)     // #2A2824
+        : EZMangaColor(239, 233, 217, 1.0); // #EFE9D9
+}
+
++ (NSColor *)mangaBorderColorForDarkMode:(BOOL)isDarkMode {
+    return isDarkMode
+        ? EZMangaColor(229, 222, 201, 0.78)
+        : EZMangaColor(18, 18, 18, 1.0);
+}
+
++ (NSColor *)windowPaperColorForDarkMode:(BOOL)isDarkMode {
+    return isDarkMode
+        ? EZMangaColor(21, 20, 18, 1.0)
+        : EZMangaColor(244, 239, 226, 1.0);
+}
+
 + (NSColor *)accentColor {
+    if (AppThemeHelper.shared.isMangaInk) {
+        return EZCurrentAppearanceIsDark()
+            ? EZMangaColor(255, 90, 54, 1.0)  // #FF5A36
+            : EZMangaColor(255, 74, 36, 1.0); // #FF4A24
+    }
     return NSColor.controlAccentColor;
 }
 
 + (NSColor *)iconTintColor:(BOOL)isDarkMode {
+    if (AppThemeHelper.shared.isMangaInk) {
+        return isDarkMode
+            ? EZMangaColor(184, 176, 162, 1.0)
+            : EZMangaColor(74, 69, 60, 1.0);
+    }
     return NSColor.secondaryLabelColor;
 }
 
 + (NSColor *)primaryTextColor {
+    if (AppThemeHelper.shared.isMangaInk) {
+        return [NSColor colorWithName:nil dynamicProvider:^NSColor * _Nonnull(NSAppearance * _Nonnull appearance) {
+            BOOL isDark = [appearance bestMatchFromAppearancesWithNames:@[
+                NSAppearanceNameDarkAqua,
+                NSAppearanceNameAqua,
+            ]] == NSAppearanceNameDarkAqua;
+            return isDark
+                ? EZMangaColor(240, 234, 224, 1.0) // #F0EAE0
+                : EZMangaColor(18, 18, 18, 1.0);   // #121212
+        }];
+    }
     return NSColor.labelColor;
 }
 
@@ -46,9 +116,34 @@ static void *const EZChipToneObservedKey = (void *)&EZChipToneObservedKey;
     button.cornerHighlightRadius = EZIconButtonHoverRadius;
     button.cornerRadius = EZIconButtonHoverRadius;
     [button executeOnAppearanceChange:^(EZButton *button, BOOL isDarkMode) {
-        button.contentTintColor = NSColor.secondaryLabelColor;
-        button.backgroundHoverColor = [NSColor colorWithWhite:isDarkMode ? 1 : 0 alpha:isDarkMode ? 0.1 : 0.06];
-        button.backgroundHighlightColor = [NSColor colorWithWhite:isDarkMode ? 1 : 0 alpha:isDarkMode ? 0.16 : 0.1];
+        if (AppThemeHelper.shared.isMangaInk) {
+            button.contentTintColor = [self iconTintColor:isDarkMode];
+            button.backgroundHoverColor = isDarkMode
+                ? EZMangaColor(49, 47, 42, 1.0)
+                : EZMangaColor(239, 233, 217, 1.0);
+            button.backgroundHighlightColor = isDarkMode
+                ? EZMangaColor(64, 60, 53, 1.0)
+                : EZMangaColor(227, 218, 198, 1.0);
+            NSColor *inkBorder = [self mangaBorderColorForDarkMode:isDarkMode];
+            button.borderWidth = 0;
+            button.borderColor = NSColor.clearColor;
+            button.borderHoverWidth = 1.25;
+            button.borderHoverColor = inkBorder;
+            button.borderHighlightWidth = 1.25;
+            button.borderHighlightColor = inkBorder;
+        } else {
+            button.contentTintColor = NSColor.secondaryLabelColor;
+            button.backgroundHoverColor = [NSColor colorWithWhite:isDarkMode ? 1 : 0 alpha:isDarkMode ? 0.1 : 0.06];
+            button.backgroundHighlightColor = [NSColor colorWithWhite:isDarkMode ? 1 : 0 alpha:isDarkMode ? 0.16 : 0.1];
+            button.borderWidth = 0;
+            button.borderColor = NSColor.clearColor;
+            button.borderHoverWidth = 0;
+            button.borderHoverColor = NSColor.clearColor;
+            button.borderHighlightWidth = 0;
+            button.borderHighlightColor = NSColor.clearColor;
+            button.borderSelectedWidth = 0;
+            button.borderSelectedColor = NSColor.clearColor;
+        }
     }];
 }
 
@@ -57,6 +152,28 @@ static void *const EZChipToneObservedKey = (void *)&EZChipToneObservedKey;
 }
 
 + (NSColor *)chipTextColorForTone:(EZGlassChipTone)tone isDarkMode:(BOOL)isDarkMode {
+    if (AppThemeHelper.shared.isMangaInk) {
+        switch (tone) {
+            case EZGlassChipToneBlue:
+                return isDarkMode
+                    ? EZMangaColor(110, 168, 255, 1.0)
+                    : EZMangaColor(28, 76, 204, 1.0);
+            case EZGlassChipToneTeal:
+                return isDarkMode
+                    ? EZMangaColor(82, 214, 186, 1.0)
+                    : EZMangaColor(14, 118, 96, 1.0);
+            case EZGlassChipToneOrange:
+                return isDarkMode
+                    ? EZMangaColor(255, 122, 86, 1.0)
+                    : EZMangaColor(214, 54, 22, 1.0);
+            case EZGlassChipToneIndigo:
+                return isDarkMode
+                    ? EZMangaColor(156, 152, 255, 1.0)
+                    : EZMangaColor(72, 62, 198, 1.0);
+            case EZGlassChipToneNeutral:
+                return [self iconTintColor:isDarkMode];
+        }
+    }
     switch (tone) {
         case EZGlassChipToneBlue:
             return isDarkMode
@@ -97,7 +214,48 @@ static void *const EZChipToneObservedKey = (void *)&EZChipToneObservedKey;
 + (void)applyStoredChipToneToButton:(EZButton *)button isDarkMode:(BOOL)isDarkMode {
     NSNumber *stored = objc_getAssociatedObject(button, EZChipToneKey);
     EZGlassChipTone tone = stored ? (EZGlassChipTone)stored.integerValue : EZGlassChipToneNeutral;
+
+    if (AppThemeHelper.shared.isMangaInk) {
+        NSColor *inkBorder = [self mangaBorderColorForDarkMode:isDarkMode];
+        if (tone == EZGlassChipToneNeutral) {
+            button.backgroundColor = [self mangaToneColorForDarkMode:isDarkMode];
+            button.backgroundHoverColor = isDarkMode
+                ? EZMangaColor(56, 53, 47, 1.0)
+                : EZMangaColor(230, 221, 200, 1.0);
+            button.backgroundHighlightColor = isDarkMode
+                ? EZMangaColor(68, 64, 57, 1.0)
+                : EZMangaColor(220, 210, 186, 1.0);
+            NSColor *mutedBorder = [inkBorder colorWithAlphaComponent:isDarkMode ? 0.58 : 0.78];
+            button.borderWidth = 1.2;
+            button.borderColor = mutedBorder;
+            button.borderHoverWidth = 1.25;
+            button.borderHoverColor = inkBorder;
+            button.borderHighlightWidth = 1.25;
+            button.borderHighlightColor = inkBorder;
+        } else {
+            NSColor *toneColor = [self chipTextColorForTone:tone isDarkMode:isDarkMode];
+            button.backgroundColor = [toneColor colorWithAlphaComponent:isDarkMode ? 0.16 : 0.10];
+            button.backgroundHoverColor = [toneColor colorWithAlphaComponent:isDarkMode ? 0.24 : 0.17];
+            button.backgroundHighlightColor = [toneColor colorWithAlphaComponent:isDarkMode ? 0.32 : 0.24];
+            button.borderWidth = 1.2;
+            button.borderColor = [toneColor colorWithAlphaComponent:isDarkMode ? 0.65 : 0.72];
+            button.borderHoverWidth = 1.25;
+            button.borderHoverColor = toneColor;
+            button.borderHighlightWidth = 1.25;
+            button.borderHighlightColor = toneColor;
+        }
+        return;
+    }
+
     NSColor *base = [self chipBaseColorForTone:tone isDarkMode:isDarkMode];
+    button.borderWidth = 0;
+    button.borderColor = NSColor.clearColor;
+    button.borderHoverWidth = 0;
+    button.borderHoverColor = NSColor.clearColor;
+    button.borderHighlightWidth = 0;
+    button.borderHighlightColor = NSColor.clearColor;
+    button.borderSelectedWidth = 0;
+    button.borderSelectedColor = NSColor.clearColor;
     if (tone == EZGlassChipToneNeutral) {
         button.backgroundColor = [base colorWithAlphaComponent:isDarkMode ? 0.08 : 0.05];
         button.backgroundHoverColor = [base colorWithAlphaComponent:isDarkMode ? 0.13 : 0.09];
@@ -247,18 +405,33 @@ static CFTimeInterval const EZSpinScaleDuration = 0.30;
     self.layer.cornerRadius = cornerRadius;
 
     if (role == EZGlassRoleControl) {
-        // Controls sit directly on the window, like the popup buttons of Apple's apps.
-        self.layer.backgroundColor = NSColor.clearColor.CGColor;
-        self.layer.borderWidth = 0;
+        // Classic: transparent row sitting on the window. Manga Ink: inked paper capsule pill.
+        [self executeOnAppearanceChange:^(NSView *view, BOOL isDarkMode) {
+            if (AppThemeHelper.shared.isMangaInk) {
+                view.layer.backgroundColor = [EZGlassStyle mangaCardPaperColorForDarkMode:isDarkMode].CGColor;
+                view.layer.borderColor = [EZGlassStyle mangaBorderColorForDarkMode:isDarkMode].CGColor;
+                view.layer.borderWidth = 1.6;
+            } else {
+                view.layer.backgroundColor = NSColor.clearColor.CGColor;
+                view.layer.borderWidth = 0;
+            }
+        }];
         return;
     }
 
-    // A grouped box like System Settings: a quiet fill and a hairline border.
+    // Classic: grouped box with a quiet fill and a hairline border.
+    // Manga Ink: warm manga paper frame with a bold ink outline (hard offset shadow drawn by EZTableRowView).
     [self executeOnAppearanceChange:^(NSView *view, BOOL isDarkMode) {
-        view.layer.backgroundColor = [NSColor colorWithWhite:1 alpha:isDarkMode ? 0.05 : 0.7].CGColor;
-        view.layer.borderColor = [NSColor colorWithWhite:isDarkMode ? 1 : 0 alpha:isDarkMode ? 0.08 : 0.07].CGColor;
-        CGFloat scale = view.window.backingScaleFactor ?: NSScreen.mainScreen.backingScaleFactor ?: 2;
-        view.layer.borderWidth = 1 / scale;
+        if (AppThemeHelper.shared.isMangaInk) {
+            view.layer.backgroundColor = [EZGlassStyle mangaCardPaperColorForDarkMode:isDarkMode].CGColor;
+            view.layer.borderColor = [EZGlassStyle mangaBorderColorForDarkMode:isDarkMode].CGColor;
+            view.layer.borderWidth = 1.75;
+        } else {
+            view.layer.backgroundColor = [NSColor colorWithWhite:1 alpha:isDarkMode ? 0.05 : 0.7].CGColor;
+            view.layer.borderColor = [NSColor colorWithWhite:isDarkMode ? 1 : 0 alpha:isDarkMode ? 0.08 : 0.07].CGColor;
+            CGFloat scale = view.window.backingScaleFactor ?: NSScreen.mainScreen.backingScaleFactor ?: 2;
+            view.layer.borderWidth = 1 / scale;
+        }
     }];
 }
 

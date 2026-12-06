@@ -111,7 +111,7 @@ final class ClaudeCodeService: StreamService {
         let baseStream = currentRunner.run(
             prompt: conversationPrompt,
             systemPrompt: systemPrompt.isEmpty ? nil : systemPrompt,
-            model: Defaults[modelKey],
+            model: translationRequestModel,
             effort: Defaults[effortKey].cliValue
         )
 

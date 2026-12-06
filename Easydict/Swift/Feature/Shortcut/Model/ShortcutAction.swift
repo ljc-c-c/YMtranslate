@@ -18,6 +18,7 @@ public enum ShortcutAction: String, Identifiable, CaseIterable {
     // Global shortcuts
     case inputTranslate
     case snipTranslate
+    case mangaTranslation
     case selectTranslate
     case toggleAutoSelectText
     case showMiniWindow
@@ -58,6 +59,7 @@ extension ShortcutAction {
     static let globalActions: [ShortcutAction] = [
         .inputTranslate,
         .snipTranslate,
+        .mangaTranslation,
         .selectTranslate,
         .toggleAutoSelectText,
         .showMiniWindow,
@@ -132,6 +134,12 @@ extension ShortcutAction {
                 icon: .cameraViewfinder,
                 defaultsKey: .snipShortcut,
                 action: { windowManager.snipTranslate() }
+            ),
+            .mangaTranslation: .init(
+                titleKey: "mangadex.translation.menu",
+                icon: .book,
+                defaultsKey: .mangaTranslationShortcut,
+                action: { await MangaDexTranslation.shared.toggle() }
             ),
             .selectTranslate: .init(
                 titleKey: "menu_selectWord_Translate",

@@ -60,6 +60,7 @@ struct GeneralTab: View {
     @Default(.languageDetectOptimize) private var languageDetectOptimize
 
     @Default(.appearanceType) private var appearanceType
+    @Default(.appTheme) private var appTheme
     @Default(.hideMenuBarIcon) private var hideMenuBarIcon
     @Default(.selectedMenuBarIcon) private var selectedMenuBarIcon
     @Default(.fontSizeOptionIndex) private var fontSizeOptionIndex
@@ -117,6 +118,27 @@ struct GeneralTab: View {
                             select(appearance: option)
                         } preview: {
                             AppearanceThumbnail(type: option)
+                        }
+                    }
+                }
+            }
+            SettingDivider()
+            SettingRow(
+                glyph: .preview,
+                tint: .peach,
+                title: "setting.general.appearance.theme",
+                subtitle: "setting.general.appearance.theme.subtitle"
+            ) {
+                HStack(spacing: 10) {
+                    ForEach(AppTheme.allCases, id: \.rawValue) { option in
+                        SettingChoiceTile(
+                            isSelected: appTheme == option,
+                            title: Text(verbatim: option.title),
+                            accessibilityTitle: Text(verbatim: option.title)
+                        ) {
+                            select(appTheme: option)
+                        } preview: {
+                            AppThemeThumbnail(theme: option)
                         }
                     }
                 }
@@ -229,6 +251,12 @@ struct GeneralTab: View {
         feedback?.show(.updated, title: Text("setting.general.appearance.light_dark_appearance"))
     }
 
+    private func select(appTheme option: AppTheme) {
+        guard option != appTheme else { return }
+        AppThemeHelper.shared.updateAppTheme(option)
+        feedback?.show(.updated, title: Text("setting.general.appearance.theme"))
+    }
+
     private func select(menuBarIcon: MenuBarIconType) {
         guard menuBarIcon != selectedMenuBarIcon else { return }
         selectedMenuBarIcon = menuBarIcon
@@ -291,6 +319,113 @@ private struct AppearanceThumbnail: View {
                 Capsule().fill(Color.accentColor).frame(width: 22, height: 3.5)
             }
             .padding(6)
+        }
+        .frame(width: 62, height: 40)
+    }
+}
+
+// MARK: - AppThemeThumbnail
+
+/// Mini preview comparing the Classic soft-card surface with the Manga Ink halftone + ink-border style.
+private struct AppThemeThumbnail: View {
+    // MARK: Internal
+
+    let theme: AppTheme
+
+    var body: some View {
+        switch theme {
+        case .classic:
+            classicPreview
+        case .mangaInk:
+            mangaInkPreview
+        }
+    }
+
+    // MARK: Private
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var classicPreview: some View {
+        let isDark = colorScheme == .dark
+        let ink = isDark ? Color.white : Color.black
+        let cardShape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        return ZStack {
+            Color(white: isDark ? 0.16 : 0.93)
+            cardShape
+                .fill(isDark ? Color.white.opacity(0.09) : Color.white)
+                .shadow(color: .black.opacity(isDark ? 0.25 : 0.08), radius: 2, y: 1)
+                .overlay {
+                    cardShape.strokeBorder(ink.opacity(0.1), lineWidth: 0.75)
+                }
+                .overlay(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 3.5) {
+                        Capsule().fill(ink.opacity(0.6)).frame(width: 26, height: 3)
+                        Capsule().fill(ink.opacity(0.24)).frame(width: 34, height: 2.5)
+                        HStack(spacing: 3) {
+                            Capsule().fill(SettingTint.blue.color).frame(width: 14, height: 4)
+                            Capsule().fill(ink.opacity(0.14)).frame(width: 10, height: 4)
+                        }
+                    }
+                    .padding(.horizontal, 6)
+                }
+                .padding(5)
+        }
+        .frame(width: 62, height: 40)
+    }
+
+    private var mangaInkPreview: some View {
+        let paperBg = MangaInkPalette.pageBackground(for: colorScheme)
+        let cardPaper = MangaInkPalette.cardPaper(for: colorScheme)
+        let ink = MangaInkPalette.ink(for: colorScheme)
+        let border = MangaInkPalette.border(for: colorScheme)
+        let shadow = MangaInkPalette.hardShadow(for: colorScheme)
+        let accent = MangaInkPalette.accent(for: colorScheme)
+        let cardShape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+        return ZStack(alignment: .topTrailing) {
+            paperBg
+            MangaHalftoneCorner(
+                dotColor: ink.opacity(colorScheme == .dark ? 0.24 : 0.26),
+                spacing: 4,
+                dotRadius: 0.75
+            )
+            .frame(width: 34, height: 22)
+
+            ZStack {
+                cardShape
+                    .fill(shadow)
+                    .offset(x: 2, y: 2)
+                cardShape
+                    .fill(cardPaper)
+                cardShape
+                    .strokeBorder(border, lineWidth: 1.25)
+                VStack(alignment: .leading, spacing: 3.5) {
+                    Capsule().fill(ink).frame(width: 24, height: 3)
+                    Capsule().fill(ink.opacity(0.4)).frame(width: 32, height: 2.5)
+                    HStack(spacing: 4) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(accent)
+                                .offset(x: 1.2, y: 1.2)
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(ink)
+                        }
+                        .frame(width: 15, height: 5)
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(cardPaper)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                    .strokeBorder(border, lineWidth: 0.9)
+                            }
+                            .frame(width: 11, height: 5)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 5.5)
+            }
+            .padding(.leading, 5)
+            .padding(.top, 5)
+            .padding(.trailing, 7)
+            .padding(.bottom, 7)
         }
         .frame(width: 62, height: 40)
     }
