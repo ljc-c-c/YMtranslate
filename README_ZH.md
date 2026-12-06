@@ -22,6 +22,8 @@ YMtranslate 基于 [Easydict](https://github.com/tisfeng/Easydict) 修改。选�
 
 在 [Mac 版功能演示](./功能演示/README.md) 查看日漫翻译前后对照、OCR 工作流和界面截图。
 
+社区友链：[LINUX DO](https://linux.do/)。
+
 ## ✨ 亮点
 
 ### 离线 OCR 模型：比系统 OCR 认得更准

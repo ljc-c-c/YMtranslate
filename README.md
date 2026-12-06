@@ -23,6 +23,8 @@ Youdao in the screenshots above.
 
 See the [macOS feature demos](./功能演示/README.md) for screenshots and recordings.
 
+Community link · [LINUX DO](https://linux.do/).
+
 ## ✨ Highlights
 
 ### Offline OCR models that read better than the system OCR
