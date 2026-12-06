@@ -2,8 +2,6 @@
 
 输入文字、选中一段文本或框选屏幕区域，都可以用 YMtranslate 翻译。在 Chrome 里阅读漫画时，还可以直接在原页面看气泡译文。
 
-社区友链：[LINUX DO](https://linux.do/)。
-
 ## 日漫识别与翻译
 
 | 翻译前 | 翻译后 |
@@ -73,3 +71,11 @@
 | 经典原生 | 漫画墨绘 |
 | :---: | :---: |
 | ![经典原生主题](./主题1.png) | ![漫画墨绘主题](./主题2.png) |
+
+## 致谢
+
+YMtranslate 基于 [Easydict](https://github.com/tisfeng/Easydict) 开发。感谢 Easydict 的作者和贡献者。
+
+## 社区友链
+
+[LINUX DO](https://linux.do/)
