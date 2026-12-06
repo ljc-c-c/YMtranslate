@@ -1,4 +1,23 @@
-# YMtranslate Mac 版功能演示
+<div align="center">
+  <img src="../docs/images/icon.png" width="128" alt="YMtranslate">
+  <h1>YMtranslate</h1>
+  <p>A simple dictionary and translation app for macOS, with offline OCR models</p>
+  <p>
+    <a href="https://github.com/ljc-c-c/YMtranslate/releases"><img src="https://img.shields.io/github/v/release/ljc-c-c/YMtranslate?label=download" alt="Release"></a>
+    <a href="../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
+    <img src="https://img.shields.io/badge/macOS-13%2B-black?logo=apple" alt="macOS 13+">
+    <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-555" alt="Apple Silicon">
+  </p>
+  <p><a href="#mac-版功能演示">功能演示</a> &nbsp;|&nbsp; <a href="../README_ZH.md">中文说明</a></p>
+</div>
+
+<p align="center">
+  <img src="../docs/images/translate-light.png" width="380" alt="Translation window (light)">
+  &nbsp;
+  <img src="../docs/images/translate-dark.png" width="380" alt="Translation window (dark)">
+</p>
+
+## Mac 版功能演示
 
 输入文字、选中一段文本或框选屏幕区域，都可以用 YMtranslate 翻译。在 Chrome 里阅读漫画时，还可以直接在原页面看气泡译文。
 
