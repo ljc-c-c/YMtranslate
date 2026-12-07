@@ -38,6 +38,18 @@ struct AboutSettingsPage: View {
                     .buttonStyle(SettingPressButtonStyle())
                     .disabled(!updater.canCheckForUpdates)
                     SettingDivider()
+                    // Same switch as in General: checks once a day, asks before installing.
+                    SettingToggleRow(
+                        glyph: .autoUpdate,
+                        tint: .blue,
+                        title: "update.auto_check",
+                        subtitle: "update.auto_check.subtitle",
+                        isOn: Binding(
+                            get: { updater.automaticallyChecksForUpdates },
+                            set: { updater.automaticallyChecksForUpdates = $0 }
+                        )
+                    )
+                    SettingDivider()
                 }
                 linkRow(
                     glyph: .statement,

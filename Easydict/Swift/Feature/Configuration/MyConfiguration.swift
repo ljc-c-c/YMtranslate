@@ -105,8 +105,7 @@ class MyConfiguration: NSObject {
     @DefaultsWrapper(.fontSizeOptionIndex) var fontSizeIndex: UInt
     @DefaultsWrapper(.enableMarkdownRendering) var enableMarkdownRendering: Bool
 
-    // Advanced Tab
-    @DefaultsWrapper(.enableBetaFeature) private(set) var beta: Bool
+    // Advanced
     @DefaultsWrapper(.enableYoudaoOCR) var enableYoudaoOCR: Bool
     @DefaultsWrapper(.enableCompatibilityReplace) var enableCompatibilityReplace: Bool
     @DefaultsWrapper(.forceGetSelectedTextType) var forceGetSelectedTextType:
@@ -151,10 +150,6 @@ class MyConfiguration: NSObject {
 
     static func destroySharedInstance() {
         shared = MyConfiguration()
-    }
-
-    func enableBetaFeaturesIfNeeded() {
-        guard beta else { return }
     }
 
     // MARK: Private
@@ -248,18 +243,6 @@ class MyConfiguration: NSObject {
             EZWindowManager.shared().updateWindowsTitlebarButtonsToolTip()
         }
         .store(in: &cancellables)
-
-        Defaults.publisher(.enableHTTPServer)
-            .removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { _ in
-                Task { @MainActor in
-                    // Creating the server loads Vapor and SwiftNIO; skip that while it stays off.
-                    guard Defaults[.enableHTTPServer] || VaporServer.isCreated else { return }
-                    await VaporServer.shared.synchronizeWithPreference()
-                }
-            }
-            .store(in: &cancellables)
     }
 }
 

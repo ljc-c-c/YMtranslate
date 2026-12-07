@@ -151,14 +151,11 @@ extension Defaults.Keys {
         "EZConfiguration_kReplaceNewlineWithSpace", default: false
     )
 
-    static let enableBetaFeature = Key<Bool>("EZBetaFeatureKey", default: false)
     static var enableYoudaoOCR = Key<Bool>("enableYoudaoOCR", default: false)
     static var enableCompatibilityReplace = Key<Bool>(
         "replaceWithTranslationInCompatibilityMode",
         default: false
     )
-    static var enableHTTPServer = Key<Bool>("enableHTTPServer", default: false)
-    static var httpPort = Key<String>("httpPort", default: "8080")
 
     static var enableAnkiConnect = Key<Bool>("enableAnkiConnect", default: false)
     static var ankiConnectEndpoint = Key<String>(

@@ -51,8 +51,9 @@ public class AppleLanguageDetector: NSObject {
     ///
     /// - Parameters:
     ///   - enableDebugLog: Whether to enable debug logging output (default: false)
-    ///   - enableClassicalChineseDetection: Whether to enable classical Chinese detection (default: true)
-    public init(enableDebugLog: Bool = false, enableClassicalChineseDetection: Bool = true) {
+    ///   - enableClassicalChineseDetection: Whether to enable classical Chinese detection (default: false;
+    ///     it was an experimental "beta" feature)
+    public init(enableDebugLog: Bool = false, enableClassicalChineseDetection: Bool = false) {
         self.isDebugLogEnabled = enableDebugLog
         self.isClassicalChineseDetectionEnabled = enableClassicalChineseDetection
         super.init()
@@ -436,7 +437,7 @@ public class AppleLanguageDetector: NSObject {
             return nil
         }
 
-        if isClassicalChineseDetectionEnabled, MyConfiguration.shared.beta {
+        if isClassicalChineseDetectionEnabled {
             // Initialize ChineseDetection if not already created
             if chineseGenreAnalyzer == nil {
                 chineseGenreAnalyzer = ChineseGenreAnalyzer(text: text)

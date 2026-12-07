@@ -92,15 +92,6 @@
     privacy: [
       { title: 'privacy_statement', rows: [{ type: 'text', key: 'privacy_statement_content' }] },
     ],
-    advanced: [
-      { title: 'setting.advanced.card.experimental', rows: [
-        { type: 'toggle', key: 'enableBetaFeature', glyph: 'beta', tint: 'blue', title: 'setting.advance.enable_beta_feature' },
-      ] },
-      { title: 'setting.advance.header.http_server', rows: [
-        { type: 'toggle', key: 'enableHTTPServer', glyph: 'httpServer', tint: 'green', title: 'setting.advance.enable_http_server' },
-        { type: 'port', key: 'httpPort', glyph: 'httpPort', tint: 'teal', title: 'setting.advance.http_port', subtitle: 'setting.advance.http_port_desc' },
-      ] },
-    ],
   };
 
   const TOGGLE_KEYS = (page) => DATA[page].flatMap((c) => c.rows).filter((r) => r.type === 'toggle').map((r) => r.key);
@@ -121,11 +112,6 @@
           x.feedback('updated', t(spec.title));
         });
         return x.row({ glyph: spec.glyph, tint: spec.tint, title: t(spec.title), subtitle: spec.subtitle ? t(spec.subtitle) : null, control: input });
-      }
-      case 'port': {
-        const input = h('input', { class: 'field small', type: 'number', min: 1024, max: 65535, value: S()[spec.key] });
-        input.addEventListener('change', async () => { await YM.setSetting(spec.key, Number(input.value) || 8080); x.feedback('updated', t(spec.title)); });
-        return x.row({ glyph: spec.glyph, tint: spec.tint, title: t(spec.title), subtitle: t(spec.subtitle), control: input });
       }
       case 'openOCR':
         return x.row({ glyph: spec.glyph, tint: spec.tint, title: t(spec.title),
@@ -241,7 +227,6 @@
     ocr: (c) => dataPage('ocr', c),
     window: (c) => dataPage('window', c),
     privacy: (c) => dataPage('privacy', c),
-    advanced: (c) => dataPage('advanced', c),
   };
 
   function buildIndex(add, PAGES) {

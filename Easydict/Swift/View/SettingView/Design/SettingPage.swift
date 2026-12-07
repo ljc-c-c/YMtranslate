@@ -24,7 +24,6 @@ enum SettingPage: String, CaseIterable, Identifiable {
     case vocabulary
     case disabledApps
     case privacy
-    case advanced
     case about
 
     // MARK: Internal
@@ -47,7 +46,6 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .vocabulary: "setting.sidebar.vocabulary"
         case .disabledApps: "disabled_app_list"
         case .privacy: "privacy"
-        case .advanced: "advanced"
         case .about: "setting.about"
         }
     }
@@ -71,7 +69,6 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .vocabulary: "setting.page.vocabulary.subtitle"
         case .disabledApps: "setting.page.disabled_apps.subtitle"
         case .privacy: "setting.page.privacy.subtitle"
-        case .advanced: "setting.page.advanced.subtitle"
         case .about: "setting.page.about.subtitle"
         }
     }
@@ -91,14 +88,13 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .vocabulary: .pageVocabulary
         case .disabledApps: .pageDisabled
         case .privacy: .pagePrivacy
-        case .advanced: .pageAdvanced
         case .about: .pageAbout
         }
     }
 
     var tint: SettingTint {
         switch self {
-        case .advanced, .general: .slate
+        case .general: .slate
         case .service: .blue
         case .plugins: .pink
         case .shortcut: .indigo
@@ -132,7 +128,7 @@ struct SettingPageGroup: Identifiable {
             titleKey: "setting.sidebar.group.content",
             pages: [.favorites, .vocabulary, .disabledApps, .privacy]
         ),
-        .init(id: "more", titleKey: "setting.sidebar.group.more", pages: [.advanced, .about]),
+        .init(id: "more", titleKey: "setting.sidebar.group.more", pages: [.about]),
     ]
 
     let id: String

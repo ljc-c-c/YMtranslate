@@ -17,14 +17,13 @@
     vocabulary: { titleKey: 'setting.sidebar.vocabulary', subtitleKey: 'setting.page.vocabulary.subtitle', glyph: 'pageVocabulary', tint: 'cocoa' },
     disabledApps: { titleKey: 'disabled_app_list', subtitleKey: 'setting.page.disabled_apps.subtitle', glyph: 'pageDisabled', tint: 'red' },
     privacy: { titleKey: 'privacy', subtitleKey: 'setting.page.privacy.subtitle', glyph: 'pagePrivacy', tint: 'cyan' },
-    advanced: { titleKey: 'advanced', subtitleKey: 'setting.page.advanced.subtitle', glyph: 'pageAdvanced', tint: 'slate' },
     about: { titleKey: 'setting.about', subtitleKey: 'setting.page.about.subtitle', glyph: 'pageAbout', tint: 'peach' },
   };
   const GROUPS = [
     { titleKey: 'setting.sidebar.group.basics', pages: ['general', 'service', 'plugins', 'shortcut'] },
     { titleKey: 'setting.sidebar.group.interaction', pages: ['query', 'selection', 'ocr', 'mangaTranslation', 'window'] },
     { titleKey: 'setting.sidebar.group.content', pages: ['favorites', 'vocabulary', 'disabledApps', 'privacy'] },
-    { titleKey: 'setting.sidebar.group.more', pages: ['advanced', 'about'] },
+    { titleKey: 'setting.sidebar.group.more', pages: ['about'] },
   ];
 
   const route = { page: 'general', focus: null, revision: 0 };

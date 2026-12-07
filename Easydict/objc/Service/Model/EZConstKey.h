@@ -11,7 +11,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-static NSString *const EZBetaFeatureKey = @"EZBetaFeatureKey";
 
 static NSString *const EZDeepLAuthKey = @"EZDeepLAuthKey";
 static NSString *const EZDeepLTranslateEndPointKey = @"EZDeepLTranslateEndPointKey";

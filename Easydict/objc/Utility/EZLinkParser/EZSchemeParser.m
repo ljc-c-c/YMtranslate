@@ -103,15 +103,7 @@
         NSString *value = keyValues[key];
         handled = [self enabledReadWriteKey:key];
         if (handled) {
-            MyConfiguration *config = [MyConfiguration shared];
-            BOOL isBeta = config.beta;
-            
             [[NSUserDefaults standardUserDefaults] setObject:value forKey:key];
-            
-            // If enabling beta feature, setup beta features.
-            if (!isBeta && config.beta) {
-                [MyConfiguration.shared enableBetaFeaturesIfNeeded];
-            }
         }
     }
     return handled;
@@ -162,8 +154,6 @@
 /// Return allowed write keys to NSUserDefaults.
 - (NSArray *)allowedReadWriteKeys {
     /**
-     ymtranslate://writeKeyValue?EZBetaFeatureKey=1
-     
      ymtranslate://writeKeyValue?EZOpenAIAPIKey=sk-zob
      ymtranslate://writeKeyValue?EZOpenAIServiceUsageStatusKey=1
      ymtranslate://writeKeyValue?EZOpenAIModelKey=gpt-3.5-turbo
@@ -186,8 +176,6 @@
      */
     
     NSArray *readWriteKeys = @[
-        EZBetaFeatureKey,
-        
         EZDeepLAuthKey,
         EZDeepLTranslateEndPointKey,
         EZNiuTransAPIKey,

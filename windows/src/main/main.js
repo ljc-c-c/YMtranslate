@@ -12,7 +12,6 @@ const services = require('./services');
 const { helper, isWin, ocrLanguages } = require('./native');
 const { Selection } = require('./selection');
 const ocr = require('./ocr');
-const { createServer } = require('./httpServer');
 const { PluginManager } = require('./plugins');
 const vocabulary = require('./vocabulary');
 const updater = require('./updater');
@@ -42,7 +41,6 @@ const MANGA_EXTENSION = path.join(app.isPackaged ? process.resourcesPath : ROOT,
 let store;
 let plugins;
 let selection;
-let httpServer;
 let tray = null;
 const windows = { mini: null, fixed: null, main: null };
 let settingsWin = null;
@@ -754,7 +752,6 @@ function onSettingChanged(key) {
   if (['hideMenuBarIcon', 'showOCRMenuItems', 'shortcuts', 'uiLanguage'].includes(key)) updateTray();
   if (key === 'shortcuts') registerShortcuts();
   if (key === 'launchAtStartup') app.setLoginItemSettings({ openAtLogin: Boolean(store.get('launchAtStartup')), args: ['--hidden'] });
-  if (key === 'enableHTTPServer' || key === 'httpPort') httpServer.start();
   if (key === 'autoShowQueryIcon') { if (store.get('autoShowQueryIcon')) selection.startWatching(); }
   broadcast('settings:changed', { key, value: store.get(key) });
 }
@@ -826,7 +823,6 @@ app.whenReady().then(() => {
   plugins = new PluginManager(store);
   services.setPluginProvider(() => plugins.translateServices());
   selection = new Selection(store);
-  httpServer = createServer(store, { getSelectedText: () => selection.getSelectedText(), recognize });
 
   setupIPC();
   updater.init({ store, t, toast: (m) => toast(m) });
@@ -837,7 +833,6 @@ app.whenReady().then(() => {
   updateTray();
   const failed = registerShortcuts();
   if (failed.length) setTimeout(() => toast(`${t('setting.feedback.shortcut_conflict')}：${failed.map((f) => store.get('shortcuts')[f]).join(', ')}`), 1500);
-  httpServer.start();
   selection.on('selection-gesture', (p) => onSelectionGesture(p));
   selection.on('mousedown', () => {
     if (popWin && !popWin.isDestroyed() && popWin.isVisible()) {
@@ -868,6 +863,5 @@ app.on('before-quit', () => {
   selection?.stopWatching();
   helper.stop();
   mangaBrowser?.stop();
-  httpServer?.stop();
   store?.flush();
 });

@@ -962,8 +962,11 @@
     const hero = h('div', { class: 'about-hero' }, h('img', { src: `${YM.ASSETS}/app-icon.png`, alt: '' }), h('div', { class: 'n', text: 'YMtranslate' }), h('div', { class: 'v', text: `v${YM.state.info.version} · ${t('win.about.platform')}` }), h('div', { style: { fontSize: '13px' }, text: t('setting.about.tagline') }));
     const link = (title, url, g, tint) => x.row({ glyph: g, tint, title, control: h('span', { text: '↗', style: { color: 'var(--text-3)' } }), onTap: () => inv('shell:open', url) });
     const updateRow = x.row({ glyph: 'checkUpdate', tint: 'green', title: t('update.check_now'), subtitle: `v${YM.state.info.version}`, control: h('span', { text: '↻', style: { color: 'var(--text-3)' } }), onTap: () => inv('update:check') });
+    // Same switch as in General: checks once a day, asks before installing.
+    const autoUpdate = x.toggleRow({ key: 'autoCheckUpdates', glyph: 'autoUpdate', tint: 'blue', title: 'update.auto_check', subtitle: 'update.auto_check.subtitle' });
     return x.page('about', null, x.card({ order: 1, rows: [hero] }), x.card({ order: 2, footer: 'setting.about.license_notice', rows: [
       updateRow,
+      autoUpdate,
       link(t('setting.about.license'), 'https://www.gnu.org/licenses/gpl-3.0.html', 'statement', 'slate'),
       link(t('setting.about.acknowledgements'), 'https://github.com/tisfeng/Easydict', 'pageFavorites', 'amber'),
       x.row({ glyph: 'folder', tint: 'blue', title: '数据文件夹', control: h('span', { text: '↗', style: { color: 'var(--text-3)' } }), onTap: () => inv('app:openUserData') }),

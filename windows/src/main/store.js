@@ -81,10 +81,6 @@ const defaults = {
   showQuickActionButton: true,
   maxWindowHeightPercentage: 0.8,
 
-  // Privacy / advanced
-  enableBetaFeature: false,
-  enableHTTPServer: false,
-  httpPort: 8080,
 
   // Vocabulary
   enableVocabularyNotebook: false,
@@ -263,6 +259,11 @@ class Store extends EventEmitter {
       done.add('custom-ocr');
     }
     // 1.5.0: history is always kept (the Mac app dropped the "save locally" switch too).
+    // 1.5.0: the Advanced page (beta switch, local HTTP server) is gone.
+    if (!done.has('no-advanced')) {
+      for (const k of ['enableBetaFeature', 'enableHTTPServer', 'httpPort']) delete this.settings[k];
+      done.add('no-advanced');
+    }
     if (!done.has('no-local-auto-save')) {
       delete this.settings.localAutoSave;
       done.add('no-local-auto-save');

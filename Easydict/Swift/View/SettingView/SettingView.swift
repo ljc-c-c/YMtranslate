@@ -249,8 +249,6 @@ private struct SettingContentView: View {
             DisabledAppTab()
         case .privacy:
             PrivacyTab()
-        case .advanced:
-            AdvancedTab()
         case .about:
             AboutSettingsPage()
         }

@@ -9,21 +9,7 @@
 import Foundation
 
 extension QueryService {
-    /// Translate request, if source language is auto or nil, will detect source language first.
-    func translate(request: TranslationRequest) async throws -> QueryResult {
-        queryType = request.queryType
-
-        let text = request.text
-        var from = Language.auto
-        let to = Language.language(fromCode: request.targetLanguage)
-
-        if let sourceLanguage = request.sourceLanguage {
-            from = Language.language(fromCode: sourceLanguage)
-        }
-
-        return try await translate(text, from: from, to: to, enablePrehandle: true)
-    }
-
+    /// Translates text, detecting the source language first when it is auto.
     func translate(
         _ text: String,
         from: Language,

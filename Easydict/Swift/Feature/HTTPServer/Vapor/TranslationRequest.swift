@@ -6,11 +6,12 @@
 //  Copyright © 2024 izual. All rights reserved.
 //
 
-import Vapor
+import Foundation
 
 // MARK: - TranslationRequest
 
-struct TranslationRequest: Content {
+/// A translation request for the polish / replace actions (ActionManager).
+struct TranslationRequest: Codable {
     // MARK: Lifecycle
 
     // Custom initializer for default values
@@ -70,47 +71,6 @@ struct TranslationRequest: Content {
     private enum CodingKeys: String, CodingKey {
         case text, sourceLanguage, targetLanguage, serviceType, appleDictionaryNames, queryType
     }
-}
-
-// MARK: - TranslationResponse
-
-struct TranslationResponse: Content {
-    var translatedText: String
-    var sourceLanguage: String
-    var HTMLStrings: [String]?
-    var dictionaryEntry: DictionaryEntry?
-}
-
-// MARK: - OCRRequest
-
-struct OCRRequest: Content {
-    var imageData: Data
-    var sourceLanguage: String?
-}
-
-// MARK: - OCRResponse
-
-struct OCRResponse: Content {
-    var ocrText: String
-    var sourceLanguage: String
-}
-
-// MARK: - DetectRequest
-
-struct DetectRequest: Content {
-    var text: String
-}
-
-// MARK: - DetectResponse
-
-struct DetectResponse: Content {
-    var sourceLanguage: String // BCP-47 language code
-}
-
-// MARK: - GetSelectedTextResponse
-
-struct GetSelectedTextResponse: Content {
-    var selectedText: String?
 }
 
 // MARK: - EZQueryTextType + Codable

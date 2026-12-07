@@ -2675,10 +2675,6 @@
 "zh": "启用 Anki Connect",
 "en": "Enable Anki Connect"
 },
-"setting.advance.enable_beta_feature": {
-"zh": "启用 Beta 特性",
-"en": "Enable Beta features"
-},
 "setting.advance.enable_compatibility_replace": {
 "zh": "兼容模式替换",
 "en": "Compatibility Replace"
@@ -2694,10 +2690,6 @@
 "setting.advance.enable_force_get_selected_text_desc": {
 "zh": "注意，这可能会影响剪贴板内容",
 "en": "Note: This may affect the clipboard content"
-},
-"setting.advance.enable_http_server": {
-"zh": "开启 HTTP 服务器",
-"en": "Enable HTTP Server"
 },
 "setting.advance.enable_ocr_text_normalization": {
 "zh": "启用 OCR 文本格式优化",
@@ -2743,10 +2735,6 @@
 "zh": "通用设置",
 "en": "General Settings"
 },
-"setting.advance.header.http_server": {
-"zh": "HTTP 服务器",
-"en": "HTTP Server"
-},
 "setting.advance.header.ocr_settings": {
 "zh": "OCR 设置",
 "en": "OCR Settings"
@@ -2774,14 +2762,6 @@
 "setting.advance.hide_screenshot_tip_layer_desc": {
 "zh": "开始截图时隐藏提示视图。",
 "en": "Hide the tip view when starting screenshot capture."
-},
-"setting.advance.http_port": {
-"zh": "HTTP 端口",
-"en": "HTTP Port"
-},
-"setting.advance.http_port_desc": {
-"zh": "修改端口后需要重新开启服务器",
-"en": "After modifying the port, you need to restart the server"
 },
 "setting.advance.min_classical_chinese_text_detect_length": {
 "zh": "检测古文的最小文本长度",
@@ -2894,10 +2874,6 @@
 "setting.advance.window_management.header": {
 "zh": "窗口管理",
 "en": "Window Management"
-},
-"setting.advanced.card.experimental": {
-"zh": "实验功能",
-"en": "Experimental"
 },
 "setting.disabled.add_app": {
 "zh": "添加应用",
@@ -3154,10 +3130,6 @@
 "setting.page.about.subtitle": {
 "zh": "版本、鸣谢与相关链接",
 "en": "Version, credits and links"
-},
-"setting.page.advanced.subtitle": {
-"zh": "实验功能与本地 HTTP 服务",
-"en": "Experimental features and the local HTTP server"
 },
 "setting.page.disabled_apps.subtitle": {
 "zh": "在这些应用里划词不会打扰你",

@@ -39,7 +39,7 @@ The Mac app's Option key maps to Alt and Command maps to Ctrl.
   Youdao OCR and AI vision models are also available. If the local model fails, it falls back to Windows OCR, then Youdao OCR.
   Screenshot / silent / clipboard OCR.
 - Text to speech: Windows voices, Youdao, Google; Youdao US/UK pronunciation for English words.
-- Favorites, query history, vocabulary notebook (JSONL), AnkiConnect, disabled apps, local HTTP server
+- Favorites, query history, vocabulary notebook (JSONL), AnkiConnect, disabled apps
   (`/translate`, `/streamTranslate`, `/detect`, `/ocr`, `/selectedText`, same routes as the Mac app).
 - The Chrome extension adds a floating toolbar to manga pages on sites you configure. It detects text and
   speech bubbles locally, lays out translated text in the bubble, translates on page turn, and pretranslates upcoming
