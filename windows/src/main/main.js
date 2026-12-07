@@ -118,7 +118,8 @@ function releaseWhenHidden(win, ms) {
   win.on('closed', () => clearTimeout(win.ymReleaseTimer));
 }
 
-const QUERY_RELEASE_MS = 5 * 60 * 1000;
+// A rebuilt query window shows in ~0.2-0.5 s; a kept one costs ~100-160 MB while hidden.
+const QUERY_RELEASE_MS = Number(!app.isPackaged && process.env.YM_QUERY_RELEASE_MS) || 2 * 60 * 1000;
 const POPUP_RELEASE_MS = 60 * 1000;
 
 function createQueryWindow(type) {
@@ -759,6 +760,29 @@ function onSettingChanged(key) {
 }
 
 // ------------------------------------------------------------------ startup
+// ------------------------------------------------------------------ idle memory trim (Windows)
+// With every window hidden for a while, trim the working sets of all app processes (main, GPU,
+// network, any kept renderer). Pages come back from standby memory when a window shows again.
+const IDLE_TRIM_MS = 30 * 1000;
+let idleTrimTimer = null;
+function scheduleIdleTrim() {
+  clearTimeout(idleTrimTimer);
+  if (process.platform !== 'win32') return;
+  idleTrimTimer = setTimeout(() => {
+    if (BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w.isVisible())) return;
+    const api = require('./win32').load();
+    if (!api?.trim) return;
+    for (const m of app.getAppMetrics()) {
+      try { api.trim(m.pid); } catch {}
+    }
+  }, IDLE_TRIM_MS);
+}
+app.on('browser-window-created', (_e, win) => {
+  win.on('show', () => clearTimeout(idleTrimTimer));
+  win.on('hide', scheduleIdleTrim);
+  win.on('closed', scheduleIdleTrim);
+});
+
 app.on('web-contents-created', (_e, wc) => {
   wc.on('before-input-event', (event, input) => {
     if (!wc.ymRecording) return;
@@ -829,6 +853,8 @@ app.whenReady().then(() => {
   // Query windows are built on first use (and released after a while hidden) instead of being
   // kept warm: two idle renderers cost about 160 MB.
   const hidden = process.argv.includes('--hidden');
+  // Starting into the tray: trim once the launch work is done.
+  scheduleIdleTrim();
   if (process.env.YM_DEV_CAPTURE && !app.isPackaged) { require('./devcapture')({ store, openSettings, showQuery }); return; }
   if (!store.get('hideMainWindow') && !hidden) showQuery('main');
   else if (!hidden && !store.settingsFile.data.firstLaunchDone) { openSettings(); store.set('firstLaunchDone', true); }

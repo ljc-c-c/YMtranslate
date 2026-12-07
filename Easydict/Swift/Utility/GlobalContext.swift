@@ -127,3 +127,31 @@ final class AppUpdater: NSObject, ObservableObject, SPUStandardUserDriverDelegat
     private var controller: SPUStandardUpdaterController!
     private var canCheckObservation: AnyCancellable?
 }
+
+// MARK: - MemoryRelief
+
+/// Hands freed malloc pages back to macOS after something large was torn down (a closed window,
+/// an expired OCR model, a closed manga reader). Freed pages otherwise stay in the app's memory
+/// footprint until the allocator reuses them. Calls within the delay are coalesced into one.
+@objcMembers
+final class MemoryRelief: NSObject {
+    // MARK: Internal
+
+    static func schedule(after delay: TimeInterval = 2) {
+        DispatchQueue.main.async {
+            pending?.cancel()
+            let work = DispatchWorkItem {
+                DispatchQueue.global(qos: .utility).async {
+                    _ = malloc_zone_pressure_relief(nil, 0)
+                }
+            }
+            pending = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        }
+    }
+
+    // MARK: Private
+
+    /// Touched on the main queue only.
+    private nonisolated(unsafe) static var pending: DispatchWorkItem?
+}

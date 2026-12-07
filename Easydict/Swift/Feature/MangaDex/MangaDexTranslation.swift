@@ -220,6 +220,8 @@ final class MangaDexTranslation: NSObject {
             themeSyncTask?.cancel()
             themeSyncTask = nil
             try? await previous.closeReader(preservingCache: preservePreviousCache)
+            // The detectors (about 30 MB of ONNX weights and arenas) went with readerModels.
+            MemoryRelief.schedule()
         }
     }
 

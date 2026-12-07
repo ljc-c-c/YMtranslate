@@ -26,6 +26,7 @@ function load() {
       OpenProcess: kernel32.func('intptr_t __stdcall OpenProcess(uint32_t dwDesiredAccess, bool bInheritHandle, uint32_t dwProcessId)'),
       QueryFullProcessImageNameW: kernel32.func('bool __stdcall QueryFullProcessImageNameW(intptr_t hProcess, uint32_t dwFlags, uint16_t *lpExeName, _Inout_ uint32_t *lpdwSize)'),
       CloseHandle: kernel32.func('bool __stdcall CloseHandle(intptr_t hObject)'),
+      K32EmptyWorkingSet: kernel32.func('bool __stdcall K32EmptyWorkingSet(intptr_t hProcess)'),
     };
     const u16 = (arr, n) => Buffer.from(arr.buffer, arr.byteOffset, n * 2).toString('utf16le');
     const KEYUP = 0x0002;
@@ -62,6 +63,13 @@ function load() {
           fn.CloseHandle(h);
         }
         return { exe, name: exe, title: tn > 0 ? u16(title, tn) : '', hwnd: String(hwnd) };
+      },
+      // Moves a process's resident pages to the standby list; they come back on use. Task Manager
+      // counts the private working set, so idle processes stop showing memory they do not touch.
+      trim(pid) {
+        const h = fn.OpenProcess(0x1000 | 0x0100, false, pid); // QUERY_LIMITED_INFORMATION | SET_QUOTA
+        if (!h) return false;
+        try { return fn.K32EmptyWorkingSet(h); } finally { fn.CloseHandle(h); }
       },
       focus(hwnd) {
         const h = Number(hwnd);

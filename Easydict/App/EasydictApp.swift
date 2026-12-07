@@ -146,6 +146,8 @@ struct EasydictApp: App {
         _ = AppUpdater.shared
         GitHubCopilotModelStore.shared.startAutomaticRefresh()
         MangaDexTranslation.shared.readerPreferencesDidChange()
+        // Launch builds and throws away a lot (fonts, defaults, service lists); give it back.
+        MemoryRelief.schedule(after: 20)
     }
 
     /// Persist queued writes synchronously; an asynchronous task may not run before exit.

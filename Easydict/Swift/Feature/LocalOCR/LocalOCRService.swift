@@ -167,6 +167,7 @@ final class LocalOCRService: QueryService {
                     return removeCachedEngine()
                 }
                 withExtendedLifetime(expiredEngine) {}
+                if expiredEngine != nil { MemoryRelief.schedule() }
             }
             expirationID = id
             expiration = workItem
@@ -186,6 +187,9 @@ final class LocalOCRService: QueryService {
 
     private static func releaseOffMainThread(_ engine: LocalOCREngine?) {
         guard let engine else { return }
-        DispatchQueue.global(qos: .utility).async { withExtendedLifetime(engine) {} }
+        DispatchQueue.global(qos: .utility).async {
+            withExtendedLifetime(engine) {}
+            MemoryRelief.schedule()
+        }
     }
 }

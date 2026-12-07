@@ -138,11 +138,8 @@ struct SettingView: View {
     private func windowDidClose() {
         isContentMounted = false
         AppActivationPolicy.setSettingsWindowShown(false)
-        // Once SwiftUI has torn the pages down, hand the freed malloc pages back to the system;
-        // otherwise they keep counting toward the app's memory until something reuses them.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            _ = malloc_zone_pressure_relief(nil, 0)
-        }
+        // Once SwiftUI has torn the pages down, hand the freed pages back to the system.
+        MemoryRelief.schedule(after: 1)
     }
 
     /// Give the window a comfortable size on first open; it stays resizable above the minimum.

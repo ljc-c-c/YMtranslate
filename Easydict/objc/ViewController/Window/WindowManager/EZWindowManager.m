@@ -1096,6 +1096,8 @@ static EZWindowManager *_instance;
 
     [self updateFloatingWindowType:windowType isShowing:NO];
     [self scheduleDictionaryWebViewDiscardForWindow:floatingWindow];
+    // Results, images and layers of the hidden window are freed by now; return the pages.
+    [MemoryRelief scheduleAfter:3];
 }
 
 - (void)scheduleDictionaryWebViewDiscardForWindow:(EZBaseQueryWindow *)window {
@@ -1112,6 +1114,7 @@ static EZWindowManager *_instance;
     }
 
     [window.queryViewController discardDictionaryWebViews];
+    [MemoryRelief scheduleAfter:2];
 }
 
 #pragma mark -

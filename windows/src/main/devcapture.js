@@ -20,6 +20,44 @@ module.exports = async function devCapture({ store, openSettings, showQuery }) {
   const pages = (process.env.YM_DEV_PAGES || 'general,service,shortcut,query,window,about').split(',');
   const themes = (process.env.YM_DEV_THEMES || 'standard:light,mangaInk:light').split(',');
   try {
+    if (process.env.YM_DEV_MEM) {
+      // Memory probe: every process's working set at each stage, then quit.
+      const log = [];
+      const snap = (label) => {
+        const metrics = app.getAppMetrics();
+        const total = metrics.reduce((sum, m) => sum + (m.memory.privateBytes || m.memory.workingSetSize), 0);
+        log.push(`${label}: total ${(total / 1024).toFixed(0)} MB | ${metrics.map((m) => `${m.type}${m.name ? `(${m.name})` : ''} ${((m.memory.privateBytes || m.memory.workingSetSize) / 1024).toFixed(0)}`).join(', ')}`);
+        const mu = process.memoryUsage();
+        log.push(`    main JS heap ${(mu.heapUsed / 1048576).toFixed(0)}/${(mu.heapTotal / 1048576).toFixed(0)} MB, external ${(mu.external / 1048576).toFixed(0)} MB, arrayBuffers ${(mu.arrayBuffers / 1048576).toFixed(0)} MB, modules ${Object.keys(require.cache).length}`);
+      };
+      await wait(8000); snap('idle (tray only)');
+      let t = Date.now();
+      const q = await showQuery('fixed', { text: 'hello', autoQuery: true });
+      log.push(`    cold show: ${Date.now() - t} ms`);
+      await wait(8000); snap('query window shown');
+      q.hide(); await wait(500);
+      t = Date.now(); await showQuery('fixed', { text: 'world', autoQuery: true }); log.push(`    warm show: ${Date.now() - t} ms`);
+      await wait(3000);
+      log.push('    query renderer: ' + await q.webContents.executeJavaScript(`(() => { const m = performance.memory; const imgs = [...document.images]; return 'JS heap ' + (m.usedJSHeapSize/1048576).toFixed(0) + '/' + (m.totalJSHeapSize/1048576).toFixed(0) + ' MB, DOM nodes ' + document.getElementsByTagName('*').length + ', images ' + imgs.length + ', stylesheets ' + document.styleSheets.length + ', scripts ' + document.scripts.length; })()`));
+      const info = await q.webContents.executeJavaScript('JSON.stringify(Object.keys(window.YM || {}).length)');
+      log.push('    YM keys ' + info);
+      q.hide(); await wait(5000); snap('query hidden 5s');
+      if (process.env.YM_QUERY_RELEASE_MS) {
+        await wait(Number(process.env.YM_QUERY_RELEASE_MS) + 4000); snap('query window released');
+        t = Date.now(); const q3 = await showQuery('fixed', { text: 'again', autoQuery: true }); log.push(`    rebuilt show: ${Date.now() - t} ms`);
+        await wait(2000); q3.hide();
+      }
+      openSettings('general'); await wait(4000); snap('settings open');
+      const sw = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('/settings/'));
+      for (const p of ['service', 'shortcut', 'mangaTranslation', 'about']) { sw.webContents.send('settings:open', p); await wait(800); }
+      snap('settings after 4 pages');
+      sw.close(); await wait(5000); snap('settings closed 5s');
+      if (process.env.YM_DEV_MEM_LONG) {
+        await wait(Number(process.env.YM_DEV_MEM_LONG)); snap(`after ${Number(process.env.YM_DEV_MEM_LONG) / 1000}s more`);
+      }
+      fs.writeFileSync(path.join(dir, 'memory.txt'), log.join('\n'));
+      themes.length = 0;
+    }
     if (process.env.YM_DEV_SHORTCUT) {
       // Shortcut recorder check: injected key events must be recorded, not handled by menus.
       openSettings('shortcut');
