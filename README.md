@@ -1,16 +1,16 @@
 <div align="center">
   <img src="./docs/images/icon.png" width="128" alt="YMtranslate">
   <h1>YMtranslate</h1>
-  <p>A simple dictionary and translation app for macOS, with offline OCR models</p>
+  <p>A simple dictionary and translation app for macOS, Windows and iOS, with offline OCR models</p>
   <p>
     <a href="https://github.com/ljc-c-c/YMtranslate/releases"><img src="https://img.shields.io/github/v/release/ljc-c-c/YMtranslate?label=download" alt="Release"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-black?logo=apple" alt="macOS 13+">
     <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-555" alt="Apple Silicon">
-    <img src="https://img.shields.io/badge/iOS-17%2B-black?logo=apple" alt="iOS 17+">
     <img src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows" alt="Windows 10/11">
+    <img src="https://img.shields.io/badge/iOS-17%2B-black?logo=apple" alt="iOS 17+">
   </p>
-  <p>English &nbsp;|&nbsp; <a href="./README_ZH.md">中文</a></p>
+  <p><a href="#下载">下载</a> &nbsp;|&nbsp; <a href="#mac-版功能演示">功能演示</a> &nbsp;|&nbsp; <a href="./README_ZH.md">中文说明</a></p>
 </div>
 
 <p align="center">
@@ -19,160 +19,96 @@
   <img src="./docs/images/translate-dark.png" width="380" alt="Translation window (dark)">
 </p>
 
-YMtranslate is modified from [Easydict](https://github.com/tisfeng/Easydict). Select text, press a shortcut or take a screenshot,
-and see results from several dictionaries, translators and AI services at once, such as Bilibili Translate (Index-Translate) and
-Youdao in the screenshots above.
+## 下载
 
-## ✨ Highlights
+在 [Releases](https://github.com/ljc-c-c/YMtranslate/releases) 下载最新版本：
 
-### Manga web translation (new in 1.4.0)
+| 平台 | 文件 | 说明 |
+| :--- | :--- | :--- |
+| macOS 13+（Apple Silicon） | `YMtranslate-x.y.z.dmg` | 未经公证，首次打开在 **系统设置 → 隐私与安全性** 点 **仍要打开** |
+| Windows 10/11 | `YMtranslate-x.y.z-x64.exe` / `-arm64.exe` | Intel/AMD 选 x64，骁龙等 Arm 设备选 arm64；也有免安装的 `.zip` |
+| iPhone / iPad（iOS 17+） | `YMtranslate-iOS-x.y.z-unsigned.ipa` | 未签名，需要用自己的 Apple ID 签名安装（如 Sideloadly、AltStore） |
 
-Reading MangaDex or another manga site in Chrome, YMtranslate translates the speech bubbles and puts the text back in place:
+Mac 与 Windows 版会自动检查更新（可在 **设置 → 通用** 关闭）。漫画网页翻译支持 Chrome 和 Edge，设置步骤见应用内 **设置 → 漫画翻译 → 使用教程**。源码：Mac 在仓库根目录，Windows 在 [`windows/`](./windows)，iOS 在 [`iOS/`](./iOS)；更多构建说明见 [中文说明](./README_ZH.md)。
 
-- **Bubbles found on your Mac**: Comic Text Detector finds the lettering and BubblePop the balloon shapes; the chosen OCR (General,
-  Manga or Apple) reads each one and your translation service translates it. The translation is laid out to the balloon's outline,
-  over the original lettering painted out with the page's own background.
-- **Translate after page turn + pages ahead**: the next page is translated as you turn to it, and the following pages are
-  translated in advance, so they are ready when you get there.
-- **Fast**: bubbles of a page go out in grouped requests, several at once, optionally shared with a second "parallel" service.
-- **Fixable**: retranslate a single bubble, adjust its box, or draw boxes by hand for text the detector missed.
-- Pick the OCR, translation service and prompt in **Settings → Manga Translation**, and list the sites that show the toolbar
-  automatically. Chrome needs **View → Developer → Allow JavaScript from Apple Events** the first time.
+## Mac 版功能演示
 
-### iPhone / iPad app (new in 1.4.0)
+输入文字、选中一段文本或框选屏幕区域，都可以用 YMtranslate 翻译。在 Chrome 或 Edge 里阅读漫画时，还可以直接在原页面看气泡译文。
 
-The same manga translation on your phone: the app opens MangaDex in its own browser and uses the same detectors, OCR models,
-translation services and prompts as the Mac app, with every model running on the device.
+## 日漫识别与翻译
 
-- Full screen like MangaDex added to the Home Screen; a Safari-style bar appears when you scroll back up or long-press, and hides
-  itself again.
-- Tap a translated bubble for Show original / Retranslate / Adjust box; taps elsewhere turn the page as usual.
-- Bilibili Translate works out of the box with no key; add any OpenAI-compatible API, with its key kept in the Keychain.
-- See Installation below; the source is in [`iOS/`](./iOS).
+| 翻译前 | 翻译后 |
+| :---: | :---: |
+| ![日文原版漫画页面](./功能演示/日漫翻译前.png) | ![同一漫画页面的中文气泡译文](./功能演示/日漫翻译后.png) |
 
-### Offline OCR models that read better than the system OCR
+本地日漫 OCR 针对日文漫画对白做了适配，支持竖排文字。翻译网页漫画时，YMtranslate 会定位对白区域、识别文字，再把译文按气泡形状排回原处。遇到漏掉的对白，可以手动框选补翻，也可以调整单个气泡的识别框后重译。
 
-Besides the built-in Apple OCR, YMtranslate can download local OCR models from settings. They run fully offline, so screenshots
-never leave your Mac:
+### 实际翻译速度
 
-- **Manga mode** reads Japanese manga dialogue, including vertical text. The system OCR often scrambles vertical Japanese and speech
-  bubbles; manga mode reads whole lines correctly, which makes screenshot translation of raw manga practical.
-- **General mode** is based on PaddleOCR PP-OCRv5 and reads Chinese, Japanese, English and more, holding up better than the system
-  OCR on busy backgrounds and small text.
+动图保留了原录屏的播放时长，展示从扫描气泡到译文陆续出现的过程。实际耗时随页面内容和所选翻译服务变化。
 
-Click **OCR: Manga ▾** at the bottom of the translation window to switch between System, Manga and General at any time.
+![实际录屏中的气泡检测和译文显示过程](./功能演示/实际翻译速度.gif)
 
-<p align="center">
-  <img src="./docs/images/settings-ocr.png" width="760" alt="Local OCR models">
-</p>
-<p align="center">
-  <img src="./docs/images/ocr-modes.png" width="160" alt="OCR mode switcher">
-</p>
+[查看原始 MP4](./功能演示/实际翻译速度.mp4)
 
-### More
+### 漫画翻译设置
 
-- **Apple-style interface**: redesigned settings and translation windows with system materials, SF Symbols and lightly animated menus.
-- **Bilibili Translate preset**: the Bilibili Index-Translate model is built in and works without an API key, including for text in screenshots.
-- **Plugins**: compatible with Bob-format translation, OCR and speech plugins (`.bobplugin`).
-- **Service management**: rename any service; custom TTS, editable scene prompts and quick model switching in result headers.
-- **Privacy**: no crash reporting, usage analytics or auto-update; no network connections while idle.
-- **Lighter**: smooth settings navigation, memory released when windows close, fewer resident threads.
+打开 **设置 → 漫画翻译**，可以选择 OCR、翻译服务和提示词，也可以设置并行模型、同时翻译数量和预翻译页数。开启自动显示并添加常用漫画网站的域名后，工具栏会出现在支持的阅读页上。首次使用时，在 Chrome 或 Edge 的 **查看 → 开发者** 菜单中开启 **允许 Apple 事件中的 JavaScript**。
 
-<p align="center">
-  <img src="./docs/images/settings-general.png" width="760" alt="Settings window">
-</p>
+![漫画 OCR、并行模型、预翻译和网站域名设置](./功能演示/漫画翻译功能.png)
 
-## 📦 Installation
+## 自定义 API、OCR 与 TTS
 
-1. Download the latest `YMtranslate-x.y.z.dmg` from [Releases](https://github.com/ljc-c-c/YMtranslate/releases), open it and drag
-   YMtranslate into Applications.
-2. The app is not notarized by Apple. If macOS says it cannot verify the developer on first launch, click **Open Anyway** in
-   **System Settings → Privacy & Security**, or run:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/YMtranslate.app
-   ```
-3. When asked, grant Accessibility (selection translation) and Screen Recording (screenshot OCR) in **System Settings → Privacy & Security**.
+### 自定义翻译 API
 
-Requires macOS 13.0 or later; release builds are Apple Silicon only.
+在 **设置 → 服务 → 文本翻译** 中添加 OpenAI 兼容服务，填写 API 地址、模型 ID，以及服务所需的 API Key。侧悬浮窗口、迷你窗口和主窗口可以分别选择服务，也可以按用途设置翻译模式和提示词。
 
-The app checks for updates automatically (turn it off in **Settings → General**), or choose **Check for Updates…** in the menu bar.
+![翻译服务、模型选择和提示词设置](./功能演示/可自定义api.png)
 
-### Windows
+### 自定义 OCR
 
-Download `YMtranslate-x.y.z-x64.exe` (Intel/AMD) or `YMtranslate-x.y.z-arm64.exe` (Snapdragon and other Arm devices) from
-[Releases](https://github.com/ljc-c-c/YMtranslate/releases) and install it; a portable `.zip` is also available. Runs on Windows 10/11;
-the installed version updates itself. Manga web translation uses the bundled extension in Chrome or Edge; see
-**Settings → Manga Translation → How to use**.
+在 **设置 → 服务 → 文本识别** 中，可以切换 Apple OCR、本地通用 OCR 和本地日漫 OCR。也可以添加支持图片输入的 OpenAI 兼容视觉模型，用于截图和剪贴板图片的文字识别。
 
-### iPhone / iPad
+![本地 OCR 模型与自定义视觉模型设置](./功能演示/可自定义api%20ocr.png)
 
-Download `YMtranslate-iOS-x.y.z-unsigned.ipa` from [Releases](https://github.com/ljc-c-c/YMtranslate/releases). It is unsigned: sign it with your
-own Apple ID when installing, for example with Sideloadly or AltStore. Apps signed with a free Apple ID must be re-signed after
-7 days. Runs on iPhone and iPad with iOS 17 or later.
+### 自定义 TTS
 
-## ⌨️ Usage
+在 **设置 → 服务 → 语音合成** 中，可以选择内置朗读服务，也可以添加兼容 OpenAI `/v1/audio/speech` 的接口，指定朗读用的模型和音色。
 
-| Action | Default shortcut | Description |
-| --- | --- | --- |
-| Input translation | `⌥ A` | Open the window, type, press Return |
-| Selection translation | `⌥ D` | Select text and press the shortcut, or hover the query icon |
-| Screenshot translation | `⌥ S` | Select a screen area to recognize and translate |
-| Silent screenshot OCR | `⌥ ⇧ S` | Select an area; the recognized text goes to the clipboard |
+![内置语音合成服务及自定义 TTS 入口](./功能演示/可自定义tts模型.png)
 
-## 🛠 Building from source
+## 截图翻译与 OCR 复制
 
-Requires Xcode 26 or later. CocoaPods dependencies are checked in under `Pods/`; Swift packages are fetched on the first build.
+### 截图翻译
 
-```bash
-bash scripts/build-ymtranslate.sh              # build, package, sign and install to /Applications
-bash scripts/build-ymtranslate.sh --no-install # build and package only; prints the app path
-```
+按默认快捷键 `⌥ S` 后框选屏幕区域，YMtranslate 会识别截图中的文字，并在翻译窗口显示原文与译文。
 
-Local OCR models need ONNX Runtime 1.32.0: download `Microsoft.ML.OnnxRuntime` 1.32.0 from NuGet and unzip it to
-`vendor/onnxruntime-1.32.0` in the repository root (git-ignored), or point `ORT_DIR` at it. Without it the app still builds,
-but local OCR models are unavailable.
+![框选屏幕区域并打开截图翻译结果](./功能演示/ocr翻译.gif)
 
-The script signs with the first valid Apple Development certificate in your keychain and falls back to ad-hoc signing. To sign
-with your own team in Xcode, create an untracked `Easydict.local.xcconfig` containing `DEVELOPMENT_TEAM = <your team ID>`.
+### OCR 复制
 
-The iOS app lives in [`iOS/`](./iOS):
+按默认快捷键 `⌥ ⇧ S` 后框选文字，静默 OCR 会将识别结果复制到剪贴板，可以直接粘贴到文档或输入框。
 
-```bash
-cd iOS
-scripts/bootstrap.sh       # fetch ONNX Runtime and the OCR models, copy the detectors, generate the project with xcodegen
-scripts/build-ipa.sh       # build the unsigned build/YMtranslate-x.y.z.ipa
-```
+![框选屏幕文字并将识别结果粘贴到编辑器](./功能演示/ocr复制.gif)
 
-The Windows app (Electron) lives in [`windows/`](./windows); see its README:
+## OCR 历史记录
 
-```bash
-cd windows
-npm install
-npm start                  # run in development
-npm run dist               # build the x64 installer; npm run dist:arm64 for Arm
-```
+可以按关键词搜索识别记录，或按来源筛选。打开一条记录可以查看原图预览、识别文本、来源应用和识别时间，也可以复制文字或重新翻译。
 
-More guides are in [`docs/user-docs`](./docs/user-docs/en/GUIDE.md). They come from Easydict; "Easydict" there means this app, and
-the URL scheme is now `ymtranslate://`.
+![OCR 历史记录的搜索、原图预览和重新翻译操作](./功能演示/ocr历史记录.png)
 
-## 📄 License and acknowledgements
+## 主题
 
-YMtranslate is modified from [Easydict](https://github.com/tisfeng/Easydict) (© 2023-2025 tisfeng) and, like the original, is
-released under the [GPL-3.0](./LICENSE) license, without any warranty. You may use, modify and distribute it, provided you keep the
-license and copyright notices and publish your modified source under the same license.
+在 **设置 → 通用 → 主题风格** 中，可以切换 **经典原生** 和 **漫画墨绘**。主题同步应用到设置、查询窗口和漫画工具栏，也可以独立选择跟随系统、浅色或深色外观。
 
-- [Easydict](https://github.com/tisfeng/Easydict): the project this one is based on.
-- Easydict was inspired by [saladict](https://github.com/crimx/ext-saladict) and [Bob](https://github.com/ripperhe/Bob),
-  and its first version was built on [Bob (GPL-3.0)](https://github.com/1xiaocainiao/Bob).
-- Screenshot capture is based on [Capture-Screen-For-Multi-Screens-On-Mac](https://github.com/isee15/Capture-Screen-For-Multi-Screens-On-Mac)
-  by [isee15](https://github.com/isee15).
-- Mouse selection was inspired by [PopClip](https://pilotmoon.com/popclip/).
-- Manga web translation finds text with [Comic Text Detector](https://github.com/dmMaze/comic-text-detector) (GPL-3.0) and
-  balloons with BubblePop (Apache-2.0); both models ship with the app, with their notices in
-  [`Easydict/Swift/Feature/MangaDex/`](./Easydict/Swift/Feature/MangaDex).
-- The Mac app downloads its local OCR models in the app rather than bundling them (the iOS package includes the same models): general mode uses [PaddleOCR PP-OCRv5](https://github.com/PaddlePaddle/PaddleOCR)
-  (Apache-2.0), manga mode uses manga-ocr-charspot-small (**CC BY-NC-SA 4.0, non-commercial use only**). Inference runs on
-  [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT); see [`ThirdPartyLicenses/onnxruntime`](./ThirdPartyLicenses/onnxruntime).
-- Other third-party licenses are listed in the app under About → Acknowledgements.
+| 经典原生 | 漫画墨绘 |
+| :---: | :---: |
+| ![经典原生主题](./功能演示/主题1.png) | ![漫画墨绘主题](./功能演示/主题2.png) |
 
-Names and icons of the translation services belong to their respective owners.
+## 致谢
+
+YMtranslate 基于 [Easydict](https://github.com/tisfeng/Easydict) 开发。感谢 Easydict 的作者和贡献者。
+
+## 社区友链
+
+[LINUX DO](https://linux.do/)

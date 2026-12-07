@@ -22,6 +22,8 @@
 YMtranslate 基于 [Easydict](https://github.com/tisfeng/Easydict) 修改。选中文字、按快捷键或截图，就能同时看到多个词典、
 翻译和 AI 服务的结果，比如上图里的哔哩哔哩翻译（Index-Translate）和有道词典。
 
+在 [Mac 版功能演示](./功能演示/README.md) 查看日漫翻译前后对照、OCR 工作流和界面截图。
+
 ## ✨ 亮点
 
 ### 漫画网页翻译（1.4.0 新增）
