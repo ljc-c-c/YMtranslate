@@ -24,7 +24,8 @@ extension Defaults.Keys {
 
 // MARK: - LocalOCRModel
 
-/// Downloadable on-device OCR models. Files are pinned to a Hugging Face commit and checked by SHA-256.
+/// On-device OCR models. Files are pinned to a Hugging Face commit and checked by SHA-256.
+/// The general model also ships inside the app (see `bundledDirectory`); the others are downloaded.
 enum LocalOCRModel: String, CaseIterable, Identifiable {
     case general = "paddle-general"
     case manga
@@ -107,12 +108,67 @@ enum LocalOCRModel: String, CaseIterable, Identifiable {
 
     var totalSize: Int64 { files.reduce(0) { $0 + $1.size } }
 
+    /// Where the files are read from: the copy shipped in the app, else the downloaded one.
     var directory: URL {
+        bundledDirectory ?? downloadDirectory
+    }
+
+    /// Where a downloaded copy lives (Application Support).
+    var downloadDirectory: URL {
         LocalOCRModelStore.rootDirectory.appendingPathComponent(rawValue)
     }
 
+    /// The copy shipped in the app's Resources (`LocalOCRModels/<model>`), if the build bundled it.
+    /// Only the general model is bundled, so OCR works offline right after install.
+    var bundledDirectory: URL? {
+        self == .general ? Self.bundledGeneralDirectory : nil
+    }
+
+    var isBundled: Bool {
+        bundledDirectory != nil
+    }
+
     var isDownloaded: Bool {
-        files.allSatisfy { FileManager.default.fileExists(atPath: directory.appendingPathComponent($0.name).path) }
+        isBundled || hasAllFiles(in: downloadDirectory)
+    }
+
+    // MARK: Private
+
+    /// The app bundle does not change while running, so it is checked once.
+    private static let bundledGeneralDirectory: URL? = {
+        guard let folder = Bundle.main.resourceURL?.appendingPathComponent("LocalOCRModels")
+            .appendingPathComponent(LocalOCRModel.general.rawValue),
+            LocalOCRModel.general.hasAllFiles(in: folder) else { return nil }
+        return folder
+    }()
+
+    private func hasAllFiles(in folder: URL) -> Bool {
+        files.allSatisfy { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.name).path) }
+    }
+}
+
+extension LocalOCRModel {
+    private static let defaultOCRMigratedKey = "YMDefaultOCRLocalGeneralMigrated"
+
+    /// The OCR service used when none is chosen or the chosen one is gone: the local general model,
+    /// or Apple's recognizer when the model cannot run (no ONNX Runtime in the build).
+    static var defaultOCRServiceID: String {
+        let general = LocalOCRModel.general.serviceID
+        return DetectManager.isUsableOCRService(general) ? general : ServiceType.apple.rawValue
+    }
+
+    /// Once per install: users still on Apple's recognizer (the old default) move to the local
+    /// general model; the choice is also written out so it no longer depends on the default value.
+    static func migrateDefaultOCRServiceIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: defaultOCRMigratedKey) else { return }
+        defaults.set(true, forKey: defaultOCRMigratedKey)
+        let stored = defaults.string(forKey: Defaults.Keys.ocrServiceID.name)
+        guard stored == nil || stored == ServiceType.apple.rawValue else { return }
+        let general = LocalOCRModel.general.serviceID
+        Defaults[.ocrServiceID] = general
+        TranslationPromptModeStore.syncWithOCRServiceChange(to: general)
+        logInfo("Default OCR service set to the local general model")
     }
 }
 
@@ -182,8 +238,14 @@ final class LocalOCRModelStore: ObservableObject {
     /// Deletes the model files and every selection that uses the model.
     func delete(_ model: LocalOCRModel) {
         cancelDownload(model)
-        try? FileManager.default.removeItem(at: model.directory)
+        try? FileManager.default.removeItem(at: model.downloadDirectory)
         LocalOCRService.discardEngine(for: model)
+        // The copy shipped in the app stays usable.
+        guard !model.isBundled else {
+            states[model] = .downloaded
+            NotificationCenter.default.post(name: .ocrModesDidChange, object: nil)
+            return
+        }
         states[model] = .notDownloaded
         OCRModeSwitcher.remove(model.serviceID)
         logInfo("Deleted local OCR model \(model.rawValue)")
@@ -268,8 +330,8 @@ final class LocalOCRModelStore: ObservableObject {
             }
             completed += file.size
         }
-        try? fileManager.removeItem(at: model.directory)
-        try fileManager.moveItem(at: staging, to: model.directory)
+        try? fileManager.removeItem(at: model.downloadDirectory)
+        try fileManager.moveItem(at: staging, to: model.downloadDirectory)
     }
 }
 
@@ -343,7 +405,7 @@ final class OCRModeSwitcher: NSObject {
 
     static var currentServiceID: String {
         let identifier = Defaults[.ocrServiceID]
-        return DetectManager.isUsableOCRService(identifier) ? identifier : ServiceType.apple.rawValue
+        return DetectManager.isUsableOCRService(identifier) ? identifier : LocalOCRModel.defaultOCRServiceID
     }
 
     static var currentTitle: String {
@@ -387,8 +449,9 @@ final class OCRModeSwitcher: NSObject {
     static func remove(_ serviceID: String) {
         Defaults[.ocrSwitcherServiceIDs].removeAll { $0 == serviceID }
         if Defaults[.ocrServiceID] == serviceID {
-            Defaults[.ocrServiceID] = ServiceType.apple.rawValue
-            TranslationPromptModeStore.syncWithOCRServiceChange(to: ServiceType.apple.rawValue)
+            let fallback = LocalOCRModel.defaultOCRServiceID
+            Defaults[.ocrServiceID] = fallback
+            TranslationPromptModeStore.syncWithOCRServiceChange(to: fallback)
         }
     }
 }

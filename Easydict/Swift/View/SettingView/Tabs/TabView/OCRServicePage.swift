@@ -117,7 +117,7 @@ struct OCRServicePage: View {
             refresh()
             if ocrServiceID != ServiceType.apple.rawValue,
                !services.contains(where: { $0.id == ocrServiceID }) {
-                OCRModeSwitcher.select(ServiceType.apple.rawValue, in: nil)
+                OCRModeSwitcher.select(LocalOCRModel.defaultOCRServiceID, in: nil)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .bobPluginsDidChange)) { _ in refresh() }
@@ -177,7 +177,7 @@ struct OCRServicePage: View {
 
 // MARK: - LocalOCRModelRow
 
-/// One downloadable model: download with progress, or delete (red, confirmed) once downloaded.
+/// One local model: download with progress, or delete (red, confirmed) once downloaded; bundled ones are fixed.
 private struct LocalOCRModelRow: View {
     // MARK: Internal
 
@@ -260,6 +260,11 @@ private struct LocalOCRModelRow: View {
                 .buttonStyle(.plain)
                 .help(String(localized: "local_ocr.cancel"))
             }
+        case .downloaded where model.isBundled:
+            // Shipped inside the app: nothing to download or delete.
+            Label("local_ocr.bundled", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .font(.footnote)
         case .downloaded:
             HStack(spacing: 10) {
                 Label("local_ocr.downloaded", systemImage: "checkmark.circle.fill")

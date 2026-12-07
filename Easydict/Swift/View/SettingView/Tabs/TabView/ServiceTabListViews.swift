@@ -59,7 +59,7 @@ private struct ServiceItemView: View {
 
             Spacer(minLength: 4)
 
-            ServiceRequirementBadge(requirement: item.requirement)
+            ServiceRequirementBadge(requirement: item.requirement, isAITool: item.isAITool)
 
             // Magnet can trigger a SwiftUI List(selection:) edge case where the
             // first click on an unselected row selects the row before Toggle sees it.
@@ -356,8 +356,9 @@ private struct AddServiceSheet: View {
     }
 
     private var requirementGroups: [ServiceGroup] {
-        ServiceAPIKeyRequirement.addSheetOrder.compactMap { requirement in
-            let items = viewModel.availableServiceItems.filter {
+        let translators = viewModel.availableServiceItems.filter { !$0.isAITool }
+        let groups: [ServiceGroup] = ServiceAPIKeyRequirement.addSheetOrder.compactMap { requirement in
+            let items = translators.filter {
                 $0.requirement == requirement
             }
             guard !items.isEmpty else {
@@ -365,6 +366,10 @@ private struct AddServiceSheet: View {
             }
             return ServiceGroup(title: ServiceRequirementBadge.title(for: requirement), items: items)
         }
+        // Polishing, summary and explain are not translators; list them on their own.
+        let aiTools = viewModel.availableServiceItems.filter(\.isAITool)
+        guard !aiTools.isEmpty else { return groups }
+        return groups + [ServiceGroup(title: ServiceRequirementBadge.aiToolTitle, items: aiTools)]
     }
 
     private func toggleSelection(_ item: ServiceListItem) {
@@ -471,10 +476,15 @@ private struct ServiceIcon: View {
 private struct ServiceRequirementBadge: View {
     // MARK: Internal
 
+    static var aiToolTitle: String {
+        String(localized: "service_page.badge.ai_tool")
+    }
+
     let requirement: ServiceAPIKeyRequirement
+    var isAITool = false
 
     var body: some View {
-        Text(verbatim: Self.title(for: requirement))
+        Text(verbatim: isAITool ? Self.aiToolTitle : Self.title(for: requirement))
             .font(.caption2.weight(.medium))
             .foregroundStyle(foregroundColor)
             .lineLimit(1)
@@ -494,20 +504,23 @@ private struct ServiceRequirementBadge: View {
     static func title(for requirement: ServiceAPIKeyRequirement) -> String {
         switch requirement {
         case .none:
-            "no-key"
+            String(localized: "service_page.badge.no_key")
         case .builtIn:
-            "built-in"
+            String(localized: "service_page.badge.built_in_key")
         case .userProvided:
-            "key"
+            String(localized: "service_page.badge.needs_key")
         case .agentCLI:
-            "cli"
+            "CLI"
         }
     }
 
     // MARK: Private
 
     private var foregroundColor: Color {
-        switch requirement {
+        if isAITool {
+            return .purple
+        }
+        return switch requirement {
         case .none:
             .secondary
         case .builtIn:

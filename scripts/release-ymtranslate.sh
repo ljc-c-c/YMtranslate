@@ -67,7 +67,12 @@ hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" "$DMG" >/dev/null
 INFO="$MOUNT/YMtranslate.app/Contents/Info.plist"
 BUNDLE_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$INFO")
 MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$INFO" 2>/dev/null || echo "13.0")
+# The default OCR service is the bundled general model; a DMG without it would fall back to Apple OCR.
+OCR_MODEL="$MOUNT/YMtranslate.app/Contents/Resources/LocalOCRModels/paddle-general"
+HAS_OCR_MODEL=0
+[ -f "$OCR_MODEL/inference.onnx" ] && [ -f "$OCR_MODEL/inference.yml" ] && HAS_OCR_MODEL=1
 hdiutil detach "$MOUNT" >/dev/null
+[ "$HAS_OCR_MODEL" -eq 1 ] || { echo "The DMG's app lacks the bundled general OCR model"; exit 1; }
 NOTES_HTML=$(/usr/bin/python3 -I - "$NOTES_MD" <<'PY'
 import html, re, sys
 out, in_list = [], False

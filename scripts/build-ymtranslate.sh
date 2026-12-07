@@ -9,6 +9,7 @@
 # Requirements: Xcode, CocoaPods dependencies in Pods/ (checked in), and for local OCR models
 # the ONNX Runtime 1.32.0 package: download Microsoft.ML.OnnxRuntime 1.32.0 from NuGet, unzip it
 # to vendor/onnxruntime-1.32.0 in the repository root (git-ignored), or set ORT_DIR.
+# The general OCR model (~17 MB) is downloaded once into vendor/ocr-models and bundled.
 #
 # What it does:
 #   1. Release build with Xcode 26.3, ad-hoc signed (no Apple developer account needed).
@@ -113,6 +114,44 @@ if [ -f "$ORT_DYLIB" ]; then
 else
   echo "    warning: $ORT_DYLIB missing, local OCR models will be unavailable"
 fi
+
+echo "==> Bundling the general OCR model (PP-OCRv5 mobile rec)..."
+# The default OCR service is the local general model, so it ships inside the app and works offline
+# right after install. Downloaded once into a git-ignored cache (vendor/ocr-models, or set
+# YM_OCR_MODEL_CACHE); URLs and SHA-256 match LocalOCRModel.general in LocalOCRModelStore.swift.
+OCR_MODEL_BASE="https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622"
+if [ -z "${YM_OCR_MODEL_CACHE:-}" ]; then
+  # Same vendor/ folder as ONNX Runtime (in or next to the repository).
+  VENDOR_DIR="$SRC_DIR/vendor"
+  [ -d "$VENDOR_DIR" ] || [ ! -d "$SRC_DIR/../vendor" ] || VENDOR_DIR="$SRC_DIR/../vendor"
+  YM_OCR_MODEL_CACHE="$VENDOR_DIR/ocr-models/paddle-general"
+fi
+OCR_MODEL_CACHE="$YM_OCR_MODEL_CACHE"
+# A copy the app downloaded earlier saves the download.
+OCR_MODEL_LOCAL="$HOME/Library/Application Support/$BUNDLE_ID/LocalOCRModels/paddle-general"
+OCR_MODEL_DEST="$APP/Contents/Resources/LocalOCRModels/paddle-general"
+mkdir -p "$OCR_MODEL_CACHE" "$OCR_MODEL_DEST"
+for entry in \
+  "inference.onnx da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092" \
+  "inference.yml 5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e"; do
+  name="${entry%% *}"
+  sha="${entry##* }"
+  cached="$OCR_MODEL_CACHE/$name"
+  if [ ! -f "$cached" ] && [ -f "$OCR_MODEL_LOCAL/$name" ] \
+    && [ "$(shasum -a 256 "$OCR_MODEL_LOCAL/$name" | cut -d' ' -f1)" = "$sha" ]; then
+    cp "$OCR_MODEL_LOCAL/$name" "$cached"
+  fi
+  if [ ! -f "$cached" ] || [ "$(shasum -a 256 "$cached" | cut -d' ' -f1)" != "$sha" ]; then
+    echo "    downloading $name"
+    curl -fL --retry 3 --silent --show-error -o "$cached.part" "$OCR_MODEL_BASE/$name" \
+      || { rm -f "$cached.part"; echo "error: could not download $name"; exit 1; }
+    [ "$(shasum -a 256 "$cached.part" | cut -d' ' -f1)" = "$sha" ] \
+      || { rm -f "$cached.part"; echo "error: checksum mismatch for $name"; exit 1; }
+    mv "$cached.part" "$cached"
+  fi
+  # Readable by every user (a copy from Application Support is owner-only).
+  install -m 644 "$cached" "$OCR_MODEL_DEST/$name"
+done
 
 echo "==> Slimming (strip symbols, Apple Silicon only)..."
 BIN="$APP/Contents/MacOS/Easydict"

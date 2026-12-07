@@ -48,7 +48,8 @@ extension Defaults.Keys {
         default: EnglishPronunciation.us
     )
     static let hideMainWindow = Key<Bool>("EZConfiguration_kHideMainWindowKey", default: true)
-    static let ocrServiceID = Key<String>("EZConfiguration_kOCRServiceID", default: ServiceType.apple.rawValue)
+    /// The local general model ships in the app; Apple's recognizer can still be chosen.
+    static let ocrServiceID = Key<String>("EZConfiguration_kOCRServiceID", default: LocalOCRModel.general.serviceID)
     static let customOCRServiceIDs = Key<[String]>("YMCustomOCRServiceIDs", default: [])
     static let autoQueryOCRText = Key<Bool>("EZConfiguration_kAutoQueryOCTTextKey", default: true)
     static let autoQuerySelectedText = Key<Bool>(

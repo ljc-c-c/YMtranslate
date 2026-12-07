@@ -230,7 +230,7 @@ final class BobPluginManager {
             NotificationCenter.default.postServiceUpdateNotification(windowType: windowType)
         }
         if Defaults[.ocrServiceID] == serviceID {
-            Defaults[.ocrServiceID] = ServiceType.apple.rawValue
+            Defaults[.ocrServiceID] = LocalOCRModel.defaultOCRServiceID
         }
         if Defaults[.ttsServiceID] == serviceID {
             Defaults[.ttsServiceID] = ServiceType.youdao.rawValue

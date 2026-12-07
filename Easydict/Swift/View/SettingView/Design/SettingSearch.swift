@@ -65,7 +65,7 @@ extension SettingSearchEntry {
             .init(.general, .markdown, "setting.general.display.enable_markdown_rendering"),
             .init(.general, .fontSize, "setting.general.font.font_size.label"),
             .init(.general, .launch, "launch_at_startup"),
-            .init(.general, .autoUpdate, "update.auto_check"),
+            .init(.about, .autoUpdate, "update.auto_check"),
             .init(.about, .checkUpdate, "update.check_now"),
             .init(.general, .menuBarHide, "hide_menu_bar_icon"),
             .init(.general, .menuBarIcon, "modify_menubar_icon"),

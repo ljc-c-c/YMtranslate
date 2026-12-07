@@ -114,10 +114,16 @@ struct ServiceTab: View {
                             set: { viewModel.scheduleSelectionUpdate($0) }
                         )
                     ) {
-                        WindowConfigurationItem()
-                            .tag(ServiceTabSelection.windowConfiguration)
-
                         ServiceItems()
+
+                        // Window settings come after the services, set apart by a divider.
+                        Section {
+                            WindowConfigurationItem()
+                                .tag(ServiceTabSelection.windowConfiguration)
+                        } header: {
+                            Divider()
+                                .padding(.vertical, 4)
+                        }
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
@@ -165,6 +171,7 @@ class ServiceTabViewModel: ObservableObject {
         self.windowType = windowType
         self.serviceItems = Self.loadServiceItems(windowType)
         self.availableServiceItems = Self.loadAvailableServiceItems(windowType)
+        setSelection(defaultSelection)
     }
 
     // MARK: Internal
@@ -188,7 +195,8 @@ class ServiceTabViewModel: ObservableObject {
 
     /// Refresh services when the window type changes.
     func handleWindowTypeChange() {
-        setSelection([.windowConfiguration])
+        serviceItems = Self.loadServiceItems(windowType)
+        setSelection(defaultSelection)
         updateServices()
     }
 
@@ -258,7 +266,8 @@ class ServiceTabViewModel: ObservableObject {
             windowType: windowType
         )
 
-        setSelection([.windowConfiguration])
+        serviceItems = Self.loadServiceItems(windowType)
+        setSelection(defaultSelection)
         postUpdateServiceNotification()
         reloadLLMSubscribersIfNeeded(for: selectedItems)
         updateServices()
@@ -316,6 +325,11 @@ class ServiceTabViewModel: ObservableObject {
 
     private var selectedItem: ServiceTabSelection? = .windowConfiguration
     private var selectionUpdateGeneration = 0
+
+    /// The first service, or the window settings when there is none.
+    private var defaultSelection: Set<ServiceTabSelection> {
+        serviceItems.first.map { [.service($0.id)] } ?? [.windowConfiguration]
+    }
 
     private var selectedServiceItems: [ServiceListItem] {
         serviceItems.filter {
@@ -403,9 +417,7 @@ class ServiceTabViewModel: ObservableObject {
         preferred: ServiceTabSelection? = nil
     ) {
         selectionUpdateGeneration += 1
-        let selection = selection.isEmpty
-            ? Set([ServiceTabSelection.windowConfiguration])
-            : selection
+        let selection = selection.isEmpty ? defaultSelection : selection
         selectedItems = selection
         selectedItem = preferred.flatMap {
             selection.contains($0) ? $0 : nil
@@ -431,6 +443,11 @@ struct ServiceListItem: Identifiable {
     let requirement: ServiceAPIKeyRequirement
     let isStream: Bool
     let createsNewInstance: Bool
+
+    /// Polishing, summary and explain (AIToolService) rather than a translator.
+    var isAITool: Bool {
+        type == .polishing || type == .summary || type == .explain
+    }
 }
 
 // MARK: - WindowConfigurationItem

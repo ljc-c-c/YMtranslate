@@ -144,6 +144,7 @@ struct EasydictApp: App {
     private static func performPostLaunchTasks() {
         // Starts Sparkle's scheduled checks (daily, if "自动检查更新" is on).
         _ = AppUpdater.shared
+        LocalOCRModel.migrateDefaultOCRServiceIfNeeded()
         GitHubCopilotModelStore.shared.startAutomaticRefresh()
         MangaDexTranslation.shared.readerPreferencesDidChange()
         // Launch builds and throws away a lot (fonts, defaults, service lists); give it back.

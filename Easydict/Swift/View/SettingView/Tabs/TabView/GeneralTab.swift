@@ -56,8 +56,6 @@ struct GeneralTab: View {
     @State private var showHideMenuBarIconAlert = false
     @State private var launchesAtLogin = LaunchAtLogin.isEnabled
 
-    @ObservedObject private var updater = AppUpdater.shared
-
     // Query language
     @Default(.languageDetectOptimize) private var languageDetectOptimize
 
@@ -205,19 +203,6 @@ struct GeneralTab: View {
                 showsFeedback: false
             )
             SettingDivider()
-            if updater.isAvailable {
-                SettingToggleRow(
-                    glyph: .autoUpdate,
-                    tint: .blue,
-                    title: "update.auto_check",
-                    subtitle: "update.auto_check.subtitle",
-                    isOn: Binding(
-                        get: { updater.automaticallyChecksForUpdates },
-                        set: { updater.automaticallyChecksForUpdates = $0 }
-                    )
-                )
-                SettingDivider()
-            }
             SettingToggleRow(
                 glyph: .menuBarHide,
                 tint: .red,

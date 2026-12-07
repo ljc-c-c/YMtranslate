@@ -26,8 +26,7 @@ struct AboutSettingsPage: View {
                         SettingRow(
                             glyph: .checkUpdate,
                             tint: .green,
-                            title: "update.check_now",
-                            subtitle: LocalizedStringKey("v\(version)")
+                            title: "update.check_now"
                         ) {
                             Image(systemName: "arrow.triangle.2.circlepath")
                                 .font(.system(size: 11, weight: .semibold))
@@ -38,7 +37,7 @@ struct AboutSettingsPage: View {
                     .buttonStyle(SettingPressButtonStyle())
                     .disabled(!updater.canCheckForUpdates)
                     SettingDivider()
-                    // Same switch as in General: checks once a day, asks before installing.
+                    // Checks once a day, asks before installing.
                     SettingToggleRow(
                         glyph: .autoUpdate,
                         tint: .blue,

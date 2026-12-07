@@ -44,9 +44,10 @@ public final class DetectManager: NSObject {
     /// The query model containing text and image data to be processed.
     public var queryModel: QueryModel
 
-    /// The OCR service used for text recognition (defaults to AppleService).
+    /// The OCR service used for text recognition (defaults to the local general model).
     public var ocrService: QueryService {
-        Self.configuredOCRService(Defaults[.ocrServiceID]) ?? AppleService.shared
+        Self.configuredOCRService(Defaults[.ocrServiceID])
+            ?? Self.configuredOCRService(LocalOCRModel.defaultOCRServiceID) ?? AppleService.shared
     }
 
     // MARK: - Public Methods

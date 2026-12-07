@@ -3664,43 +3664,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Favorites"
+            "value": "Favorites & History"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Favoritos"
+            "value": "Favoritos e historial"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "お気に入り"
+            "value": "お気に入りと履歴"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obľúbené položky"
+            "value": "Obľúbené a história"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "پسندیدہ"
+            "value": "پسندیدہ اور سابقہ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "收藏"
+            "value": "收藏与历史"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "收藏"
+            "value": "收藏與歷史"
           }
         }
       }
@@ -5117,6 +5117,53 @@
         }
       }
     },
+    "local_ocr.bundled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integrado"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vstavaný"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بلٹ ان"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已内置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已內建"
+          }
+        }
+      }
+    },
     "local_ocr.cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -5480,19 +5527,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloaded models run offline on this Mac. Delete a model to free its disk space."
+            "value": "On-device models run offline on this Mac and never upload images. The general model is built in; delete a downloaded model to free its disk space."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下载后在本机离线运行，不上传图片。不用时可删除以释放磁盘空间。"
+            "value": "在本机离线运行，不上传图片。通用模式已内置；下载的模型不用时可删除以释放磁盘空间。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下載後在本機離線執行，不上傳圖片。不用時可刪除以釋放磁碟空間。"
+            "value": "在本機離線執行，不上傳圖片。通用模式已內建；下載的模型不用時可刪除以釋放磁碟空間。"
           }
         }
       }
@@ -6774,31 +6821,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translate Manga on This Page"
+            "value": "Manga Translation"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "漫画翻译当前网页"
+            "value": "漫画翻译"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "漫畫翻譯目前網頁"
+            "value": "漫畫翻譯"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traducir manga de esta página"
+            "value": "Traducción de manga"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "موجودہ صفحے کے مانگا کا ترجمہ"
+            "value": "مانگا کا ترجمہ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マンガ翻訳"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preklad mangy"
           }
         }
       }
@@ -22314,6 +22373,100 @@
         }
       }
     },
+    "service_page.badge.ai_tool": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI tool"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramienta IA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ツール"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroj AI"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ٹول"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 工具"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 工具"
+          }
+        }
+      }
+    },
+    "service_page.badge.built_in_key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave integrada"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵キー"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vstavaný kľúč"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بلٹ ان کلید"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內建金鑰"
+          }
+        }
+      }
+    },
     "service_page.badge.custom": {
       "extractionState": "manual",
       "localizations": {
@@ -22333,6 +22486,100 @@
           "stringUnit": {
             "state": "translated",
             "value": "自訂"
+          }
+        }
+      }
+    },
+    "service_page.badge.needs_key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key required"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requiere clave"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キー必須"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje kľúč"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید درکار"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需金鑰"
+          }
+        }
+      }
+    },
+    "service_page.badge.no_key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin clave"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キー不要"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez kľúča"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید کے بغیر"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免金鑰"
           }
         }
       }
@@ -25541,19 +25788,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After a screenshot translation, the window appears right of where you released the mouse (left of it if there is no room). Other translations keep the fixed window position."
+            "value": "After a screenshot translation, the window appears right of where you released the mouse (left of it if there is no room). Other translations still follow the “Floating Window Position” setting."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "截图翻译结束后，窗口出现在松开鼠标位置的右侧（右边放不下时放到左侧）。其他翻译方式仍按“固定窗口位置”显示。"
+            "value": "截图翻译结束后，窗口出现在松开鼠标位置的右侧（右边放不下时放到左侧）。其他翻译方式仍按“侧悬浮窗口位置”显示。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "截圖翻譯結束後，視窗出現在放開滑鼠位置的右側（右邊放不下時放到左側）。其他翻譯方式仍按「固定視窗位置」顯示。"
+            "value": "截圖翻譯結束後，視窗出現在放開滑鼠位置的右側（右邊放不下時放到左側）。其他翻譯方式仍按「浮動視窗位置」顯示。"
           }
         }
       }
@@ -28335,43 +28582,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translate: open a reading page and a Translate button appears on it. You can also use the “Translate manga on this page” shortcut or menu item. The first time, allow YMtranslate to control the browser when macOS asks."
+            "value": "Translate: open a reading page and a Translate button appears on it. You can also use the “Manga Translation” shortcut or menu item. The first time, allow YMtranslate to control the browser when macOS asks."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traduce: abre una página de lectura y aparecerá el botón Traducir. También puedes usar el atajo o el menú «Traducir el manga de esta página». La primera vez, permite que YMtranslate controle el navegador cuando macOS lo pida."
+            "value": "Traduce: abre una página de lectura y aparecerá el botón Traducir. También puedes usar el atajo o el menú «Traducción de manga». La primera vez, permite que YMtranslate controle el navegador cuando macOS lo pida."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻訳：マンガの閲覧ページを開くと「翻訳」ボタンが表示されます。「このページのマンガを翻訳」のショートカットやメニューも使えます。初回は macOS のダイアログで YMtranslate にブラウザの制御を許可してください。"
+            "value": "翻訳：マンガの閲覧ページを開くと「翻訳」ボタンが表示されます。「マンガ翻訳」のショートカットやメニューも使えます。初回は macOS のダイアログで YMtranslate にブラウザの制御を許可してください。"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prekladajte: otvorte stránku na čítanie a zobrazí sa tlačidlo Preložiť. Môžete použiť aj skratku alebo položku ponuky „Preložiť mangu na tejto stránke“. Prvýkrát povoľte YMtranslate ovládať prehliadač, keď sa macOS spýta."
+            "value": "Prekladajte: otvorte stránku na čítanie a zobrazí sa tlačidlo Preložiť. Môžete použiť aj skratku alebo položku ponuky „Preklad mangy“. Prvýkrát povoľte YMtranslate ovládať prehliadač, keď sa macOS spýta."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "ترجمہ کریں: مطالعے کا صفحہ کھولیں تو اس پر ترجمہ کا بٹن آ جائے گا۔ \"اس صفحے کی مانگا کا ترجمہ\" شارٹ کٹ یا مینو بھی استعمال کر سکتے ہیں۔ پہلی بار macOS پوچھے تو YMtranslate کو براؤزر کنٹرول کرنے دیں۔"
+            "value": "ترجمہ کریں: مطالعے کا صفحہ کھولیں تو اس پر ترجمہ کا بٹن آ جائے گا۔ \"مانگا کا ترجمہ\" شارٹ کٹ یا مینو بھی استعمال کر سکتے ہیں۔ پہلی بار macOS پوچھے تو YMtranslate کو براؤزر کنٹرول کرنے دیں۔"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开始翻译：打开漫画阅读页，页面上会出现「翻译」按钮；也可以用「漫画翻译当前网页」快捷键或菜单。第一次使用时，请在 macOS 弹窗中允许 YMtranslate 控制浏览器。"
+            "value": "开始翻译：打开漫画阅读页，页面上会出现「翻译」按钮；也可以用「漫画翻译」快捷键或菜单。第一次使用时，请在 macOS 弹窗中允许 YMtranslate 控制浏览器。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開始翻譯：打開漫畫閱讀頁，頁面上會出現「翻譯」按鈕；也可以用「漫畫翻譯目前網頁」快速鍵或選單。第一次使用時，請在 macOS 彈窗中允許 YMtranslate 控制瀏覽器。"
+            "value": "開始翻譯：打開漫畫閱讀頁，頁面上會出現「翻譯」按鈕；也可以用「漫畫翻譯」快速鍵或選單。第一次使用時，請在 macOS 彈窗中允許 YMtranslate 控制瀏覽器。"
           }
         }
       }
@@ -30962,13 +31209,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translate"
+            "value": "Translation"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traducir"
+            "value": "Traducción"
           }
         },
         "ja": {
@@ -30992,13 +31239,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "划词翻译"
+            "value": "翻译"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "劃詞翻譯"
+            "value": "翻譯"
           }
         }
       }
