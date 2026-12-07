@@ -31,11 +31,13 @@ struct MangaBubbleDetector {
             bubbles = raster.regionIDs.flatMap { label -> [MangaTextRegion] in
                 let strips = raster.interiorStrips(in: label)
                 if splitConnected, !raster.hasInk(in: strips) { return [] }
-                let seeded = seededSplit(strips: strips, around: blocks)
-                if !seeded.isEmpty, refinedLines == nil {
+                // The line detector's boxes are needed as soon as a balloon holds two blocks: to bridge
+                // lines the block detector missed, and for the lettering masks of the pieces.
+                if refinedLines == nil, boxesInside(strips: strips, boxes: blocks).count >= 2 {
                     let detected = (try? MangaTextDetector().textLines(in: original)) ?? []
                     refinedLines = detected.map { raster.pixelRect(for: normalize($0)) }
                 }
+                let seeded = seededSplit(strips: strips, around: blocks, lines: refinedLines ?? [])
                 let seededPieces = seeded.compactMap { group -> MangaTextRegion? in
                     guard let layout = raster.textArea(
                         in: label,
@@ -54,7 +56,7 @@ struct MangaBubbleDetector {
                     )
                 }
                 if !seededPieces.isEmpty, seededPieces.count == seeded.count { return seededPieces }
-                let sides = splitBubble(strips: strips, around: blocks)
+                let sides = splitBubble(strips: strips, around: blocks, lines: refinedLines ?? [])
                 if !sides.isEmpty, refinedLines == nil {
                     let detected = (try? MangaTextDetector().textLines(in: original)) ?? []
                     refinedLines = detected.map { raster.pixelRect(for: normalize($0)) }
@@ -107,6 +109,17 @@ struct MangaBubbleDetector {
 
     // MARK: Private
 
+    private static func bridges(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
+        let across = min(lhs.maxX, rhs.maxX) - max(lhs.minX, rhs.minX)
+        let along = min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY)
+        let tall = { (rect: CGRect) in rect.height >= rect.width * 1.5 }
+        if !tall(lhs), !tall(rhs) {
+            return across >= min(lhs.width, rhs.width) * 0.4 && -along <= min(lhs.height, rhs.height)
+        }
+        return tall(lhs) && tall(rhs) && along >= min(lhs.height, rhs.height) * 0.4
+            && -across <= min(lhs.width, rhs.width)
+    }
+
     private func region(
         in image: CGImage, area: CGRect, masks: [CGRect], ocrMasks: [CGRect]? = nil, fallbackMasks: [CGRect]? = nil,
         usesPaperOverlay: Bool = false, limitsPaperToMasks: Bool = false
@@ -140,17 +153,17 @@ struct MangaBubbleDetector {
     /// the text blocks inside it (blocks closer than a small gap belong together) and give every
     /// interior pixel to the nearest group, so the boundary runs through the neck between the
     /// balloons even where no straight cut separates their text.
-    private func seededSplit(strips: [CGRect], around blocks: [CGRect])
+    /// `lines` (the line detector's boxes) only bridge: the block detector can miss lines in the
+    /// middle of one balloon ("THIS KIND … …?"), and the hole left must not split it in two.
+    private func seededSplit(strips: [CGRect], around blocks: [CGRect], lines: [CGRect])
         -> [(blocks: [CGRect], strips: [CGRect], part: CGRect)] {
         guard blocks.count >= 2, !strips.isEmpty else { return [] }
         let bounds = strips.reduce(CGRect.null) { $0.union($1) }
         let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
-        let inside = blocks.filter { block in
-            guard !block.isEmpty else { return false }
-            let covered = strips.reduce(CGFloat.zero) { $0 + area(block.intersection($1)) }
-            return area(block.intersection(bounds)) >= area(block) * 0.3 && covered >= area(block) * 0.45
-        }
-        guard inside.count >= 2 else { return [] }
+        let found = boxesInside(strips: strips, boxes: blocks)
+        guard found.count >= 2 else { return [] }
+        let extra = boxesInside(strips: strips, boxes: lines)
+        let inside = found + extra
         func gap(_ lhs: CGRect, _ rhs: CGRect) -> CGFloat {
             let dx = max(0, max(lhs.minX, rhs.minX) - min(lhs.maxX, rhs.maxX))
             let dy = max(0, max(lhs.minY, rhs.minY) - min(lhs.maxY, rhs.maxY))
@@ -173,14 +186,34 @@ struct MangaBubbleDetector {
             if across >= min(lhs.width, rhs.width) * 0.4, -along <= min(lhs.height, rhs.height) * 1.5 { return true }
             return along >= min(lhs.height, rhs.height) * 0.4 && -across <= min(lhs.width, rhs.width) * 1.5
         }
-        for lhs in inside.indices {
-            for rhs in inside.indices where rhs > lhs && together(inside[lhs], inside[rhs]) {
+        for lhs in found.indices {
+            for rhs in found.indices where rhs > lhs && together(found[lhs], found[rhs]) {
                 parent[root(lhs)] = root(rhs)
             }
         }
-        let roots = Array(Set(inside.indices.map(root))).sorted()
+        // Bridging lines link only in the reading direction: a horizontal line to what is above or
+        // below it, a vertical column to the columns beside it. A line overlapping the text of two
+        // groups (the line detector can join a row across side-by-side balloons) is left out; one
+        // sitting in the gap between them is exactly what bridges a hole.
+        let blockRoots = found.indices.map(root)
+        let usable = extra.map { line in
+            Set(found.indices.filter { !line.intersection(found[$0]).isNull }.map { blockRoots[$0] }).count < 2
+        }
+        for (offset, line) in extra.enumerated() where usable[offset] {
+            let node = found.count + offset
+            for index in found.indices where Self.bridges(line, found[index]) { parent[root(node)] = root(index) }
+            for (other, candidate) in extra.enumerated()
+                where other != offset && usable[other] && Self.bridges(line, candidate) {
+                parent[root(node)] = root(found.count + other)
+            }
+        }
+        // Groups are seeded by detected blocks; a group of bridging lines alone does not count.
+        let roots = Array(Set(found.indices.map(root))).sorted()
         guard roots.count >= 2 else { return [] }
-        let groups = roots.map { group in inside.indices.filter { root($0) == group }.map { inside[$0] } }
+        let groups = roots.map { group in
+            inside.indices.filter { ($0 < found.count || usable[$0 - found.count]) && root($0) == group }
+                .map { inside[$0] }
+        }
         func distance(_ x: CGFloat, _ y: CGFloat, _ rect: CGRect) -> CGFloat {
             hypot(max(0, rect.minX - x, x - rect.maxX), max(0, rect.minY - y, y - rect.maxY))
         }
@@ -221,10 +254,23 @@ struct MangaBubbleDetector {
         }
     }
 
+    /// Text boxes mostly inside this balloon's interior.
+    private func boxesInside(strips: [CGRect], boxes: [CGRect]) -> [CGRect] {
+        let bounds = strips.reduce(CGRect.null) { $0.union($1) }
+        let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        return boxes.filter { box in
+            guard !box.isEmpty else { return false }
+            let covered = strips.reduce(CGFloat.zero) { $0 + area(box.intersection($1)) }
+            return area(box.intersection(bounds)) >= area(box) * 0.3 && covered >= area(box) * 0.45
+        }
+    }
+
     /// A blank corridor between CTD blocks can divide a connected balloon without clipping
     /// lines that the block detector missed. The OCR crops use the complete interior on each side.
-    private func splitBubble(strips: [CGRect], around blocks: [CGRect]) -> [CGRect] {
+    private func splitBubble(strips: [CGRect], around blocks: [CGRect], lines: [CGRect] = []) -> [CGRect] {
         guard blocks.count >= 2, !strips.isEmpty else { return [] }
+        // Missed lines in the middle of a balloon must not leave a gap to cut through.
+        let bridged = boxesInside(strips: strips, boxes: lines)
         let bounds = strips.reduce(CGRect.null) { $0.union($1) }
         let intersecting = blocks.filter { block in
             guard !block.isEmpty, block.intersects(bounds) else { return false }
@@ -247,7 +293,9 @@ struct MangaBubbleDetector {
         for horizontal in [true, false] {
             let leading: (CGRect) -> CGFloat = { horizontal ? $0.minX : $0.minY }
             let trailing: (CGRect) -> CGFloat = { horizontal ? $0.maxX : $0.maxY }
-            let sorted = candidates.sorted { leading($0) < leading($1) }
+            // Horizontal lines fill holes between stacked text; vertical columns between columns.
+            let fillers = bridged.filter { ($0.height >= $0.width * 1.5) == horizontal }
+            let sorted = (candidates + fillers).sorted { leading($0) < leading($1) }
             var end = trailing(sorted[0])
             for block in sorted.dropFirst() {
                 let gap = leading(block) - end

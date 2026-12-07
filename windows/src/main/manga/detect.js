@@ -386,8 +386,10 @@ function lettering(part, blocks, lineBoxes) {
   return lines.map((l) => inter(integral(inset(l, -4, -4)), part)).filter((r) => !isEmpty(r));
 }
 
-function splitBubble(strips, blocks) {
+function splitBubble(strips, blocks, lines = []) {
   if (blocks.length < 2 || !strips.length) return [];
+  // Missed lines in the middle of a balloon must not leave a gap to cut through.
+  const bridged = boxesInside(strips, lines);
   const bounds = strips.reduce((a, s) => union(a, s), null);
   const crossing = blocks.filter((b) => !isEmpty(b) && intersects(b, bounds) && area(inter(b, bounds)) >= area(b) * 0.3);
   const contained = crossing.filter((b) => strips.reduce((a, s) => a + area(inter(b, s)), 0) >= area(b) * 0.45);
@@ -397,7 +399,8 @@ function splitBubble(strips, blocks) {
   let best = null;
   for (const horizontal of [true, false]) {
     const lead = (r) => (horizontal ? r.x : r.y); const trail = (r) => (horizontal ? maxX(r) : maxY(r));
-    const sorted = [...cands].sort((a, b) => lead(a) - lead(b));
+    // Horizontal lines fill holes between stacked text; vertical columns between columns.
+    const sorted = [...cands, ...bridged.filter((l) => (l.h >= l.w * 1.5) === horizontal)].sort((a, b) => lead(a) - lead(b));
     let end = trail(sorted[0]);
     for (const b of sorted.slice(1)) {
       const gap = lead(b) - end;
@@ -426,12 +429,30 @@ function rectGap(a, b) {
 function pointGap(x, y, r) {
   return Math.hypot(Math.max(0, r.x - x, x - maxX(r)), Math.max(0, r.y - y, y - maxY(r)));
 }
-function seededSplit(strips, blocks) {
+// Text boxes mostly inside this balloon's interior.
+function boxesInside(strips, boxes) {
+  const bounds = strips.reduce((a, st) => union(a, st), null);
+  return boxes.filter((b) => !isEmpty(b) && area(inter(b, bounds)) >= area(b) * 0.3 &&
+    strips.reduce((a, st) => a + area(inter(b, st)), 0) >= area(b) * 0.45);
+}
+
+// `lines` (the line detector's boxes) only bridge: the comic text detector can miss lines in the
+// middle of one balloon ("THIS KIND … …?"), and the hole left must not split it in two.
+function bridges(a, b) {
+  const across = Math.min(maxX(a), maxX(b)) - Math.max(a.x, b.x);
+  const along = Math.min(maxY(a), maxY(b)) - Math.max(a.y, b.y);
+  const tall = (r) => r.h >= r.w * 1.5;
+  if (!tall(a) && !tall(b)) return across >= Math.min(a.w, b.w) * 0.4 && -along <= Math.min(a.h, b.h);
+  return tall(a) && tall(b) && along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w);
+}
+
+function seededSplit(strips, blocks, lines = []) {
   if (blocks.length < 2 || !strips.length) return [];
   const bounds = strips.reduce((a, st) => union(a, st), null);
-  const inside = blocks.filter((b) => !isEmpty(b) && area(inter(b, bounds)) >= area(b) * 0.3 &&
-    strips.reduce((a, st) => a + area(inter(b, st)), 0) >= area(b) * 0.45);
-  if (inside.length < 2) return [];
+  const found = boxesInside(strips, blocks);
+  if (found.length < 2) return [];
+  const extra = boxesInside(strips, lines);
+  const inside = [...found, ...extra];
   const minGap = Math.max(8, Math.min(bounds.w, bounds.h) * 0.05);
   const group = inside.map((_, i) => i);
   const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
@@ -445,12 +466,25 @@ function seededSplit(strips, blocks) {
     if (across >= Math.min(a.w, b.w) * 0.4 && -along <= Math.min(a.h, b.h) * 1.5) return true;
     return along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w) * 1.5;
   };
-  for (let i = 0; i < inside.length; i += 1) {
-    for (let j = i + 1; j < inside.length; j += 1) if (together(inside[i], inside[j])) group[find(i)] = find(j);
+  for (let i = 0; i < found.length; i += 1) {
+    for (let j = i + 1; j < found.length; j += 1) if (together(found[i], found[j])) group[find(i)] = find(j);
   }
-  const roots = [...new Set(inside.map((_, i) => find(i)))];
+  // Bridging lines link only in the reading direction: a horizontal line to what is above or below
+  // it, a vertical column to the columns beside it. A line overlapping the text of two groups (the
+  // line detector can join a row across side-by-side balloons) is left out; one sitting in the gap
+  // between them is exactly what bridges a hole.
+  const roots0 = found.map((_, i) => find(i));
+  const usable = extra.map((line) => new Set(found.flatMap((b, j) => (!isEmpty(inter(line, b)) ? [roots0[j]] : []))).size < 2);
+  extra.forEach((line, k) => {
+    if (!usable[k]) return;
+    const i = found.length + k;
+    found.forEach((b, j) => { if (bridges(line, b)) group[find(i)] = find(j); });
+    extra.forEach((other, m) => { if (m !== k && usable[m] && bridges(line, other)) group[find(i)] = find(found.length + m); });
+  });
+  // Groups are seeded by detected blocks; a group of bridging lines alone does not count.
+  const roots = [...new Set(found.map((_, i) => find(i)))];
   if (roots.length < 2) return [];
-  const groups = roots.map((root) => ({ blocks: inside.filter((_, i) => find(i) === root), strips: [] }));
+  const groups = roots.map((root) => ({ blocks: inside.filter((_, i) => (i < found.length || usable[i - found.length]) && find(i) === root), strips: [] }));
   const nearest = (x, y) => {
     let best = 0; let bestGap = Infinity;
     groups.forEach((g, k) => {
@@ -491,8 +525,12 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
     for (const label of raster.regionIDs()) {
       const strips = raster.interiorStrips(label);
       if (splitConnected && !raster.hasInk(strips)) continue;
-      const seeded = seededSplit(strips, blocks);
-      if (seeded.length && !refined) refined = ((await detectLines?.(img)) || []).map((l) => raster.pixelRect(normalize(l)));
+      // The line detector's boxes are needed as soon as a balloon holds two blocks: to bridge lines
+      // the block detector missed, and for the lettering masks of the pieces.
+      if (!refined && boxesInside(strips, blocks).length >= 2) {
+        refined = ((await detectLines?.(img)) || []).map((l) => raster.pixelRect(normalize(l)));
+      }
+      const seeded = seededSplit(strips, blocks, refined || []);
       const seededPieces = seeded.map((g) => {
         const layout = raster.textArea(label, g.strips, g.part, true);
         if (!layout) return null;
@@ -502,7 +540,7 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         return region(img, { area: raster.normalized(layout), masks: masks.map((m) => raster.normalized(m)), ocrMasks: ocrMasks.map((m) => raster.normalized(m)), fallbackMasks: g.strips.map((m) => raster.normalized(m)), usesPaperOverlay: true, limitsPaperToMasks: true });
       }).filter(Boolean);
       if (seededPieces.length && seededPieces.length === seeded.length) { found.push(...seededPieces); continue; }
-      const sides = splitBubble(strips, blocks);
+      const sides = splitBubble(strips, blocks, refined || []);
       if (sides.length && !refined) refined = ((await detectLines?.(img)) || []).map((l) => raster.pixelRect(normalize(l)));
       const pieces = sides.map((part) => {
         const clipped = strips.map((s) => inter(s, part)).filter((r) => !isEmpty(r));
