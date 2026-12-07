@@ -1,0 +1,26 @@
+{
+  "name": "YMtranslate",
+  "identifier": "https://github.com/ljc-c-c/YMtranslate",
+  "sourceURL": "https://github.com/ljc-c-c/YMtranslate",
+  "sourceicon": "https://raw.githubusercontent.com/ljc-c-c/YMtranslate/dev/windows/assets/app-icon.png",
+  "message": "YMtranslate 未签名 IPA，用全能签 / 轻松签添加本源后，用自己的证书签名安装；有新版会在源里显示更新。",
+  "apps": [
+    {
+      "name": "YMtranslate",
+      "type": "4",
+      "version": "1.5.2",
+      "versionDate": "2026-12-07T21:28:20+08:00",
+      "versionDescription": "### 变化\n- 去掉「单词本」页：生词本和 Anki 制卡（包括结果卡片上的「添加到 Anki」按钮）在 macOS 和 Windows 上都已移除。\n- Windows：侧边固定窗口放在右侧时不再拉满整个屏幕高度，和 Mac 一样按内容伸缩。\n\n### 修复（Windows）\n- 翻译结果传到一半卡住时会一直转圈，现在会按时提示超时；AI 边出字边显示时只要还有内容就不会被打断。\n- 划词按钮闲置后重建，会忽略「点击才查询」设置和主题。\n- 在设置里录快捷键时关掉窗口，所有全局快捷键会失效到下次启动。\n- 插件可以把文件写到自己的沙盒文件夹之外。\n- 取消或超时后，Codex / Claude 命令行翻译仍在后台运行。\n- 读取选中文字的后台助手异常退出时可能导致程序崩溃。\n- 保存设置失败（如文件被杀毒软件占用）会让程序崩溃，现在会自动重试。\n- 下载模型时磁盘写满会崩溃；网络长时间无响应会一直卡住。\n\n### 性能（Windows）\n- 同时识别多个漫画气泡时不再重复加载 OCR 模型。\n- OCR 预览窗口隐藏 2 分钟后释放；MDict 词典 10 分钟不查词后释放索引。\n- 关闭「划词图标」后停止全局输入监听；下载进度不再每收到一块数据就刷新设置页。\n- 电脑睡眠后自动检查更新不再被推迟好几天。",
+      "bundleId": "com.ymtranslate.ios",
+      "bundleIdentifier": "com.ymtranslate.ios",
+      "identifier": "com.ymtranslate.ios",
+      "downUrl": "https://github.com/ljc-c-c/YMtranslate/releases/download/v1.5.2/YMtranslate-iOS-1.5.2-unsigned.ipa",
+      "downloadURL": "https://github.com/ljc-c-c/YMtranslate/releases/download/v1.5.2/YMtranslate-iOS-1.5.2-unsigned.ipa",
+      "size": "90515817",
+      "icon": "https://raw.githubusercontent.com/ljc-c-c/YMtranslate/dev/windows/assets/app-icon.png",
+      "iconURL": "https://raw.githubusercontent.com/ljc-c-c/YMtranslate/dev/windows/assets/app-icon.png",
+      "tintColor": "#C96442",
+      "minIos": "17.0"
+    }
+  ]
+}

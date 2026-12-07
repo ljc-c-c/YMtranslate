@@ -138,6 +138,11 @@ cp "$WIN_DIR"/dist/YMtranslate-"$VERSION"-{x64,arm64}.exe "$WIN_DIR"/dist/YMtran
 echo "==> Building the unsigned iOS IPA"
 IPA=$(bash "$IOS_DIR/scripts/build-ipa.sh" | tail -1)
 cp "$IPA" "$OUT/YMtranslate-iOS-$VERSION-unsigned.ipa"
+# Software source for 全能签 / 轻松签: a copy in the repository keeps one subscription address
+# (raw.githubusercontent.com or jsDelivr), and the release carries it too.
+/usr/bin/python3 -I "$SRC_DIR/scripts/make-ios-source.py" "$VERSION" "$OUT/YMtranslate-iOS-$VERSION-unsigned.ipa" \
+  "$NOTES_MD" "$OUT/ymtranslate-ios-source.json"
+cp "$OUT/ymtranslate-ios-source.json" "$IOS_DIR/source.json"
 
 echo "==> Staged in $OUT"
 ls -la "$OUT"
@@ -147,7 +152,8 @@ if [ "$PUBLISH" -eq 1 ]; then
   gh release create "$TAG" --repo "$REPO" --title "YMtranslate $VERSION" --notes-file "$NOTES_MD" \
     "$OUT/YMtranslate-$VERSION.dmg" "$OUT/appcast.xml" "$OUT/latest.yml" \
     "$OUT"/YMtranslate-"$VERSION"-{x64,arm64}.exe "$OUT"/YMtranslate-"$VERSION"-{x64,arm64}.exe.blockmap \
-    "$OUT"/YMtranslate-"$VERSION"-{x64,arm64}.zip "$OUT/YMtranslate-iOS-$VERSION-unsigned.ipa"
+    "$OUT"/YMtranslate-"$VERSION"-{x64,arm64}.zip "$OUT/YMtranslate-iOS-$VERSION-unsigned.ipa" \
+    "$OUT/ymtranslate-ios-source.json"
   echo "==> Done: https://github.com/$REPO/releases/tag/$TAG"
 else
   echo "Not published. Re-run with --publish to create the GitHub release."

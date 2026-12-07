@@ -27,9 +27,19 @@
 | :--- | :--- | :--- |
 | macOS 13+（Apple Silicon） | `YMtranslate-x.y.z.dmg` | 未经公证，首次打开在 **系统设置 → 隐私与安全性** 点 **仍要打开** |
 | Windows 10/11 | `YMtranslate-x.y.z-x64.exe` / `-arm64.exe` | Intel/AMD 选 x64，骁龙等 Arm 设备选 arm64；也有免安装的 `.zip` |
-| iPhone / iPad（iOS 17+） | `YMtranslate-iOS-x.y.z-unsigned.ipa` | 未签名，需要用自己的 Apple ID 签名安装（如 Sideloadly、AltStore） |
+| iPhone / iPad（iOS 17+） | `YMtranslate-iOS-x.y.z-unsigned.ipa` | 未签名，需要自己签名安装（如全能签、轻松签、Sideloadly、AltStore） |
 
-Mac 与 Windows 版会自动检查更新（可在 **设置 → 通用** 关闭）。漫画网页翻译支持 Chrome 和 Edge，设置步骤见应用内 **设置 → 漫画翻译 → 使用教程**。源码：Mac 在仓库根目录，Windows 在 [`windows/`](./windows)，iOS 在 [`iOS/`](./iOS)；更多构建说明见 [中文说明](./README_ZH.md)。
+Mac 与 Windows 版会自动检查更新（可在 **设置 → 关于** 关闭）。
+
+iOS 用全能签 / 轻松签的话，可以订阅软件源，有新版会在源里显示更新：在 **App Store → 软件源 → +** 里添加
+
+```
+https://raw.githubusercontent.com/ljc-c-c/YMtranslate/dev/iOS/source.json
+```
+
+国内访问不稳定时可换成 `https://cdn.jsdelivr.net/gh/ljc-c-c/YMtranslate@dev/iOS/source.json`（有几个小时的缓存）。
+
+漫画网页翻译支持 Chrome 和 Edge，设置步骤见应用内 **设置 → 漫画翻译 → 使用教程**。源码：Mac 在仓库根目录，Windows 在 [`windows/`](./windows)，iOS 在 [`iOS/`](./iOS)；更多构建说明见 [中文说明](./README_ZH.md)。
 
 ## Mac 版功能演示
 
