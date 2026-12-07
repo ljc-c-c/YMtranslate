@@ -14,7 +14,6 @@
     mangaTranslation: { titleKey: 'setting.manga.title', subtitleKey: 'setting.manga.subtitle', glyph: 'booksInfo', tint: 'indigo' },
     window: { titleKey: 'setting.sidebar.window', subtitleKey: 'setting.page.window.subtitle', glyph: 'pageWindow', tint: 'teal' },
     favorites: { titleKey: 'favorites.tab', subtitleKey: 'setting.page.favorites.subtitle', glyph: 'pageFavorites', tint: 'amber' },
-    vocabulary: { titleKey: 'setting.sidebar.vocabulary', subtitleKey: 'setting.page.vocabulary.subtitle', glyph: 'pageVocabulary', tint: 'cocoa' },
     disabledApps: { titleKey: 'disabled_app_list', subtitleKey: 'setting.page.disabled_apps.subtitle', glyph: 'pageDisabled', tint: 'red' },
     privacy: { titleKey: 'privacy', subtitleKey: 'setting.page.privacy.subtitle', glyph: 'pagePrivacy', tint: 'cyan' },
     about: { titleKey: 'setting.about', subtitleKey: 'setting.page.about.subtitle', glyph: 'pageAbout', tint: 'peach' },
@@ -22,7 +21,7 @@
   const GROUPS = [
     { titleKey: 'setting.sidebar.group.basics', pages: ['general', 'service', 'plugins', 'shortcut'] },
     { titleKey: 'setting.sidebar.group.interaction', pages: ['query', 'selection', 'ocr', 'mangaTranslation', 'window'] },
-    { titleKey: 'setting.sidebar.group.content', pages: ['favorites', 'vocabulary', 'disabledApps', 'privacy'] },
+    { titleKey: 'setting.sidebar.group.content', pages: ['favorites', 'disabledApps', 'privacy'] },
     { titleKey: 'setting.sidebar.group.more', pages: ['about'] },
   ];
 
@@ -195,7 +194,12 @@
   function enabledChip(keys, tint) {
     const count = () => keys.filter((k) => (k.startsWith('!') ? !S()[k.slice(1)] : S()[k])).length;
     const c = chip(t('setting.header.enabled_count', count()), tint);
-    const onSet = () => c.update(t('setting.header.enabled_count', count()));
+    // Pages are rebuilt on every visit: a chip that left the page drops its listener, instead
+    // of every old copy updating on each setting change.
+    const onSet = () => {
+      if (!c.isConnected) { document.removeEventListener('ym-setting', onSet); return; }
+      c.update(t('setting.header.enabled_count', count()));
+    };
     document.addEventListener('ym-setting', onSet);
     return c;
   }

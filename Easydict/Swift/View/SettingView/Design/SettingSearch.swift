@@ -140,9 +140,6 @@ extension SettingSearchEntry {
             .init(.service, .speech, "service_page.tts", servicePage: .tts),
             .init(.service, .youdaoVoice, "setting.advance.prefer_youdao_tts_for_english_word", servicePage: .tts),
             .init(.favorites, .history, "history.tab"),
-            .init(.vocabulary, .anki, "setting.advance.header.anki_connect"),
-            .init(.vocabulary, .notebook, "setting.advance.vocabulary_notebook"),
-            .init(.vocabulary, .folder, "setting.advance.vocabulary_notebook_directory"),
             .init(.privacy, .statement, "privacy_statement"),
         ]
     }

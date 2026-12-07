@@ -107,90 +107,6 @@
 "zh": "阿里翻译",
 "en": "Ali Translate"
 },
-"anki.connect.add_button": {
-"zh": "添加到 Anki",
-"en": "Add to Anki"
-},
-"anki.connect.added": {
-"zh": "已添加",
-"en": "Added"
-},
-"anki.connect.disabled": {
-"zh": "Anki Connect 未启用",
-"en": "Anki Connect is disabled"
-},
-"anki.connect.duplicate_fields": {
-"zh": "映射的 Anki 字段不能重复",
-"en": "Mapped Anki fields must be different"
-},
-"anki.connect.fields_loaded": {
-"zh": "字段已读取",
-"en": "Fields loaded"
-},
-"anki.connect.incomplete_configuration": {
-"zh": "Anki 设置不完整",
-"en": "Incomplete Anki settings"
-},
-"anki.connect.insufficient_fields": {
-"zh": "笔记类型没有可用字段",
-"en": "The note type has no fields"
-},
-"anki.connect.invalid_endpoint": {
-"zh": "无效端点",
-"en": "Invalid endpoint"
-},
-"anki.connect.invalid_response": {
-"zh": "无效响应",
-"en": "Invalid response"
-},
-"anki.connect.preview_empty_word": {
-"zh": "请输入要预览的单词",
-"en": "Enter a word to preview"
-},
-"anki.connect.preview_unsupported_service": {
-"zh": "不支持的预览服务",
-"en": "Unsupported preview service"
-},
-"anki.easydict_field.definition": {
-"zh": "释义",
-"en": "Definition"
-},
-"anki.easydict_field.dictionary_html": {
-"zh": "词典 HTML",
-"en": "Dictionary HTML"
-},
-"anki.easydict_field.dictionary_text": {
-"zh": "词典文本",
-"en": "Dictionary Text"
-},
-"anki.easydict_field.etymology": {
-"zh": "词源",
-"en": "Etymology"
-},
-"anki.easydict_field.exchange": {
-"zh": "词形变化",
-"en": "Word Forms"
-},
-"anki.easydict_field.full_result": {
-"zh": "完整结果",
-"en": "Full Result"
-},
-"anki.easydict_field.phonetic": {
-"zh": "音标",
-"en": "Phonetic"
-},
-"anki.easydict_field.related": {
-"zh": "相关词",
-"en": "Related Words"
-},
-"anki.easydict_field.translation": {
-"zh": "翻译",
-"en": "Translation"
-},
-"anki.easydict_field.word": {
-"zh": "单词",
-"en": "Word"
-},
 "antonyms": {
 "zh": "反义词",
 "en": "Antonyms"
@@ -2547,86 +2463,6 @@
 "zh": "查词、翻译、截图识字，一处搞定",
 "en": "Look up, translate and read screenshots in one place"
 },
-"setting.advance.anki_add_mapping": {
-"zh": "添加映射",
-"en": "Add Mapping"
-},
-"setting.advance.anki_card_settings": {
-"zh": "卡片设置",
-"en": "Card Settings"
-},
-"setting.advance.anki_connection_settings": {
-"zh": "连接设置",
-"en": "Connection Settings"
-},
-"setting.advance.anki_deck": {
-"zh": "牌组",
-"en": "Deck"
-},
-"setting.advance.anki_endpoint": {
-"zh": "端点",
-"en": "Endpoint"
-},
-"setting.advance.anki_endpoint_desc": {
-"zh": "默认 Anki Connect 地址为 http://127.0.0.1:8765",
-"en": "Default Anki Connect address is http://127.0.0.1:8765"
-},
-"setting.advance.anki_fetch_fields": {
-"zh": "从 Anki 读取字段",
-"en": "Load fields from Anki"
-},
-"setting.advance.anki_field_mapping": {
-"zh": "字段映射",
-"en": "Field Mapping"
-},
-"setting.advance.anki_field_mapping_desc": {
-"zh": "使用 {Word} 等 YMtranslate 变量组合每个 Anki 字段",
-"en": "Compose each Anki field with YMtranslate variables like {Word}"
-},
-"setting.advance.anki_insert_variable": {
-"zh": "插入 YMtranslate 变量",
-"en": "Insert YMtranslate Variable"
-},
-"setting.advance.anki_model": {
-"zh": "笔记类型",
-"en": "Note Type"
-},
-"setting.advance.anki_preview": {
-"zh": "预览",
-"en": "Preview"
-},
-"setting.advance.anki_preview_desc": {
-"zh": "查询单词并预览渲染后的 Anki 字段",
-"en": "Query a word and preview rendered Anki fields"
-},
-"setting.advance.anki_preview_empty": {
-"zh": "空",
-"en": "Empty"
-},
-"setting.advance.anki_preview_query": {
-"zh": "预览",
-"en": "Preview"
-},
-"setting.advance.anki_preview_rendered_fields": {
-"zh": "Anki 字段",
-"en": "Anki Fields"
-},
-"setting.advance.anki_preview_variables": {
-"zh": "YMtranslate 变量",
-"en": "YMtranslate Variables"
-},
-"setting.advance.anki_preview_word_prompt": {
-"zh": "单词",
-"en": "Word"
-},
-"setting.advance.anki_remove_mapping": {
-"zh": "删除映射",
-"en": "Remove Mapping"
-},
-"setting.advance.anki_template_placeholder": {
-"zh": "使用 {Word} 或 {Definition} 等变量",
-"en": "Use variables like {Word} or {Definition}"
-},
 "setting.advance.auto_select_all_text_field_text": {
 "zh": "自动选中所有文本",
 "en": "Auto Select All Text"
@@ -2670,10 +2506,6 @@
 "setting.advance.default_tts_service": {
 "zh": "默认 TTS 服务",
 "en": "Default TTS Service"
-},
-"setting.advance.enable_anki_connect": {
-"zh": "启用 Anki Connect",
-"en": "Enable Anki Connect"
 },
 "setting.advance.enable_compatibility_replace": {
 "zh": "兼容模式替换",
@@ -2727,10 +2559,6 @@
 "zh": "强制取词类型",
 "en": "Force Get Selected Text Type"
 },
-"setting.advance.header.anki_connect": {
-"zh": "Anki Connect",
-"en": "Anki Connect"
-},
 "setting.advance.header.general_settings": {
 "zh": "通用设置",
 "en": "General Settings"
@@ -2746,10 +2574,6 @@
 "setting.advance.header.text_selection_and_replacement": {
 "zh": "取词与文本替换",
 "en": "Text Selection & Replacement"
-},
-"setting.advance.header.vocabulary_notebook": {
-"zh": "生词本",
-"en": "Vocabulary Notebook"
 },
 "setting.advance.hide_main_window": {
 "zh": "启动后隐藏主窗口",
@@ -2810,30 +2634,6 @@
 "setting.advance.show_ocr_menu_items_desc": {
 "zh": "在菜单栏中显示 OCR 相关的菜单项（截图 OCR、剪贴板 OCR、OCR 窗口）。",
 "en": "Show OCR-related menu items (Screenshot OCR, Pasteboard OCR, OCR Window) in the menu bar."
-},
-"setting.advance.vocabulary_notebook": {
-"zh": "生词本",
-"en": "Vocabulary Notebook"
-},
-"setting.advance.vocabulary_notebook_choose_directory": {
-"zh": "选择…",
-"en": "Choose…"
-},
-"setting.advance.vocabulary_notebook_desc": {
-"zh": "将每次查询追加保存到本地 JSONL 文件，供外部回顾程序读取。",
-"en": "Append each query to a local JSONL file for external review tools."
-},
-"setting.advance.vocabulary_notebook_directory": {
-"zh": "存储目录",
-"en": "Storage Directory"
-},
-"setting.advance.vocabulary_notebook_directory_not_writable": {
-"zh": "所选目录不可写。",
-"en": "The selected directory is not writable."
-},
-"setting.advance.vocabulary_notebook_directory_placeholder": {
-"zh": "未选择",
-"en": "Not selected"
 },
 "setting.advance.window.fixed_window_position": {
 "zh": "侧悬浮窗口位置",
@@ -3171,10 +2971,6 @@
 "zh": "为常用操作录制顺手的按键组合",
 "en": "Record the key combinations you reach for most"
 },
-"setting.page.vocabulary.subtitle": {
-"zh": "把生词送进 Anki 或 Markdown 单词本",
-"en": "Send new words to Anki or a Markdown notebook"
-},
 "setting.page.window.subtitle": {
 "zh": "弹出哪种窗口、出现在哪里、如何表现",
 "en": "Which window opens, where it appears and how it behaves"
@@ -3362,10 +3158,6 @@
 "setting.sidebar.selection": {
 "zh": "划词",
 "en": "Text Selection"
-},
-"setting.sidebar.vocabulary": {
-"zh": "单词本",
-"en": "Vocabulary"
 },
 "setting.sidebar.window": {
 "zh": "窗口",
@@ -3566,10 +3358,6 @@
 "us_phonetic": {
 "zh": "美",
 "en": "US"
-},
-"vocabulary_notebook.write_failed_message": {
-"zh": "生词本写入失败，请重新选择目录。",
-"en": "Failed to write to the vocabulary notebook. Please choose a different directory."
 },
 "volcano_translate": {
 "zh": "火山翻译",

@@ -70,8 +70,6 @@
     'win.prompt.mode': { zh: '提示词模式', en: 'Prompt mode' },
     'win.history.empty': { zh: '还没有查询记录', en: 'No queries yet' },
     'win.favorites.empty': { zh: '还没有收藏', en: 'No favorites yet' },
-    'win.vocab.path': { zh: '单词本文件', en: 'Notebook file' },
-    'win.vocab.choose': { zh: '选择…', en: 'Choose…' },
     'win.export': { zh: '导出', en: 'Export' },
     'win.plugin.install': { zh: '安装插件…', en: 'Install plugin…' },
     'win.plugin.empty': { zh: '还没有安装插件', en: 'No plugins installed' },

@@ -26,7 +26,6 @@
     md: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="3.5" width="13" height="9" rx="1.6"/><path d="M4 10.2V5.8l1.8 2 1.8-2v4.4M10.8 5.8v4.2M9.4 8.8l1.4 1.4 1.4-1.4"/></svg>',
     retry: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.3 8A5.3 5.3 0 1 1 11.6 4"/><path d="M12 1.8V4.4H9.4"/></svg>',
     replace: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h7.5a2.5 2.5 0 0 1 0 5H5"/><path d="M6.5 7.6 4.6 9.5l1.9 1.9"/><path d="M3 13h10"/></svg>',
-    anki: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="2.5" y="3" width="8" height="10.5" rx="1.4" transform="rotate(-8 6.5 8.2)"/><path d="m11.2 5.4 1.1-.2 1.2 7.8-6.3 1"/><path d="m5.4 6.8.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2Z"/></svg>',
     scan: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M2 5V3.2C2 2.5 2.5 2 3.2 2H5M11 2h1.8c.7 0 1.2.5 1.2 1.2V5M14 11v1.8c0 .7-.5 1.2-1.2 1.2H11M5 14H3.2C2.5 14 2 13.5 2 12.8V11M5 6.2h6M5 8h6M5 9.8h4"/></svg>',
   };
 
@@ -278,12 +277,6 @@
       iconBtn('compass', t('open_in_google'), () => openServiceLink(c), 'small'),
       c.service.isAI ? iconBtn('md', 'Markdown', () => { c.mdOff = !c.mdOff; renderResult(c); }, `small${c.mdOff ? '' : ' ok'}`) : null,
       iconBtn('replace', t('menu_translate_and_replace'), () => replaceText(main()), 'small'),
-      S().enableAnki && (hasWord || r.dictHTML?.length) ? iconBtn('anki', t('anki.connect.add_button'), async (e, b) => {
-        try {
-          await ym.invoke('anki:addResult', { text: st.lastQueried, result: r });
-          b.setIcon('check'); b.classList.add('ok'); b.title = t('anki.connect.added');
-        } catch (err) { b.title = String(err.message).split(': ').pop(); b.style.color = '#e4433c'; }
-      }, 'small') : null,
     ].filter(Boolean));
   }
 
@@ -514,7 +507,7 @@
   let resizeRaf;
   let lastContentHeight;
   function updateAutoSize() {
-    document.body.classList.toggle('auto-height', type === 'mini' || (type === 'fixed' && S().fixedWindowPosition !== 'right'));
+    document.body.classList.toggle('auto-height', type === 'mini' || type === 'fixed');
     lastContentHeight = undefined;
     resizeSoon();
   }

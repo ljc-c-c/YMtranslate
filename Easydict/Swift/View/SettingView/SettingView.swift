@@ -243,8 +243,6 @@ private struct SettingContentView: View {
             WindowSettingsPage()
         case .favorites:
             FavoritesTab()
-        case .vocabulary:
-            VocabularySettingsPage()
         case .disabledApps:
             DisabledAppTab()
         case .privacy:

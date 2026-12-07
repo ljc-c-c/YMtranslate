@@ -14,7 +14,7 @@ import SwiftUI
 enum SettingGlyph: String {
     // Sidebar pages
     case pageGeneral, pageService, pagePlugins, pageShortcut, pageQuery, pageSelection, pageOCR
-    case pageWindow, pageFavorites, pageVocabulary, pageDisabled, pagePrivacy, pageAbout
+    case pageWindow, pageFavorites, pageDisabled, pagePrivacy, pageAbout
 
     // Service categories
     case translate, textScan, speech
@@ -39,8 +39,8 @@ enum SettingGlyph: String {
     case mouseWindow, keyboardWindow, fixedPosition, followMouse, miniPosition, pinWindow
     case fadeHover, hideMain, maxHeight, linkGoogle, linkEudic, linkDictionary, linkSettings
 
-    // Vocabulary
-    case anki, notebook, folder, endpoint, deck, cardModel, fieldMapping, preview
+    // Shared by several pages
+    case endpoint, deck, preview
 
     // Advanced, privacy and lists
     case statement, youdaoVoice, history, search

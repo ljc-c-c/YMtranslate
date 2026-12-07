@@ -13,7 +13,6 @@ const { helper, isWin, ocrLanguages } = require('./native');
 const { Selection } = require('./selection');
 const ocr = require('./ocr');
 const { PluginManager } = require('./plugins');
-const vocabulary = require('./vocabulary');
 const updater = require('./updater');
 const localOCR = require('./localOCR');
 const models = require('./models');
@@ -186,9 +185,9 @@ function positionWindow(win, type, { atPoint, ocrRect } = {}) {
     x = cursor.x + 12;
     y = cursor.y + 16;
   } else if (pos === 'right') {
+    // As on the Mac: the right edge is only where it opens; the height still follows the content.
     x = work.x + work.width - b.width - 8;
     y = work.y + 8;
-    win.setSize(b.width, Math.round(work.height - 16));
   } else if (pos === 'center') {
     x = work.x + (work.width - b.width) / 2;
     y = work.y + work.height * 0.18;
@@ -594,13 +593,12 @@ function setupIPC() {
   ipcMain.handle('query:cancel', (e) => services.cancel(BrowserWindow.fromWebContents(e.sender)?.ymType));
   ipcMain.handle('query:record', (_e, record) => {
     store.addHistory(record);
-    vocabulary.append(store, record);
   });
   ipcMain.handle('query:togglePin', (e) => { const w = BrowserWindow.fromWebContents(e.sender); setPinned(w, !w.ymPinned); return w.ymPinned; });
   ipcMain.handle('query:hide', (e) => BrowserWindow.fromWebContents(e.sender)?.hide());
   ipcMain.handle('query:resize', (e, height) => {
     const w = BrowserWindow.fromWebContents(e.sender);
-    if (!w || w.ymType === 'main' || (w.ymType === 'fixed' && store.get('fixedWindowPosition') === 'right')) return;
+    if (!w || w.ymType === 'main') return;
     const b = w.getBounds();
     const work = screen.getDisplayMatching(b).workArea;
     const maxH = Math.round(work.height * (store.get('maxWindowHeightPercentage') || 0.8));
@@ -724,15 +722,6 @@ function setupIPC() {
     });
   });
 
-  ipcMain.handle('vocab:choose', async (e) => {
-    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), { defaultPath: 'vocabulary.jsonl', filters: [{ name: 'JSON Lines', extensions: ['jsonl'] }] });
-    if (r.canceled) return null;
-    store.set('vocabularyNotebookPath', r.filePath);
-    return r.filePath;
-  });
-  ipcMain.handle('vocab:defaultPath', () => vocabulary.notebookPath(store));
-  ipcMain.handle('anki:call', (_e, action, params) => vocabulary.anki(store, action, params));
-  ipcMain.handle('anki:add', (_e, record) => vocabulary.addAnki(store, record));
   ipcMain.handle('export:file', async (e, { name, content }) => {
     const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), { defaultPath: name });
     if (r.canceled) return false;

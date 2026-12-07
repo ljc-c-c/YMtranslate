@@ -1,5 +1,5 @@
 // IPC for the features ported in the second pass: local OCR models and the query window OCR
-// switcher, custom TTS, Anki field mapping, window configuration, MDict, agent CLIs (Codex
+// switcher, custom TTS, window configuration, MDict, agent CLIs (Codex
 // account), and the manga page pipeline (detection, OCR, erasure).
 const { ipcMain, BrowserWindow, dialog, shell } = require('electron');
 const path = require('path');
@@ -8,7 +8,6 @@ const models = require('./models');
 const ocr = require('./ocr');
 const tts = require('./tts');
 const mdict = require('./mdict');
-const vocabulary = require('./vocabulary');
 const services = require('./services');
 
 function setup({ store, broadcast, t, recognizeImage }) {
@@ -92,17 +91,6 @@ function setup({ store, broadcast, t, recognizeImage }) {
     const list = store.get('customTTSProfiles') || [];
     return tts.synthesize(list.find((p) => p.id === pid) || (pid ? null : list[0]), text, opts);
   });
-
-  // ---------------------------------------------------------------- Anki
-  ipcMain.handle('anki:fields', (_e, model) => vocabulary.anki(store, 'modelFieldNames', { modelName: model || store.get('ankiModel') }));
-  ipcMain.handle('anki:decks', () => vocabulary.anki(store, 'deckNames'));
-  ipcMain.handle('anki:models', () => vocabulary.anki(store, 'modelNames'));
-  ipcMain.handle('anki:preview', async (_e, word, serviceID) => {
-    const r = await services.translateOnce(store, serviceID || 'Youdao', word);
-    const values = vocabulary.fieldValues({ text: word, ...r, service: services.displayName(store, serviceID || 'Youdao', t) });
-    return { values, fields: vocabulary.renderFields(store, values) };
-  });
-  ipcMain.handle('anki:addResult', (_e, payload) => vocabulary.addAnkiResult(store, payload));
 
   // ---------------------------------------------------------------- MDict
   ipcMain.handle('mdict:choose', async (e) => {

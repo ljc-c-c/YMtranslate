@@ -154,7 +154,6 @@ struct EasydictApp: App {
     @MainActor
     private static func performTerminationTasks() {
         GitHubCopilotModelStore.shared.stopAutomaticRefresh()
-        VocabularyNotebookService.shared.flush()
     }
 }
 

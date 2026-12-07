@@ -1,4 +1,4 @@
-// Larger settings pages: services, shortcuts, plugins, favorites, vocabulary, disabled apps, manga, about.
+// Larger settings pages: services, shortcuts, plugins, favorites, disabled apps, manga, about.
 /* global YM, YMLanguages, YMSettings, YMPageHelpers */
 (function () {
   const { h, t } = YM;
@@ -132,7 +132,6 @@
     }
 
     load();
-    window.ym.on('services:changed', () => {});
     return root;
   }
 
@@ -750,84 +749,6 @@
     return pg;
   }
 
-  // ============================================================ vocabulary
-  function vocabularyPage() {
-    const x = X();
-    const pathLabel = h('span', { class: 'mono', style: { color: 'var(--text-2)', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } });
-    inv('vocab:defaultPath').then((p) => { pathLabel.textContent = p; });
-    const choose = x.pill(t('setting.advance.vocabulary_notebook_choose_directory'), async () => { const p = await inv('vocab:choose'); if (p) { pathLabel.textContent = p; x.feedback('updated', t('win.vocab.path')); } }, { compact: true });
-    const notebook = x.card({ title: 'setting.advance.header.vocabulary_notebook', order: 1, rows: [
-      x.toggleRow({ key: 'enableVocabularyNotebook', glyph: 'notebook', tint: 'cocoa', title: 'setting.advance.vocabulary_notebook', subtitle: 'setting.advance.vocabulary_notebook_desc' }),
-      x.row({ glyph: 'folder', tint: 'amber', title: t('setting.advance.vocabulary_notebook_directory'), control: h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, pathLabel, choose) }),
-    ] });
-    const field = (key, glyphName, tint, title, desc) => {
-      const input = h('input', { class: 'field', value: S()[key] || '', style: { width: '240px' } });
-      input.addEventListener('change', async () => { await YM.setSetting(key, input.value.trim()); x.feedback('updated', t(title)); });
-      return x.row({ glyph: glyphName, tint, title: t(title), subtitle: desc ? t(desc) : null, control: input });
-    };
-    // Anki Connect with field mapping templates (AnkiConnectClient.swift).
-    const VARS = ['Word', 'FullResult', 'Phonetic', 'Definition', 'Translation', 'DictionaryText', 'DictionaryHTML', 'Exchange', 'Related', 'Etymology'];
-    const VAR_KEYS = { Word: 'word', FullResult: 'full_result', Phonetic: 'phonetic', Definition: 'definition', Translation: 'translation', DictionaryText: 'dictionary_text', DictionaryHTML: 'dictionary_html', Exchange: 'exchange', Related: 'related', Etymology: 'etymology' };
-    const currentMappings = () => (S().ankiFieldMappings?.length ? S().ankiFieldMappings : [{ id: 'front', ankiField: S().ankiFrontField || 'Front', template: '{Word}' }, { id: 'back', ankiField: S().ankiBackField || 'Back', template: '{FullResult}' }]);
-    const mapHolder = h('div', {});
-    const status = h('span', { style: { fontSize: '11.5px', color: 'var(--text-2)' } });
-    async function saveMappings(list) { await YM.setSetting('ankiFieldMappings', list); drawMappings(); }
-    function drawMappings() {
-      const list = currentMappings();
-      mapHolder.replaceChildren(...list.map((m, i) => {
-        const fieldInput = h('input', { class: 'field', value: m.ankiField, placeholder: 'Front', style: { width: '130px' } });
-        const tpl = h('input', { class: 'field', value: m.template, placeholder: t('setting.advance.anki_template_placeholder') });
-        const commit = () => saveMappings(currentMappings().map((q, j) => (j === i ? { ...q, ankiField: fieldInput.value.trim(), template: tpl.value } : q)));
-        fieldInput.addEventListener('change', commit);
-        tpl.addEventListener('change', commit);
-        const insert = h('button', { class: 'pill compact', text: '{ }', title: t('setting.advance.anki_insert_variable') });
-        insert.addEventListener('click', () => YM.popupMenu(insert, VARS.map((v) => ({ value: v, label: t(`anki.easydict_field.${VAR_KEYS[v]}`), hint: `{${v}}` })), (v) => {
-          const pos = tpl.selectionStart ?? tpl.value.length;
-          tpl.value = `${tpl.value.slice(0, pos)}{${v}}${tpl.value.slice(pos)}`;
-          commit();
-        }, { align: 'right' }));
-        const del = h('button', { class: 'icon-btn', text: '✕', title: t('setting.advance.anki_remove_mapping'), style: { opacity: 1 } });
-        del.addEventListener('click', () => saveMappings(currentMappings().filter((_, j) => j !== i)));
-        return h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', padding: '6px 14px' } }, fieldInput, h('span', { text: '←', style: { color: 'var(--text-3)' } }), tpl, insert, del);
-      }), h('div', { class: 'row-block', style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } },
-        x.pill(t('setting.advance.anki_add_mapping'), () => saveMappings([...currentMappings(), { id: crypto.randomUUID(), ankiField: '', template: '' }]), { compact: true, icon: '+' }),
-        x.pill(t('setting.advance.anki_fetch_fields'), async () => {
-          try {
-            const fields = await inv('anki:fields', S().ankiModel);
-            if (!fields?.length) throw new Error(t('anki.connect.insufficient_fields'));
-            await saveMappings([{ id: 'front', ankiField: fields[0], template: '{Word}' }, ...(fields[1] ? [{ id: 'back', ankiField: fields[1], template: '{FullResult}' }] : [])]);
-            status.textContent = `✓ ${fields.join(', ')}`;
-            x.feedback('enabled', t('anki.connect.fields_loaded'));
-          } catch (e) { status.textContent = `✕ ${String(e.message).split(': ').pop()}`; x.feedback('shortcutConflict', t('anki.connect.disabled')); }
-        }, { compact: true }), status));
-    }
-    drawMappings();
-
-    // Preview: query a word and show what each Anki field will receive.
-    const previewWord = h('input', { class: 'field', placeholder: t('setting.advance.anki_preview_word_prompt'), value: 'good', style: { width: '140px' } });
-    const previewOut = h('div', { class: 'row-block', style: { display: 'none', fontSize: '12px', lineHeight: '1.5', userSelect: 'text' } });
-    const previewBtn = x.pill(t('setting.advance.anki_preview_query'), async () => {
-      if (!previewWord.value.trim()) { x.feedback('shortcutConflict', '', t('anki.connect.preview_empty_word')); return; }
-      previewBtn.disabled = true;
-      try {
-        const r = await inv('anki:preview', previewWord.value.trim(), S().ankiPreviewService);
-        previewOut.style.display = '';
-        previewOut.replaceChildren(h('div', { class: 'card-title', style: { padding: 0, marginBottom: '4px' }, text: t('setting.advance.anki_preview_rendered_fields') }),
-          ...Object.entries(r.fields).map(([k, v]) => h('div', { style: { marginBottom: '6px' } }, h('b', { text: `${k}：` }), h('span', { class: 'mono', text: v || t('setting.advance.anki_preview_empty') }))));
-      } catch (e) { x.feedback('shortcutConflict', '', String(e.message).split(': ').pop()); }
-      finally { previewBtn.disabled = false; }
-    }, { compact: true, role: 'primary' });
-    const anki = x.card({ title: 'setting.advance.header.anki_connect', order: 2, rows: [
-      x.toggleRow({ key: 'enableAnki', glyph: 'anki', tint: 'blue', title: 'setting.advance.enable_anki_connect' }),
-      field('ankiEndpoint', 'endpoint', 'teal', 'setting.advance.anki_endpoint', 'setting.advance.anki_endpoint_desc'),
-      field('ankiDeck', 'deck', 'purple', 'setting.advance.anki_deck'),
-      field('ankiModel', 'cardModel', 'indigo', 'setting.advance.anki_model'),
-      h('div', {}, x.row({ glyph: 'fieldMapping', tint: 'peach', title: t('setting.advance.anki_field_mapping'), subtitle: t('setting.advance.anki_field_mapping_desc') }), mapHolder),
-      h('div', {}, x.row({ glyph: 'preview', tint: 'green', title: t('setting.advance.anki_preview'), subtitle: t('setting.advance.anki_preview_desc'), control: h('div', { style: { display: 'flex', gap: '6px' } }, previewWord, previewBtn) }), previewOut),
-    ] });
-    return x.page('vocabulary', null, notebook, anki);
-  }
-
   // ============================================================ disabled apps
   function disabledPage() {
     const x = X();
@@ -979,8 +900,6 @@
     add('service', t('service_page.tts'), 'speech', { sub: 'tts' });
     for (const [a, [k, g]] of Object.entries(ACTION)) add('shortcut', t(k), g, { sub: Object.entries(SCOPES).find(([, s]) => s.groups.some((gr) => gr.actions.includes(a)))?.[0] });
     add('favorites', t('history.tab'), 'history');
-    add('vocabulary', t('setting.advance.vocabulary_notebook'), 'notebook');
-    add('vocabulary', t('setting.advance.enable_anki_connect'), 'anki');
     add('mangaTranslation', t('setting.manga.ocr'), 'textScan');
     add('mangaTranslation', t('setting.manga.service'), 'translate');
     add('mangaTranslation', t('setting.manga.concurrency'), 'deck');
@@ -989,5 +908,5 @@
     add('about', t('update.check_now'), 'checkUpdate');
   }
 
-  window.YMPagesExtra = { service: servicePage, shortcut: shortcutPage, plugins: pluginsPage, favorites: favoritesPage, vocabulary: vocabularyPage, disabledApps: disabledPage, mangaTranslation: mangaPage, about: aboutPage, buildIndex };
+  window.YMPagesExtra = { service: servicePage, shortcut: shortcutPage, plugins: pluginsPage, favorites: favoritesPage, disabledApps: disabledPage, mangaTranslation: mangaPage, about: aboutPage, buildIndex };
 })();

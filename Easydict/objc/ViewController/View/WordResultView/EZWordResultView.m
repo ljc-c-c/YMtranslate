@@ -40,73 +40,6 @@ static const CGFloat kBlueTextButtonVerticalPadding_2 = 2;
 static NSString *const kAppleDictionaryURIScheme = @"x-dictionary";
 static NSString *const kMDictEntryURIScheme = @"mdict-entry";
 
-static BOOL EZStringHasText(NSString *text) {
-    return [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length > 0;
-}
-
-static BOOL EZStringArrayHasText(NSArray<NSString *> *texts) {
-    for (NSString *text in texts) {
-        if (EZStringHasText(text)) {
-            return YES;
-        }
-    }
-    return NO;
-}
-
-static BOOL EZTranslatePartsHaveAnkiContent(NSArray<EZTranslatePart *> *parts) {
-    for (EZTranslatePart *part in parts) {
-        if (EZStringHasText(part.part) || EZStringArrayHasText(part.means)) {
-            return YES;
-        }
-    }
-
-    return NO;
-}
-
-static BOOL EZWordResultHasAnkiContent(EZTranslateWordResult *wordResult) {
-    if (!wordResult) {
-        return NO;
-    }
-
-    if (EZStringHasText(wordResult.etymology)) {
-        return YES;
-    }
-
-    for (EZWordPhonetic *phonetic in wordResult.phonetics) {
-        if (EZStringHasText(phonetic.value)) {
-            return YES;
-        }
-    }
-
-    for (EZTranslateExchange *exchange in wordResult.exchanges) {
-        if (EZStringHasText(exchange.name) || EZStringArrayHasText(exchange.words)) {
-            return YES;
-        }
-    }
-
-    for (EZTranslateSimpleWord *simpleWord in wordResult.simpleWords) {
-        if (EZStringHasText(simpleWord.word) ||
-            EZStringHasText(simpleWord.part) ||
-            EZStringArrayHasText(simpleWord.means)) {
-            return YES;
-        }
-    }
-
-    return EZTranslatePartsHaveAnkiContent(wordResult.parts) ||
-           EZTranslatePartsHaveAnkiContent(wordResult.synonyms) ||
-           EZTranslatePartsHaveAnkiContent(wordResult.antonyms) ||
-           EZTranslatePartsHaveAnkiContent(wordResult.collocation);
-}
-
-static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
-    return EZWordResultHasAnkiContent(result.wordResult) ||
-           EZStringHasText(result.translatedText) ||
-           EZStringHasText(result.copiedText) ||
-           EZStringHasText(result.htmlString) ||
-           EZStringArrayHasText(result.innerTexts) ||
-           EZStringArrayHasText(result.htmlStrings);
-}
-
 @interface EZWordResultView () <NSTextViewDelegate>
 
 @property (nonatomic, strong) EZQueryResult *result;
@@ -1013,35 +946,6 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
     replaceTextButton.mas_key = @"replaceTextButton";
 
     addAction(replaceTextButton);
-
-    BOOL shouldShowAnkiButton = MyConfiguration.shared.enableAnkiConnect &&
-                                EZResultHasAnkiContent(result) &&
-                                (result.wordResult || EZResultNeedsDictionaryHTMLHeight(result));
-    if (shouldShowAnkiButton) {
-        EZSymbolImageButton *ankiButton = [EZSymbolImageButton buttonWithSybolImageName:AnkiConnectClient.addNoteButtonSymbolName];
-        [self addSubview:ankiButton];
-        ankiButton.enabled = YES;
-        ankiButton.toolTip = NSLocalizedString(@"anki.connect.add_button", nil);
-        ankiButton.mas_key = @"result_ankiButton";
-
-        mm_weakify(ankiButton);
-        [ankiButton setClickBlock:^(EZButton *_Nonnull button) {
-            button.enabled = NO;
-            MMLogInfo(@"AnkiConnect add button clicked: %@", result.queryText);
-            [AnkiConnectClient.shared addNoteWith:result completion:^(BOOL success, NSString *_Nonnull message) {
-                mm_strongify(ankiButton);
-                ankiButton.enabled = !success;
-                if (success) {
-                    MMLogInfo(@"AnkiConnect add note success: %@", result.queryText);
-                } else {
-                    MMLogError(@"AnkiConnect add note failed: %@", message);
-                }
-                [EZToast showText:message toastPostion:CTPositionMouse];
-            }];
-        }];
-
-        addAction(ankiButton);
-    }
 
     if ([self.service isStream] || (hasTranslatedText && !result.errorMessage.length
                                    && [EDMarkdownLabel containsMath:result.translatedText])) {

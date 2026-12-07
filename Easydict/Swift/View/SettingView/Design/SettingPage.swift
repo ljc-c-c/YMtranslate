@@ -21,7 +21,6 @@ enum SettingPage: String, CaseIterable, Identifiable {
     case mangaTranslation
     case window
     case favorites
-    case vocabulary
     case disabledApps
     case privacy
     case about
@@ -43,7 +42,6 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .mangaTranslation: "setting.manga.title"
         case .window: "setting.sidebar.window"
         case .favorites: "favorites.tab"
-        case .vocabulary: "setting.sidebar.vocabulary"
         case .disabledApps: "disabled_app_list"
         case .privacy: "privacy"
         case .about: "setting.about"
@@ -66,7 +64,6 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .mangaTranslation: "setting.manga.subtitle"
         case .window: "setting.page.window.subtitle"
         case .favorites: "setting.page.favorites.subtitle"
-        case .vocabulary: "setting.page.vocabulary.subtitle"
         case .disabledApps: "setting.page.disabled_apps.subtitle"
         case .privacy: "setting.page.privacy.subtitle"
         case .about: "setting.page.about.subtitle"
@@ -85,7 +82,6 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .mangaTranslation: .booksInfo
         case .window: .pageWindow
         case .favorites: .pageFavorites
-        case .vocabulary: .pageVocabulary
         case .disabledApps: .pageDisabled
         case .privacy: .pagePrivacy
         case .about: .pageAbout
@@ -104,7 +100,6 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .mangaTranslation: .indigo
         case .window: .teal
         case .favorites: .amber
-        case .vocabulary: .cocoa
         case .disabledApps: .red
         case .privacy: .cyan
         case .about: .peach
@@ -126,7 +121,7 @@ struct SettingPageGroup: Identifiable {
         .init(
             id: "content",
             titleKey: "setting.sidebar.group.content",
-            pages: [.favorites, .vocabulary, .disabledApps, .privacy]
+            pages: [.favorites, .disabledApps, .privacy]
         ),
         .init(id: "more", titleKey: "setting.sidebar.group.more", pages: [.about]),
     ]

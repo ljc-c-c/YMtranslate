@@ -157,23 +157,6 @@ extension Defaults.Keys {
         default: false
     )
 
-    static var enableAnkiConnect = Key<Bool>("enableAnkiConnect", default: false)
-    static var ankiConnectEndpoint = Key<String>(
-        "ankiConnectEndpoint",
-        default: "http://127.0.0.1:8765"
-    )
-    static var ankiConnectDeck = Key<String>("ankiConnectDeck", default: "Default")
-    static var ankiConnectModel = Key<String>("ankiConnectModel", default: "Basic")
-    static var ankiConnectFrontField = Key<String>("ankiConnectFrontField", default: "Front")
-    static var ankiConnectBackField = Key<String>("ankiConnectBackField", default: "Back")
-    static var ankiConnectModelFields = Key<[String]>("ankiConnectModelFields", default: [])
-    static var ankiConnectFieldMappings = Key<[AnkiFieldMapping]>(
-        "ankiConnectFieldMappings",
-        default: []
-    )
-    static var enableVocabularyNotebook = Key<Bool>("enableVocabularyNotebook", default: false)
-    static var vocabularyNotebookDirectory = Key<String>("vocabularyNotebookDirectory", default: "")
-
     static var enableAppleOfflineTranslation = Key<Bool>(
         "enableAppleOfflineTranslation", default: false
     )

@@ -82,17 +82,6 @@ const defaults = {
   maxWindowHeightPercentage: 0.8,
 
 
-  // Vocabulary
-  enableVocabularyNotebook: false,
-  vocabularyNotebookPath: '',
-  enableAnki: false,
-  ankiEndpoint: 'http://127.0.0.1:8765',
-  ankiDeck: 'YMtranslate',
-  ankiModel: 'Basic',
-  ankiFrontField: 'Front',
-  ankiBackField: 'Back',
-  ankiFieldMappings: [],
-  ankiPreviewService: 'Youdao',
 
   // Manga
   manga: {
@@ -277,6 +266,11 @@ class Store extends EventEmitter {
     if (!done.has('no-advanced')) {
       for (const k of ['enableBetaFeature', 'enableHTTPServer', 'httpPort']) delete this.settings[k];
       done.add('no-advanced');
+    }
+    // 1.5.2: the vocabulary notebook and Anki cards are gone.
+    if (!done.has('no-vocabulary')) {
+      for (const k of ['enableVocabularyNotebook', 'vocabularyNotebookPath', 'enableAnki', 'ankiEndpoint', 'ankiDeck', 'ankiModel', 'ankiFrontField', 'ankiBackField', 'ankiFieldMappings', 'ankiPreviewService']) delete this.settings[k];
+      done.add('no-vocabulary');
     }
     if (!done.has('no-local-auto-save')) {
       delete this.settings.localAutoSave;
