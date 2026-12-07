@@ -13,12 +13,19 @@ class QueryError extends Error {
 
 function linkedSignal(signal, ms = TIMEOUT) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(new QueryError('timeout', '请求超时')), ms);
+  const fire = () => ctrl.abort(new QueryError('timeout', '请求超时'));
+  let timer = setTimeout(fire, ms);
+  const onAbort = () => ctrl.abort(signal.reason);
   if (signal) {
     if (signal.aborted) ctrl.abort(signal.reason);
-    else signal.addEventListener('abort', () => ctrl.abort(signal.reason), { once: true });
+    else signal.addEventListener('abort', onAbort, { once: true });
   }
-  return { signal: ctrl.signal, done: () => clearTimeout(timer) };
+  return {
+    signal: ctrl.signal,
+    // Streams: each chunk starts the wait again, so only a stalled connection times out.
+    bump: () => { clearTimeout(timer); timer = setTimeout(fire, ms); },
+    done: () => { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); },
+  };
 }
 
 async function request(url, { method = 'GET', headers = {}, body, form, json, signal, timeout } = {}) {
@@ -32,23 +39,39 @@ async function request(url, { method = 'GET', headers = {}, body, form, json, si
     h['Content-Type'] = 'application/json';
     payload = JSON.stringify(json);
   }
+  // The deadline used to end when the headers arrived, so a body that stalled afterwards kept
+  // the result spinning forever. It now lasts until the body is read: readSSE and getJSON end
+  // it; other callers' timers simply expire (aborting a finished request does nothing).
   try {
     const res = await fetch(url, { method, headers: h, body: payload, signal: linked.signal });
+    res.ymLinked = linked;
     return res;
   } catch (err) {
-    if (linked.signal.aborted) {
-      const reason = linked.signal.reason;
-      throw reason instanceof QueryError ? reason : new QueryError('cancelled', '已取消');
-    }
-    throw new QueryError('api', `网络错误：${err.message}`);
-  } finally {
     linked.done();
+    throw abortError(linked.signal) || new QueryError('api', `网络错误：${err.message}`);
+  }
+}
+
+function abortError(signal) {
+  if (!signal?.aborted) return null;
+  const reason = signal.reason;
+  return reason instanceof QueryError ? reason : new QueryError('cancelled', '已取消');
+}
+
+// Reads the whole body, turning a timeout or cancel while reading into a QueryError.
+async function readText(res) {
+  try {
+    return await res.text();
+  } catch (err) {
+    throw abortError(res.ymLinked?.signal) || new QueryError('api', `网络错误：${err.message}`);
+  } finally {
+    res.ymLinked?.done();
   }
 }
 
 async function getJSON(url, opts) {
   const res = await request(url, opts);
-  const text = await res.text();
+  const text = await readText(res);
   if (!res.ok) throw new QueryError('api', `HTTP ${res.status}: ${errorMessage(text)}`);
   try {
     return JSON.parse(text);
@@ -68,12 +91,23 @@ function errorMessage(text) {
 
 // Reads a Server-Sent Events body and calls onEvent(dataString) for each `data:` line.
 async function readSSE(res, onEvent) {
+  try {
+    await readEvents(res, onEvent);
+  } catch (err) {
+    throw abortError(res.ymLinked?.signal) || err;
+  } finally {
+    res.ymLinked?.done();
+  }
+}
+
+async function readEvents(res, onEvent) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
+    res.ymLinked?.bump();
     buffer += decoder.decode(value, { stream: true });
     let idx;
     while ((idx = buffer.indexOf('\n')) >= 0) {
@@ -97,4 +131,4 @@ const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const hmac = (alg, key, s, enc) => crypto.createHmac(alg, key).update(s).digest(enc);
 const uuid = () => crypto.randomUUID();
 
-module.exports = { UA, QueryError, request, getJSON, readSSE, errorMessage, md5, sha256, hmac, uuid };
+module.exports = { UA, QueryError, request, getJSON, readSSE, readText, errorMessage, md5, sha256, hmac, uuid };

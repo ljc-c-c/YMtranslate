@@ -60,21 +60,31 @@ class NativeHelper {
 
   start() {
     if (!isWin || this.proc) return this.ready;
-    const script = path.join(os.tmpdir(), 'ymtranslate-helper.ps1');
-    fs.writeFileSync(script, `\ufeff${LOOP_PS}`, 'utf8');
-    this.proc = spawn('powershell.exe', ['-NoProfile', '-NoLogo', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], {
+    const script = writeScript('ymtranslate-helper.ps1', LOOP_PS);
+    const proc = spawn('powershell.exe', ['-NoProfile', '-NoLogo', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], {
       windowsHide: true,
     });
+    this.proc = proc;
+    this.buffer = '';
     this.ready = Promise.race([new Promise((resolve) => { this.onReady = resolve; }), new Promise((resolve) => setTimeout(resolve, 10000))]);
-    this.proc.stdout.setEncoding('utf8');
-    this.proc.stdout.on('data', (chunk) => this.onData(chunk));
-    this.proc.stderr.on('data', () => {});
-    this.proc.on('exit', () => {
-      this.proc = null;
-      for (const { reject } of this.pending.values()) reject(new Error('helper exited'));
-      this.pending.clear();
-    });
+    proc.stdout.setEncoding('utf8');
+    proc.stdout.on('data', (chunk) => { if (this.proc === proc) this.onData(chunk); });
+    proc.stderr.on('data', () => {});
+    // Without these, a blocked PowerShell or a write after it died throws from an event and
+    // takes the whole app down.
+    proc.on('error', () => this.exited(proc));
+    proc.stdin.on('error', () => {});
+    // An old process stopped for idling exits later: it must not drop the one started since.
+    proc.on('exit', () => this.exited(proc));
     return this.ready;
+  }
+
+  exited(proc) {
+    if (this.proc !== proc) return;
+    this.proc = null;
+    this.onReady?.();
+    for (const { reject } of this.pending.values()) reject(new Error('helper exited'));
+    this.pending.clear();
   }
 
   onData(chunk) {
@@ -108,11 +118,13 @@ class NativeHelper {
     clearTimeout(this.idleTimer);
     this.idleTimer = setTimeout(() => this.stop(), IDLE_STOP_MS);
     await this.start();
+    const proc = this.proc;
+    if (!proc) throw new Error('helper unavailable');
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.pending.delete(id); reject(new Error(`${op} timeout`)); }, timeout);
       this.pending.set(id, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject: (e) => { clearTimeout(timer); reject(e); } });
-      this.proc.stdin.write(`${JSON.stringify({ id, op, ...args })}\n`);
+      proc.stdin.write(`${JSON.stringify({ id, op, ...args })}\n`);
     });
   }
 
@@ -127,9 +139,23 @@ class NativeHelper {
   }
 
   stop() {
-    try { this.proc?.stdin.end(); this.proc?.kill(); } catch {}
-    this.proc = null;
+    clearTimeout(this.idleTimer);
+    const proc = this.proc;
+    if (!proc) return;
+    this.exited(proc);
+    try { proc.stdin.end(); proc.kill(); } catch {}
   }
+}
+
+// The scripts never change while the app runs: write each once, not on every call.
+const written = new Set();
+function writeScript(name, body) {
+  const file = path.join(os.tmpdir(), name);
+  if (!written.has(name) || !fs.existsSync(file)) {
+    fs.writeFileSync(file, `\ufeff${body}`, 'utf8');
+    written.add(name);
+  }
+  return file;
 }
 
 const helper = new NativeHelper();
@@ -168,8 +194,8 @@ foreach ($l in $result.Lines) {
 function windowsOCR(imagePath, lang = 'auto') {
   return new Promise((resolve, reject) => {
     if (!isWin) return reject(new Error('Windows OCR 仅在 Windows 上可用'));
-    const script = path.join(os.tmpdir(), 'ymtranslate-ocr.ps1');
-    fs.writeFileSync(script, `﻿${OCR_PS}`, 'utf8');
+    let script;
+    try { script = writeScript('ymtranslate-ocr.ps1', OCR_PS); } catch (e) { return reject(e); }
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Path', imagePath, '-Lang', lang], { windowsHide: true, timeout: 30000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) return reject(new Error((stderr || err.message).trim().split('\n').pop()));
       try {

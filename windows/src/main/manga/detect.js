@@ -21,11 +21,21 @@ async function models() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => release(), 3 * 60 * 1000);
   const opts = { executionProviders: ['cpu'], logSeverityLevel: 3, enableCpuMemArena: false };
-  if (!comic) comic = await o.InferenceSession.create(path.join(modelDir, 'ComicTextDetector.onnx'), opts);
-  if (!bubble) bubble = await o.InferenceSession.create(path.join(modelDir, 'BubblePop.onnx'), opts);
-  return { comic, bubble };
+  // Promises, so pages analysed at the same time share one load (see localOCR.sessions).
+  if (!comic) comic = o.InferenceSession.create(path.join(modelDir, 'ComicTextDetector.onnx'), opts).catch((e) => { comic = null; throw e; });
+  if (!bubble) bubble = o.InferenceSession.create(path.join(modelDir, 'BubblePop.onnx'), opts).catch((e) => { bubble = null; throw e; });
+  const [c, b] = await Promise.all([comic, bubble]);
+  return { comic: c, bubble: b };
 }
-async function release() { try { await comic?.release?.(); await bubble?.release?.(); } catch {} comic = null; bubble = null; }
+// Clear the references first: a call arriving while the old sessions are being freed must load
+// new ones, not get a released session.
+async function release() {
+  const old = [comic, bubble];
+  comic = null; bubble = null;
+  for (const pending of old) {
+    try { await (await pending)?.release?.(); } catch {}
+  }
+}
 
 // ------------------------------------------------------------------ rect helpers
 const R = (x, y, w, h) => ({ x, y, w, h });

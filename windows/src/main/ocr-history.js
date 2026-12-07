@@ -45,8 +45,11 @@ function createOCRHistory({ store, renderer, preload, icon, translate, t, glass 
       });
       if (!thumbnail.isEmpty()) {
         fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(imagePath(id), thumbnail.toJPEG(80));
-        hasImage = true;
+        // Written in the background; the record says so only once the file is there.
+        fs.promises.writeFile(imagePath(id), thumbnail.toJPEG(80)).then(() => {
+          const saved = file.data.find((r) => r.id === id);
+          if (saved) { saved.hasImage = true; changed(); }
+        }, () => {});
       }
     } catch {}
     const app = foreground?.exe && !/^ymtranslate$/i.test(foreground.exe) ? foreground.name : '';

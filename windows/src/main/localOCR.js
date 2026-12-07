@@ -21,10 +21,13 @@ function runtime() {
 async function sessions() {
   const o = runtime();
   const opts = { executionProviders: ['cpu'], graphOptimizationLevel: 'all', logSeverityLevel: 3, enableCpuMemArena: false };
-  if (!detSession) detSession = await o.InferenceSession.create(path.join(modelDir, 'det.onnx'), opts);
-  if (!recSession) recSession = await o.InferenceSession.create(path.join(modelDir, 'rec.onnx'), opts);
+  // Sessions are kept as promises: concurrent first calls (several manga bubbles at once) share
+  // one load instead of each creating a session and leaking all but one.
+  if (!detSession) detSession = o.InferenceSession.create(path.join(modelDir, 'det.onnx'), opts).catch((e) => { detSession = null; throw e; });
+  if (!recSession) recSession = o.InferenceSession.create(path.join(modelDir, 'rec.onnx'), opts).catch((e) => { recSession = null; throw e; });
   if (!characters) characters = parseCharacterDict(fs.readFileSync(path.join(modelDir, 'rec.yml'), 'utf8'));
-  return { det: detSession, rec: recSession };
+  const [det, rec] = await Promise.all([detSession, recSession]);
+  return { det, rec };
 }
 
 // Releases the sessions (about 60 MB) after a while without use, like the Mac app reclaims memory.
@@ -34,7 +37,9 @@ function touch() {
   idleTimer = setTimeout(async () => {
     const d = detSession; const r = recSession; const m = mangaSession;
     detSession = null; recSession = null; mangaSession = null;
-    try { await d?.release?.(); await r?.release?.(); await m?.release?.(); } catch {}
+    for (const pending of [d, r, m]) {
+      try { await (await pending)?.release?.(); } catch {}
+    }
   }, 3 * 60 * 1000);
 }
 
@@ -280,8 +285,14 @@ let mangaDir = null;
 
 async function mangaModel(dir) {
   const o = runtime();
-  if (mangaDir !== dir) { mangaSession = null; mangaVocab = null; mangaDir = dir; }
-  if (!mangaSession) mangaSession = await o.InferenceSession.create(path.join(dir, 'model.onnx'), { executionProviders: ['cpu'], logSeverityLevel: 3, enableCpuMemArena: false });
+  if (mangaDir !== dir) {
+    // Switching models: free the old one instead of leaving it loaded until exit.
+    const old = mangaSession;
+    mangaSession = null; mangaVocab = null; mangaDir = dir;
+    Promise.resolve(old).then((session) => session?.release?.()).catch(() => {});
+  }
+  if (!mangaSession) mangaSession = o.InferenceSession.create(path.join(dir, 'model.onnx'), { executionProviders: ['cpu'], logSeverityLevel: 3, enableCpuMemArena: false }).catch((e) => { mangaSession = null; throw e; });
+  const session = await mangaSession;
   if (!mangaVocab) {
     const vocab = JSON.parse(fs.readFileSync(path.join(dir, 'vocab.json'), 'utf8'));
     let config = {};
@@ -295,7 +306,7 @@ async function mangaModel(dir) {
     const triples = marks.flatMap((a) => marks.flatMap((b) => marks.map((c) => a + b + c)));
     mangaVocab = [...chars, ...Array(Math.max(0, classCount - chars.length)).fill(''), ...pairs, ...triples];
   }
-  return { session: mangaSession, vocab: mangaVocab };
+  return { session, vocab: mangaVocab };
 }
 
 // Resize (aspect kept) so the 16 px grid fits 256 cells, pad with the median border colour,

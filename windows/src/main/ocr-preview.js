@@ -1,6 +1,8 @@
 const { BrowserWindow, clipboard, ipcMain, nativeImage, screen } = require('electron');
 const path = require('node:path');
 
+const RELEASE_MS = 2 * 60 * 1000;
+
 function createOCRPreview({ renderer, preload, icon, t, recognize, startSnip, toast, onResult, glass }) {
   let window;
   let revision = 0;
@@ -26,7 +28,16 @@ function createOCRPreview({ renderer, preload, icon, t, recognize, startSnip, to
       preview.loadFile(path.join(renderer, 'ocr-preview', 'index.html'));
       preview.once('ready-to-show', () => preview.show());
       preview.on('blur', () => { if (!preview.isAlwaysOnTop()) preview.hide(); });
-      preview.on('closed', () => { revision += 1; window = null; });
+      // It hides on every blur and was then kept for good (a renderer plus a full screenshot);
+      // like the query windows, give it back after a while hidden. The last result stays in
+      // `state`, so reopening shows it again.
+      preview.on('hide', () => {
+        clearTimeout(preview.ymReleaseTimer);
+        preview.ymReleaseTimer = setTimeout(() => { if (!preview.isDestroyed() && !preview.isVisible()) { preview.ymReleased = true; preview.destroy(); } }, RELEASE_MS);
+      });
+      preview.on('show', () => clearTimeout(preview.ymReleaseTimer));
+      // Closing it cancels a recognition still running; releasing it does not.
+      preview.on('closed', () => { clearTimeout(preview.ymReleaseTimer); if (!preview.ymReleased) revision += 1; if (window === preview) window = null; });
       return;
     }
     if (window.isMinimized()) window.restore();
