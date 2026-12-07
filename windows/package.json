@@ -8,8 +8,6 @@
   "author": "YMtranslate",
   "scripts": {
     "start": "electron .",
-    "preview": "node scripts/preview-server.js",
-    "check": "node scripts/check.js",
     "dist": "electron-builder --win nsis zip --x64 --publish never",
     "dist:dir": "electron-builder --win dir --x64 --publish never",
     "dist:arm64": "electron-builder --win nsis zip --arm64 --publish never",

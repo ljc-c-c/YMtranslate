@@ -182,10 +182,13 @@ function deepMerge(base, extra) {
 }
 
 class JsonFile {
-  constructor(file, fallback) {
+  // `pretty` only for settings.json, which people open by hand; history files stay compact.
+  constructor(file, fallback, { pretty = false } = {}) {
     this.file = file;
     this.fallback = fallback;
+    this.pretty = pretty;
     this.timer = null;
+    this.dirty = false;
     try {
       this.data = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch {
@@ -194,16 +197,27 @@ class JsonFile {
   }
 
   save() {
+    this.dirty = true;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.flush(), 150);
   }
 
+  // A failed write (antivirus or backup holding the file, disk full) must not crash the app from
+  // a timer: keep the data dirty and try again a little later.
   flush() {
     clearTimeout(this.timer);
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    const tmp = `${this.file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
-    fs.renameSync(tmp, this.file);
+    this.timer = null;
+    if (!this.dirty) return;
+    try {
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      const tmp = `${this.file}.tmp`;
+      fs.writeFileSync(tmp, this.pretty ? JSON.stringify(this.data, null, 2) : JSON.stringify(this.data));
+      fs.renameSync(tmp, this.file);
+      this.dirty = false;
+    } catch (e) {
+      console.warn(`Saving ${path.basename(this.file)} failed:`, e.message);
+      this.timer = setTimeout(() => this.flush(), 2000);
+    }
   }
 }
 
@@ -212,7 +226,7 @@ class Store extends EventEmitter {
     super();
     const dir = app.getPath('userData');
     this.dir = dir;
-    this.settingsFile = new JsonFile(path.join(dir, 'settings.json'), {});
+    this.settingsFile = new JsonFile(path.join(dir, 'settings.json'), {}, { pretty: true });
     this.settings = deepMerge(defaults, this.settingsFile.data);
     this.migrate();
     this.history = new JsonFile(path.join(dir, 'history.json'), []);

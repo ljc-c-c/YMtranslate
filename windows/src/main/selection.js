@@ -108,8 +108,10 @@ class Selection extends EventEmitter {
     try { uIOhook.start(); } catch { this.hook = null; }
   }
 
+  // uIOhook is one shared object: drop our listeners too, or a later start adds them twice.
   stopWatching() {
     try { this.hook?.stop(); } catch {}
+    this.hook?.removeAllListeners();
     this.hook = null;
   }
 }

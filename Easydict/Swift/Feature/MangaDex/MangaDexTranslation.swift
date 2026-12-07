@@ -157,7 +157,8 @@ final class MangaDexTranslation: NSObject {
                     await refreshAutomaticReader()
                 }
             }
-            let delay = !browserIsFrontmost ? 1000 : (readerSession == nil ? 700 : 300)
+            // Nothing to watch until a browser comes to the front: wake up less often then.
+            let delay = !browserIsFrontmost ? (readerSession == nil ? 2000 : 1000) : (readerSession == nil ? 700 : 300)
             try? await Task.sleep(for: .milliseconds(delay))
         }
     }

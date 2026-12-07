@@ -272,8 +272,10 @@ function titleBarOverlay() {
 }
 
 // ------------------------------------------------------------------ pop button (query icon)
+// Runs on every key press and scroll anywhere while the selection hook is on: skip the native
+// call unless the button is actually showing.
 function hidePop() {
-  if (popWin && !popWin.isDestroyed()) popWin.hide();
+  if (popWin && !popWin.isDestroyed() && popWin.isVisible()) popWin.hide();
 }
 
 function showPop(point, text) {
@@ -291,7 +293,12 @@ function showPop(point, text) {
   popWin.ymPoint = point;
   popWin.setPosition(Math.round(point.x + 8), Math.round(point.y + 12));
   popWin.showInactive();
-  popWin.webContents.send('pop:show', { clickQuery: store.get('clickQuery'), ...themePayload() });
+  // A rebuilt button (released after a minute hidden) is still loading: a message sent now is
+  // lost, and it would hover-query with "click to query" on and ignore the theme.
+  const win = popWin;
+  const send = () => { if (!win.isDestroyed()) win.webContents.send('pop:show', { clickQuery: store.get('clickQuery'), ...themePayload() }); };
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send);
+  else send();
 }
 
 async function onSelectionGesture(point) {
@@ -579,7 +586,9 @@ function setupIPC() {
     const win = BrowserWindow.fromWebContents(e.sender);
     lastQuery = payload;
     const emit = (ch, data) => { if (process.env.YM_DEBUG) console.log('[emit]', ch, JSON.stringify(data).slice(0, 160)); if (!e.sender.isDestroyed()) e.sender.send(ch, data); };
-    services.runQuery(store, t, { ...payload, windowType: win?.ymType || payload.windowType }, emit).then(() => emit('query:finished', { queryId: payload.queryId }));
+    services.runQuery(store, t, { ...payload, windowType: win?.ymType || payload.windowType }, emit)
+      .catch((err) => console.warn('Query failed:', err?.message || err))
+      .finally(() => emit('query:finished', { queryId: payload.queryId }));
     return true;
   });
   ipcMain.handle('query:cancel', (e) => services.cancel(BrowserWindow.fromWebContents(e.sender)?.ymType));
@@ -646,8 +655,32 @@ function setupIPC() {
   ipcMain.handle('shortcuts:pause', () => globalShortcut.unregisterAll());
   // Recording a shortcut: take keys before menus, global shortcuts and the page see them, so
   // Alt+letter, Ctrl+R, Ctrl+W, Ctrl+= and the like reach the recorder instead of acting.
-  ipcMain.handle('shortcuts:startRecording', (e) => { globalShortcut.unregisterAll(); e.sender.ymRecording = true; });
-  ipcMain.handle('shortcuts:stopRecording', (e) => { e.sender.ymRecording = false; return registerShortcuts(); });
+  // Closing or reloading the settings window while recording must not leave every global
+  // shortcut unregistered until the next launch.
+  ipcMain.handle('shortcuts:startRecording', (e) => {
+    globalShortcut.unregisterAll();
+    const wc = e.sender;
+    if (wc.ymRecording) return;
+    wc.ymRecording = true;
+    const restore = () => {
+      if (!wc.ymRecording) return;
+      wc.ymRecording = false;
+      registerShortcuts();
+    };
+    wc.ymRestoreShortcuts = restore;
+    wc.once('destroyed', restore);
+    wc.once('did-start-loading', restore);
+  });
+  ipcMain.handle('shortcuts:stopRecording', (e) => {
+    const wc = e.sender;
+    wc.ymRecording = false;
+    if (wc.ymRestoreShortcuts) {
+      wc.removeListener('destroyed', wc.ymRestoreShortcuts);
+      wc.removeListener('did-start-loading', wc.ymRestoreShortcuts);
+      wc.ymRestoreShortcuts = null;
+    }
+    return registerShortcuts();
+  });
 
   ipcMain.handle('ocr:languages', () => ocrLanguages());
   ipcMain.handle('ocr-preview:open', e => {
@@ -752,7 +785,11 @@ function onSettingChanged(key) {
   if (['hideMenuBarIcon', 'showOCRMenuItems', 'shortcuts', 'uiLanguage'].includes(key)) updateTray();
   if (key === 'shortcuts') registerShortcuts();
   if (key === 'launchAtStartup') app.setLoginItemSettings({ openAtLogin: Boolean(store.get('launchAtStartup')), args: ['--hidden'] });
-  if (key === 'autoShowQueryIcon') { if (store.get('autoShowQueryIcon')) selection.startWatching(); }
+  // The global mouse/keyboard hook only serves the query icon: stop it when the icon is off.
+  if (key === 'autoShowQueryIcon') {
+    if (store.get('autoShowQueryIcon')) selection.startWatching();
+    else { hidePop(); selection.stopWatching(); }
+  }
   broadcast('settings:changed', { key, value: store.get(key) });
 }
 

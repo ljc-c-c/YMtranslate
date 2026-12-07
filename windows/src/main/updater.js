@@ -9,6 +9,10 @@ const path = require('path');
 const RELEASES_URL = 'https://github.com/ljc-c-c/YMtranslate/releases/latest';
 const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
 const FIRST_CHECK_DELAY = 30 * 1000;
+// Timers stop counting while the PC sleeps, so a 24 h interval could stretch over days on a
+// laptop. Wake up hourly and compare wall-clock time instead.
+const TICK = 60 * 60 * 1000;
+let lastCheck = 0;
 
 let store;
 let t;
@@ -60,6 +64,7 @@ async function check({ interactive = false } = {}) {
   }
   if (downloaded) { await offerRestart(downloaded); return; }
   busy = true;
+  lastCheck = Date.now();
   broadcast({ state: 'checking' });
   try {
     const u = load();
@@ -112,8 +117,8 @@ function schedule() {
   clearInterval(timer);
   if (!store.get('autoCheckUpdates')) return;
   timer = setTimeout(() => {
-    check();
-    timer = setInterval(() => check(), CHECK_INTERVAL);
+    if (Date.now() - lastCheck >= CHECK_INTERVAL) check();
+    timer = setInterval(() => { if (Date.now() - lastCheck >= CHECK_INTERVAL) check(); }, TICK);
   }, FIRST_CHECK_DELAY);
 }
 
