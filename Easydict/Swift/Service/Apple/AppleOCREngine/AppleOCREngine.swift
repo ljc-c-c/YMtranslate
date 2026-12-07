@@ -75,19 +75,13 @@ public class AppleOCREngine: NSObject {
 
     @objc
     func showOCRWindow(image: NSImage, language: Language = .auto) async throws {
-        let saveLocally = Defaults[.localAutoSave]
         let result = try await recognizeText(image: image, language: language)
         let mergedText = result.mergedText
-        if saveLocally, Defaults[.localAutoSave], !mergedText.isEmpty {
-            logInfo("ocr result: \(mergedText)")
-        }
 
         let historySource = historySource
         let language = result.from.rawValue
         Task { @MainActor in
-            if saveLocally {
-                OCRHistoryStore.shared.add(text: mergedText, image: image, language: language, source: historySource)
-            }
+            OCRHistoryStore.shared.add(text: mergedText, image: image, language: language, source: historySource)
             OCRWindowManager.shared.showWindow(
                 image: image,
                 bands: textProcessor.bands,

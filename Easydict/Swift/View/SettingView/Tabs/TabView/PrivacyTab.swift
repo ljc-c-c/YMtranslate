@@ -10,8 +10,6 @@ import Defaults
 import SwiftUI
 
 struct PrivacyTab: View {
-    // MARK: Internal
-
     var body: some View {
         SettingPageScaffold(page: .privacy) {
             SettingCard(title: "privacy_statement", order: 1) {
@@ -28,21 +26,8 @@ struct PrivacyTab: View {
                 .padding(14)
                 .modifier(SettingSearchAnchor(glyph: .statement))
             }
-            SettingCard(title: "setting.privacy.card.data", order: 2) {
-                SettingToggleRow(
-                    glyph: .localSave,
-                    tint: .blue,
-                    title: "setting.privacy.local_auto_save",
-                    subtitle: "setting.privacy.local_auto_save.description",
-                    isOn: $localAutoSave
-                )
-            }
         }
     }
-
-    // MARK: Private
-
-    @Default(.localAutoSave) private var localAutoSave
 }
 
 #Preview {

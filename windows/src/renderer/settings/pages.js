@@ -91,9 +91,6 @@
     ],
     privacy: [
       { title: 'privacy_statement', rows: [{ type: 'text', key: 'privacy_statement_content' }] },
-      { title: 'setting.privacy.card.data', rows: [
-        { type: 'toggle', key: 'localAutoSave', glyph: 'localSave', tint: 'blue', title: 'setting.privacy.local_auto_save', subtitle: 'setting.privacy.local_auto_save.description' },
-      ] },
     ],
     advanced: [
       { title: 'setting.advanced.card.experimental', rows: [

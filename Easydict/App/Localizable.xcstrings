@@ -12609,43 +12609,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict does not collect crash logs or usage analytics. Crash logs are kept only on this Mac. The text you look up is sent only to the services you enable.\n\nIf \"Check for updates automatically\" is on, the app reads the latest release information from GitHub once a day; no personal data or query text is sent. You can turn it off in General.\n\nEasydict is open source software, if you are interested, you can check the code."
+            "value": "Easydict does not collect crash logs or usage analytics. Crash logs are kept only on this Mac. The text you look up is sent only to the services you enable.\n\nQuery history and OCR history are stored only on this Mac and can be cleared on their pages.\n\nIf \"Check for updates automatically\" is on, the app reads the latest release information from GitHub once a day; no personal data or query text is sent. You can turn it off in General.\n\nEasydict is open source software, if you are interested, you can check the code."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict no recopila registros de fallos ni estadísticas de uso. Los registros de fallos se guardan solo en este Mac y el texto que buscas se envía solo a los servicios que actives.\n\nSi «Buscar actualizaciones automáticamente» está activado, la app lee una vez al día la información de la última versión en GitHub; no se envían datos personales ni consultas. Puedes desactivarlo en General.\n\nEasydict es software de código abierto; si te interesa, puedes ver el código."
+            "value": "Easydict no recopila registros de fallos ni estadísticas de uso. Los registros de fallos se guardan solo en este Mac y el texto que buscas se envía solo a los servicios que actives.\n\nEl historial de consultas y de OCR se guarda solo en este Mac y puedes borrarlo en sus páginas.\n\nSi «Buscar actualizaciones automáticamente» está activado, la app lee una vez al día la información de la última versión en GitHub; no se envían datos personales ni consultas. Puedes desactivarlo en General.\n\nEasydict es software de código abierto; si te interesa, puedes ver el código."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict はクラッシュログや利用統計を収集しません。クラッシュログはこの Mac にのみ保存され、検索したテキストは有効にしたサービスにのみ送信されます。\n\n「アップデートを自動的に確認」がオンの場合、1 日 1 回 GitHub から最新リリース情報を読み込みます。個人データや検索内容は送信しません。「一般」でオフにできます。\n\nEasydict はオープンソースソフトウェアです。興味があればコードをご覧ください。"
+            "value": "Easydict はクラッシュログや利用統計を収集しません。クラッシュログはこの Mac にのみ保存され、検索したテキストは有効にしたサービスにのみ送信されます。\n\n検索履歴と OCR 履歴はこの Mac にのみ保存され、それぞれのページで消去できます。\n\n「アップデートを自動的に確認」がオンの場合、1 日 1 回 GitHub から最新リリース情報を読み込みます。個人データや検索内容は送信しません。「一般」でオフにできます。\n\nEasydict はオープンソースソフトウェアです。興味があればコードをご覧ください。"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict nezhromažďuje záznamy o zlyhaniach ani štatistiky používania. Záznamy o zlyhaniach zostávajú len v tomto Macu a text, ktorý vyhľadávate, sa odosiela len službám, ktoré zapnete.\n\nAk je zapnuté „Automaticky kontrolovať aktualizácie“, aplikácia raz denne načíta informácie o najnovšom vydaní z GitHubu; neodosielajú sa žiadne osobné údaje ani dopyty. Môžete to vypnúť vo Všeobecných nastaveniach.\n\nEasydict je open source softvér, ak máte záujem, môžete si pozrieť kód."
+            "value": "Easydict nezhromažďuje záznamy o zlyhaniach ani štatistiky používania. Záznamy o zlyhaniach zostávajú len v tomto Macu a text, ktorý vyhľadávate, sa odosiela len službám, ktoré zapnete.\n\nHistória dopytov a OCR sa ukladá iba v tomto Macu a môžete ju vymazať na príslušných stránkach.\n\nAk je zapnuté „Automaticky kontrolovať aktualizácie“, aplikácia raz denne načíta informácie o najnovšom vydaní z GitHubu; neodosielajú sa žiadne osobné údaje ani dopyty. Môžete to vypnúť vo Všeobecných nastaveniach.\n\nEasydict je open source softvér, ak máte záujem, môžete si pozrieť kód."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict کریش لاگز یا استعمال کے اعداد و شمار جمع نہیں کرتا۔ کریش لاگز صرف اسی Mac پر رہتے ہیں اور آپ کا تلاش کیا گیا متن صرف ان سروسز کو بھیجا جاتا ہے جنہیں آپ فعال کرتے ہیں۔\n\nاگر \"خودکار طور پر اپ ڈیٹس چیک کریں\" آن ہو تو ایپ دن میں ایک بار GitHub سے تازہ ترین ریلیز کی معلومات پڑھتی ہے؛ کوئی ذاتی ڈیٹا یا تلاش کا متن نہیں بھیجا جاتا۔ آپ اسے جنرل میں بند کر سکتے ہیں۔\n\nEasydict اوپن سورس سافٹ ویئر ہے، اگر آپ دلچسپی رکھتے ہیں تو کوڈ دیکھ سکتے ہیں۔"
+            "value": "Easydict کریش لاگز یا استعمال کے اعداد و شمار جمع نہیں کرتا۔ کریش لاگز صرف اسی Mac پر رہتے ہیں اور آپ کا تلاش کیا گیا متن صرف ان سروسز کو بھیجا جاتا ہے جنہیں آپ فعال کرتے ہیں۔\n\nتلاش کی تاریخ اور OCR کی تاریخ صرف اسی Mac پر محفوظ ہوتی ہے اور اپنے صفحات پر صاف کی جا سکتی ہے۔\n\nاگر \"خودکار طور پر اپ ڈیٹس چیک کریں\" آن ہو تو ایپ دن میں ایک بار GitHub سے تازہ ترین ریلیز کی معلومات پڑھتی ہے؛ کوئی ذاتی ڈیٹا یا تلاش کا متن نہیں بھیجا جاتا۔ آپ اسے جنرل میں بند کر سکتے ہیں۔\n\nEasydict اوپن سورس سافٹ ویئر ہے، اگر آپ دلچسپی رکھتے ہیں تو کوڈ دیکھ سکتے ہیں۔"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict 不收集崩溃日志和使用统计。崩溃日志只保存在本机；你查询的文字只会发送给你启用的服务。\n\n开启「自动检查更新」时，应用每天从 GitHub 读取一次最新版本信息，不发送任何个人数据或查询内容；可在「通用」中关闭。\n\nEasydict 是开源软件，如果你感兴趣，可以查看代码。"
+            "value": "Easydict 不收集崩溃日志和使用统计。崩溃日志只保存在本机；你查询的文字只会发送给你启用的服务。\n\n查询历史和 OCR 历史只保存在这台 Mac 上，可以在对应页面清空。\n\n开启「自动检查更新」时，应用每天从 GitHub 读取一次最新版本信息，不发送任何个人数据或查询内容；可在「通用」中关闭。\n\nEasydict 是开源软件，如果你感兴趣，可以查看代码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict 不收集當機記錄和使用統計。當機記錄只保存在本機；你查詢的文字只會傳送給你啟用的服務。\n\n開啟「自動檢查更新」時，應用程式每天從 GitHub 讀取一次最新版本資訊，不傳送任何個人資料或查詢內容；可在「一般」中關閉。\n\nEasydict 是開源軟體，如果你有興趣，可以查看程式碼。"
+            "value": "Easydict 不收集當機記錄和使用統計。當機記錄只保存在本機；你查詢的文字只會傳送給你啟用的服務。\n\n查詢歷史與 OCR 歷史只保存在這台 Mac 上，可以在對應頁面清除。\n\n開啟「自動檢查更新」時，應用程式每天從 GitHub 讀取一次最新版本資訊，不傳送任何個人資料或查詢內容；可在「一般」中關閉。\n\nEasydict 是開源軟體，如果你有興趣，可以查看程式碼。"
           }
         }
       }
@@ -32267,147 +32267,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "放開即可安裝外掛"
-          }
-        }
-      }
-    },
-    "setting.privacy.card.data": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local Data"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Datos locales"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ローカルデータ"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lokálne údaje"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مقامی ڈیٹا"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本地数据"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本機資料"
-          }
-        }
-      }
-    },
-    "setting.privacy.local_auto_save": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatic Local Saving"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardado local automático"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ローカルへの自動保存"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatické lokálne ukladanie"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خودکار مقامی محفوظ کاری"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本地自动保存"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本機自動儲存"
-          }
-        }
-      }
-    },
-    "setting.privacy.local_auto_save.description": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save query history, the latest screenshot, and recognized OCR text on this Mac."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda el historial de consultas, la última captura y el texto OCR en este Mac."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "検索履歴、最新のスクリーンショット、OCR認識テキストをこのMacに保存します。"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ukladá históriu dopytov, najnovšiu snímku a text OCR do tohto Macu."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تلاش کی سرگزشت، تازہ ترین اسکرین شاٹ اور OCR سے شناخت شدہ متن اس Mac پر محفوظ کریں۔"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将查询历史、最近一张截图和 OCR 识别原文保存在这台 Mac 上。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "將查詢記錄、最近一張截圖和 OCR 辨識原文儲存在這台 Mac 上。"
           }
         }
       }

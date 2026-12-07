@@ -649,7 +649,6 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     self.queryView.isTypingChinese = NO;
     [self.queryView startLoadingAnimation:YES];
 
-    BOOL saveOCRLocally = MyConfiguration.shared.localAutoSave;
     mm_weakify(self);
     void (^progress)(NSString *) = ^(NSString *text) {
         mm_strongify(self);
@@ -662,7 +661,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     void (^ocrCompletion)(EZQueryModel *, NSError *) = ^(EZQueryModel *queryModel, NSError *error) {
         mm_strongify(self);
         BOOL isSilentOCR = [actionType isEqualToString:EZActionTypeScreenshotOCR];
-        NSImage *historyImage = saveOCRLocally && !error ? queryModel.ocrImage : nil;
+        NSImage *historyImage = !error ? queryModel.ocrImage : nil;
         if (isSilentOCR) {
             // The hidden OCR controller is reused. Only visible results can retry with this image.
             queryModel.ocrImage = nil;
@@ -674,10 +673,6 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
         // !!!: inputText should be used here, not queryText, queryText may be modified, such as ymtranslate://query?text=xxx
         NSString *inputText = queryModel.inputText;
-        if (saveOCRLocally && MyConfiguration.shared.localAutoSave && inputText.length && !error) {
-            MMLogInfo(@"ocr result: %@", inputText);
-        }
-
         if (error) {
             [self.queryView startLoadingAnimation:NO];
 
@@ -700,12 +695,10 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
             return;
         }
 
-        if (saveOCRLocally) {
-            EZLanguage ocrLanguage = queryModel.detectedLanguage;
-            dispatch_block_on_main_safely(^{
-                [OCRHistoryStore.shared addWithText:inputText image:historyImage language:ocrLanguage actionType:actionType];
-            });
-        }
+        EZLanguage ocrLanguage = queryModel.detectedLanguage;
+        dispatch_block_on_main_safely(^{
+            [OCRHistoryStore.shared addWithText:inputText image:historyImage language:ocrLanguage actionType:actionType];
+        });
 
         if (isSilentOCR) {
             [inputText copyToPasteboard];
@@ -763,7 +756,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
                                           translation:^(EZQueryResult *result, NSError *error) {
             mm_strongify(self);
             [self handleQueryResult:result error:error model:self.queryModel service:combinedService
-                          queryText:result.queryText saveLocally:saveOCRLocally];
+                          queryText:result.queryText];
         }];
     } else {
         [self.detectManager ocrAndDetectTextWithProgress:progress completion:ocrCompletion];
@@ -1055,7 +1048,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
     MMLogInfo(@"query: %@ --> %@", queryModel.queryFromLanguage, queryModel.queryTargetLanguage);
 
-    if (MyConfiguration.shared.localAutoSave && queryModel.queryText.length) {
+    if (queryModel.queryText.length) {
         [QueryRecordManager.shared addRecordWithQueryText:queryModel.queryText
                                              fromLanguage:queryModel.queryFromLanguage
                                                toLanguage:queryModel.queryTargetLanguage
@@ -1098,10 +1091,9 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
 - (void)queryWithModel:(EZQueryModel *)queryModel service:(EZQueryService *)service {
     NSString *queryText = [queryModel.queryText copy];
-    BOOL saveLocally = MyConfiguration.shared.localAutoSave;
     [self queryWithModel:queryModel service:service completion:^(EZQueryResult *result, NSError *_Nullable error) {
         [self handleQueryResult:result error:error model:queryModel service:service
-                      queryText:queryText saveLocally:saveLocally];
+                      queryText:queryText];
     }];
 }
 
@@ -1110,8 +1102,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
                     error:(NSError *)error
                     model:(EZQueryModel *)queryModel
                   service:(EZQueryService *)service
-                queryText:(NSString *)queryText
-              saveLocally:(BOOL)saveLocally {
+                queryText:(NSString *)queryText {
     if (error) {
         MMLogError(@"service: %@, query error code: %ld", service.serviceType, (long)error.code);
     }
@@ -1133,7 +1124,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
     if (service == self.firstService) {
         BOOL shouldRecord = !service.isStream || result.isStreamFinished;
-        if (saveLocally && MyConfiguration.shared.localAutoSave && shouldRecord && result.error == nil
+        if (shouldRecord && result.error == nil
             && result.translatedText.length && queryText.length) {
             [QueryRecordManager.shared updateTranslatedResult:result.translatedText
                                                   forQueryText:queryText

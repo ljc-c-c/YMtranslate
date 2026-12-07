@@ -33,7 +33,7 @@ function createOCRHistory({ store, renderer, preload, icon, translate, t, glass 
   }
 
   function record(result, png, source, foreground) {
-    if (!store.get('localAutoSave') || !result?.text?.trim() || !methods.has(source)) return;
+    if (!result?.text?.trim() || !methods.has(source)) return;
     const id = randomUUID();
     let hasImage = false;
     try {

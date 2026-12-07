@@ -95,7 +95,6 @@ final class OCRHistoryStore: NSObject, ObservableObject {
     }
 
     func add(text: String, image: NSImage?, language: String?, source: OCRHistoryRecord.Source) {
-        guard Defaults[.localAutoSave] else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 

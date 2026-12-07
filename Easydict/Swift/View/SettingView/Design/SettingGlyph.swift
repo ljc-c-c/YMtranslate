@@ -43,7 +43,7 @@ enum SettingGlyph: String {
     case anki, notebook, folder, endpoint, deck, cardModel, fieldMapping, preview
 
     // Advanced, privacy and lists
-    case httpServer, httpPort, localSave, statement, youdaoVoice, history, search
+    case httpServer, httpPort, statement, youdaoVoice, history, search
 
     // Updates
     case autoUpdate, checkUpdate

@@ -82,7 +82,6 @@ const defaults = {
   maxWindowHeightPercentage: 0.8,
 
   // Privacy / advanced
-  localAutoSave: true,
   enableBetaFeature: false,
   enableHTTPServer: false,
   httpPort: 8080,
@@ -263,6 +262,11 @@ class Store extends EventEmitter {
       delete this.settings.ocrVisionService;
       done.add('custom-ocr');
     }
+    // 1.5.0: history is always kept (the Mac app dropped the "save locally" switch too).
+    if (!done.has('no-local-auto-save')) {
+      delete this.settings.localAutoSave;
+      done.add('no-local-auto-save');
+    }
     if ((this.settings.migrations || []).length !== done.size) {
       this.settings.migrations = [...done];
       this.settingsFile.data = this.settings;
@@ -300,7 +304,6 @@ class Store extends EventEmitter {
   }
 
   addHistory(record) {
-    if (!this.settings.localAutoSave) return;
     const list = this.history.data.filter((r) => r.text !== record.text);
     list.unshift({ ...record, time: Date.now() });
     this.history.data = list.slice(0, 500);

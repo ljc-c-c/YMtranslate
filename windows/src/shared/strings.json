@@ -3211,18 +3211,6 @@
 "zh": "松开即可安装插件",
 "en": "Release to install the plugin"
 },
-"setting.privacy.card.data": {
-"zh": "本地数据",
-"en": "Local Data"
-},
-"setting.privacy.local_auto_save": {
-"zh": "本地自动保存",
-"en": "Automatic Local Saving"
-},
-"setting.privacy.local_auto_save.description": {
-"zh": "将查询历史、最近一张截图和 OCR 识别原文保存在这台电脑 上。",
-"en": "Save query history, the latest screenshot, and recognized OCR text on this PC."
-},
 "setting.query.card.voice": {
 "zh": "朗读与发音",
 "en": "Pronunciation"

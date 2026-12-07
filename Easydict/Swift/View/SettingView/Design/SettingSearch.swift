@@ -144,7 +144,6 @@ extension SettingSearchEntry {
             .init(.vocabulary, .notebook, "setting.advance.vocabulary_notebook"),
             .init(.vocabulary, .folder, "setting.advance.vocabulary_notebook_directory"),
             .init(.privacy, .statement, "privacy_statement"),
-            .init(.privacy, .localSave, "setting.privacy.local_auto_save"),
             .init(.advanced, .beta, "setting.advance.enable_beta_feature"),
             .init(.advanced, .httpServer, "setting.advance.enable_http_server"),
             .init(.advanced, .httpPort, "setting.advance.http_port"),

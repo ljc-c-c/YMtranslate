@@ -208,19 +208,23 @@ struct SettingCardSurface: ViewModifier {
             content
                 .clipShape(shape)
                 .background {
-                    ZStack(alignment: .topTrailing) {
+                    ZStack {
                         shape
                             .fill(MangaInkPalette.hardShadow(for: colorScheme))
                             .offset(x: 4, y: 4)
+                        // The halftone sits in an overlay so it never sizes the card: a fixed
+                        // frame in the stack stretched small surfaces (icon tiles) to 130 x 74.
                         shape
                             .fill(MangaInkPalette.cardPaper(for: colorScheme))
-                        MangaHalftoneCorner(
-                            dotColor: MangaInkPalette.halftoneDot(for: colorScheme).opacity(0.65),
-                            spacing: 6,
-                            dotRadius: 1.0
-                        )
-                        .frame(width: 130, height: 74)
-                        .clipShape(shape)
+                            .overlay(alignment: .topTrailing) {
+                                MangaHalftoneCorner(
+                                    dotColor: MangaInkPalette.halftoneDot(for: colorScheme).opacity(0.65),
+                                    spacing: 6,
+                                    dotRadius: 1.0
+                                )
+                                .frame(width: 130, height: 74)
+                            }
+                            .clipShape(shape)
                     }
                 }
                 .overlay {

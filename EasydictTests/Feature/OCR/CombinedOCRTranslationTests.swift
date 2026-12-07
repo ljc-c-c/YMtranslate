@@ -340,16 +340,13 @@ struct CombinedOCRTranslationTests {
         let oldOCR = Defaults[.ocrServiceID]
         let oldCopy = config.autoCopyOCRText
         let oldTranslatedCopy = config.autoCopyFirstTranslatedText
-        let oldSave = config.localAutoSave
         Defaults[.ocrServiceID] = ocr.serviceTypeWithUniqueIdentifier()
         config.autoCopyOCRText = false
         config.autoCopyFirstTranslatedText = false
-        config.localAutoSave = false
         defer {
             Defaults[.ocrServiceID] = oldOCR
             config.autoCopyOCRText = oldCopy
             config.autoCopyFirstTranslatedText = oldTranslatedCopy
-            config.localAutoSave = oldSave
         }
         let base: AnyClass = try #require(NSClassFromString("EZBaseQueryViewController"))
         let selector = NSSelectorFromString("queryWithModel:service:")
