@@ -36,7 +36,9 @@
     let noticeTimer;
     let toolbar;
     const dockStorageKey = 'ym-reader-dock-pos-v1';
-    let dockPos;
+    // iPhone/iPad: the phone layer (MangaReaderMobile.js) places the card; no desktop dock dragging,
+    // edge snapping or auto-hide, which misfire under a finger.
+    let dockPos = null;
     let dockHovered = false;
     let dockDragging = false;
     let dockHideTimer;
@@ -261,6 +263,12 @@
         toolbar.add.hidden = drawing || working || !canSupplement;
         toolbar.add.disabled = Boolean(pendingClick);
         toolbar.cancel.hidden = !drawing && !working;
+        toolbar.undo.hidden = !drawing || Boolean(capture.replacementID) || !capture.items.length;
+        const undoText = labels.undo || '撤销';
+        if (toolbar.undo.title !== undoText) {
+            toolbar.undo.title = undoText;
+            toolbar.undo.setAttribute('aria-label', undoText);
+        }
         toolbar.cancel.dataset.mode = drawing ? 'cancel' : 'stop';
         const cancelText = drawing ? labels.cancel : (labels.cancelTranslation || labels.cancel);
         if (toolbar.cancelLabel.textContent !== cancelText) toolbar.cancelLabel.textContent = cancelText;
@@ -334,7 +342,8 @@
         edit: [['path', {d: 'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 16l1-4 6-6 3 3-6 6z'}]],
         add: [['path', {d: 'M12 5v14M5 12h14'}]],
         submit: [['path', {d: 'm5 12 5 5 9-10'}]],
-        cancel: [['path', {d: 'M6.5 6.5l11 11M17.5 6.5l-11 11'}]]
+        cancel: [['path', {d: 'M6.5 6.5l11 11M17.5 6.5l-11 11'}]],
+        undo: [['path', {d: 'M9 14.5 4 9.5l5-5M4.5 9.5h10a5.5 5.5 0 0 1 0 11H11'}]]
     };
 
     function icon(name) {
@@ -1526,6 +1535,9 @@
         primary.id = 'ymtranslate-reader-button';
         const addButton = button('add', 'ym-secondary ym-add');
         const cancelButton = button('cancel', 'ym-secondary ym-cancel');
+        // While drawing: take back the last box (取消 would drop all of them).
+        const undoButton = button('undo', 'ym-secondary ym-undo');
+        const undo = undoButton.node;
         const close = button('cancel', 'ym-secondary ym-close').node;
         const add = addButton.node;
         const cancel = cancelButton.node;
@@ -1535,7 +1547,7 @@
         autoTurn.type = 'checkbox';
         const autoTurnCaption = document.createElement('span');
         autoTurnLabel.append(autoTurn, autoTurnCaption);
-        actions.append(autoTurnLabel, primary, add, cancel, close);
+        actions.append(autoTurnLabel, primary, add, undo, cancel, close);
         const ahead = document.createElement('div');
         ahead.className = 'ym-ahead';
         ahead.hidden = true;
@@ -1579,13 +1591,12 @@
         const edgeDot = document.createElement('span');
         edgeDot.className = 'ym-edge-dot';
         edgeTab.append(chevronSVG(), edgeDot);
-        root.append(grip, detail, ahead, models, actions, edgeTab);
+        root.append(detail, ahead, models, actions, edgeTab);
         document.body.append(root);
         // Comic readers also use pointer gestures for page turns.
         for (const type of ['pointerdown', 'pointerup']) {
             root.addEventListener(type, event => event.stopPropagation());
         }
-        setupDockDragAndSnap(root);
 
         autoTurnLabel.addEventListener('click', event => event.stopPropagation());
         autoTurn.addEventListener('change', event => {
@@ -1623,13 +1634,18 @@
             event.stopPropagation();
             cancelActiveTranslation();
         });
+        undo.addEventListener('click', event => {
+            if (!event.isTrusted) return;
+            event.stopPropagation();
+            undoLastBox();
+        });
         close.addEventListener('click', event => {
             if (!event.isTrusted || automaticToolbar) return;
             event.stopPropagation();
             dismissed = true;
             suspendReader();
         });
-        return {root, detail, message, count, meter, bar, primary, add, cancel, close, autoTurn, autoTurnCaption,
+        return {root, detail, message, count, meter, bar, primary, add, undo, cancel, close, autoTurn, autoTurnCaption,
             models, ocrModel, translationModel, ahead, aheadLabel, aheadCount, aheadTrack,
             grip, dockHideText, icon: main.glyph, label: main.text, cancelLabel: cancelButton.text};
     }
@@ -2897,6 +2913,15 @@
             enableBoxAdjustment(request, item);
             request.update();
         }
+        updateReaderButton();
+    }
+
+    // Removes the box drawn last while choosing regions; the others keep their numbers.
+    function undoLastBox() {
+        if (capture?.phase !== 'drawing' || capture.replacementID || !capture.items.length) return;
+        const item = capture.items.pop();
+        item.node.remove();
+        capture.update();
         updateReaderButton();
     }
 

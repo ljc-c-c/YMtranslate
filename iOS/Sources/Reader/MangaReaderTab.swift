@@ -48,6 +48,7 @@ struct ReaderButton: Encodable {
     let edit = String(localized: "mangadex.review.adjust_region")
     let adjust = String(localized: "mangadex.review.adjust_hint")
     let submit = String(localized: "mangadex.review.submit_regions")
+    let undo = String(localized: "mangadex.review.undo_region")
     let cancel = String(localized: "cancel")
     let cancelTranslation = String(localized: "mangadex.review.cancel_translation")
     let close = String(localized: "mangadex.review.close")

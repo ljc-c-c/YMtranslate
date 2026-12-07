@@ -30,6 +30,7 @@
 "mangadex.review.show_cached_translation" = "Show translation";
 "mangadex.review.show_original" = "Show original";
 "mangadex.review.submit_regions" = "Translate boxes";
+"mangadex.review.undo_region" = "Undo last box";
 "mangadex.review.translate_region" = "Translate a region";
 "mangadex.review.translating" = "Translating selection";
 "mangadex.review.translating_active %lld" = "Translating · %lld active";

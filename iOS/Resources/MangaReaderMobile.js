@@ -3,23 +3,32 @@
 //   to the left or right screen edge to auto-hide into a slim unobtrusive side tab.
 // - First appearance plays a subtle animated nudge + tooltip so the user immediately discovers
 //   dragging and edge-docking.
-// - Open: a warm frosted card across the bottom; folds away after idle or scrolling.
+// - Open: a warm frosted card across the bottom; the ✕ in its corner (or scrolling) folds it away.
 (() => {
-    document.documentElement.classList.add('ym-ios');
-    if (!document.getElementById('ym-ios-style')) {
-        const style = document.createElement('style');
-        style.id = 'ym-ios-style';
-        style.textContent = __YM_MOBILE_CSS__;
-        (document.head || document.documentElement).append(style);
-    }
+    // Every phone style hangs off html.ym-ios. Many sites rewrite <html class> (theme switches) or
+    // rebuild <head>; losing either brought back the desktop dock, which drags and auto-hides under a
+    // finger. Put both back whenever they go.
+    const ensurePhoneStyles = () => {
+        const html = document.documentElement;
+        if (!html) return;
+        if (!html.classList.contains('ym-ios')) html.classList.add('ym-ios');
+        if (!document.getElementById('ym-ios-style')) {
+            const style = document.createElement('style');
+            style.id = 'ym-ios-style';
+            style.textContent = __YM_MOBILE_CSS__;
+            (document.head || html).append(style);
+        }
+    };
+    ensurePhoneStyles();
     if (window.__ymMobileDock) return;
     window.__ymMobileDock = true;
+    new MutationObserver(ensurePhoneStyles).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
 
-    const idleDelay = 5000;
     const posStorageKey = 'ym_ios_capsule_pos_v1';
     const hintSeenKey = 'ym_ios_drag_hint_seen_v1';
     const isZh = (navigator.language || '').toLowerCase().startsWith('zh');
     const copy = {
+        fold: isZh ? '收起' : 'Fold',
         dragHint: isZh ? '可拖动 · 贴边自动隐藏' : 'Drag to move · Dock at edge',
         snapHint: isZh ? '松手贴边隐藏' : 'Release to hide at edge',
     };
@@ -199,7 +208,10 @@
         hideDragHint();
         root.dataset.ymCollapsed = collapsed ? 'true' : 'false';
         const toggle = root.querySelector('.ym-ios-toggle');
-        if (toggle) toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            toggle.setAttribute('aria-label', collapsed ? 'YMtranslate' : copy.fold);
+        }
         window.webkit?.messageHandlers?.ymApp?.postMessage({dock: collapsed ? 'collapsed' : 'expanded'});
         if (collapsed) {
             requestAnimationFrame(() => {
@@ -212,17 +224,7 @@
             root.style.removeProperty('--ym-pill-x');
             root.style.removeProperty('--ym-pill-y');
             openedAt = Date.now();
-            schedule(root);
         }
-    }
-
-    function schedule(root) {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-            if (!root.isConnected || root.dataset.ymCollapsed === 'true') return;
-            if (busy(root)) { schedule(root); return; }
-            setCollapsed(root, true);
-        }, idleDelay);
     }
 
     function updateBadge(root) {
@@ -416,7 +418,13 @@
         toggle.type = 'button';
         toggle.className = 'ym-ios-toggle';
         toggle.setAttribute('aria-label', 'YMtranslate');
-        toggle.append(svg('M6 15l6-6 6 6'));
+        // Folded: a chevron to open the card. Open: an ✕ in the corner to fold it again (it used to be a
+        // grabber bar, which read as something to drag).
+        const openIcon = svg('M6 15l6-6 6 6');
+        openIcon.classList.add('ym-ios-open-icon');
+        const foldIcon = svg('M7 7l10 10M17 7L7 17');
+        foldIcon.classList.add('ym-ios-fold-icon');
+        toggle.append(openIcon, foldIcon);
         const badge = document.createElement('span');
         badge.className = 'ym-ios-badge';
         badge.hidden = true;
@@ -427,10 +435,6 @@
         });
         toggle.addEventListener('pointerdown', event => event.stopPropagation());
         root.prepend(toggle);
-
-        root.addEventListener('pointerdown', () => {
-            if (root.dataset.ymCollapsed === 'false') schedule(root);
-        }, true);
 
         installDrag(root, signal);
 
@@ -449,6 +453,7 @@
     let findScheduled = false;
     const find = () => {
         findScheduled = false;
+        ensurePhoneStyles();
         const root = document.getElementById('ym-reader-tools');
         if (root === activeToolbar) return;
         if (toolbarLifecycle) {

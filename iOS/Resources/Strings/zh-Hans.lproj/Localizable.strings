@@ -30,6 +30,7 @@
 "mangadex.review.show_cached_translation" = "显示译文";
 "mangadex.review.show_original" = "显示原文";
 "mangadex.review.submit_regions" = "翻译选框";
+"mangadex.review.undo_region" = "撤销上一个框";
 "mangadex.review.translate_region" = "补框翻译";
 "mangadex.review.translating" = "正在翻译所选文字";
 "mangadex.review.translating_active %lld" = "翻译中 · %lld 个并行";

@@ -68,7 +68,7 @@ html.ym-ios #ym-reader-tools {
     inset: auto 12px calc(10px + var(--ym-safe-bottom, 0px)) 12px !important;
     width: auto !important; max-width: none !important; margin: 0 !important;
     flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important;
-    gap: 8px !important; padding: 20px 12px 12px !important;
+    gap: 8px !important; padding: 34px 12px 12px !important;
     color: var(--g-text) !important;
     background: var(--g-bg) !important;
     -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px);
@@ -94,17 +94,18 @@ html.ym-ios #ym-reader-tools > :not(.ym-edge-tab) { opacity: 1 !important; point
 
 /* The grabber handle on top folds the card. */
 html.ym-ios #ym-reader-tools button.ym-ios-toggle {
-    position: absolute !important; top: 0; left: 50%; transform: translateX(-50%) !important;
-    width: 88px !important; height: 20px !important; padding: 0 !important; margin: 0 !important;
-    border: 0 !important; border-radius: 0 0 10px 10px !important; box-shadow: none !important;
-    background: transparent !important; color: var(--g-sub) !important;
+    position: absolute !important; top: 6px; left: 8px; right: auto; transform: none !important;
+    display: flex !important; align-items: center; justify-content: center;
+    width: 24px !important; height: 24px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important;
+    border: 0 !important; border-radius: 50% !important; box-shadow: none !important;
+    background: var(--g-fill) !important; color: var(--g-sub) !important; z-index: 2;
 }
-html.ym-ios #ym-reader-tools button.ym-ios-toggle::before {
-    content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--g-fill-strong);
-    transition: background-color .18s ease;
+html.ym-ios #ym-reader-tools button.ym-ios-toggle:active { background: var(--g-fill-strong) !important; }
+html.ym-ios #ym-reader-tools button.ym-ios-toggle svg {
+    display: none !important; width: 12px !important; height: 12px !important;
+    fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round;
 }
-html.ym-ios #ym-reader-tools button.ym-ios-toggle:active::before { background: var(--g-sub); }
-html.ym-ios #ym-reader-tools button.ym-ios-toggle svg { display: none !important; }
+html.ym-ios #ym-reader-tools:not([data-ym-collapsed="true"]) button.ym-ios-toggle svg.ym-ios-fold-icon { display: block !important; }
 html.ym-ios #ym-reader-tools .ym-ios-badge { display: none; }
 html.ym-ios #ym-reader-tools button.ym-ios-dock-handle { display: none !important; }
 
@@ -211,6 +212,7 @@ html.ym-ios #ym-reader-tools .ym-actions {
     flex: 1 1 auto !important; min-width: 0 !important; gap: 6px !important; justify-content: flex-end !important;
 }
 html.ym-ios #ym-reader-tools .ym-actions .ym-add,
+html.ym-ios #ym-reader-tools .ym-actions .ym-undo,
 html.ym-ios #ym-reader-tools .ym-actions .ym-close { width: 38px !important; padding: 0 !important; border-radius: 50% !important; }
 html.ym-ios #ym-reader-tools .ym-cancel[data-mode="stop"] { color: #c93b34 !important; }
 
@@ -276,10 +278,12 @@ html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] button.ym-ios-toggle {
     position: static !important; transform: none !important;
     width: auto !important; min-width: 38px; height: 38px !important; padding: 0 10px 0 8px !important;
     border-radius: 99px !important; gap: 4px !important; color: var(--g-text) !important;
+    min-width: 38px !important; background: transparent !important;
     font: 600 13px/1 -apple-system, sans-serif !important; font-variant-numeric: tabular-nums;
 }
 html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] button.ym-ios-toggle::before { display: none; }
-html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] button.ym-ios-toggle svg {
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] button.ym-ios-toggle svg.ym-ios-fold-icon { display: none !important; }
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] button.ym-ios-toggle svg.ym-ios-open-icon {
     display: block !important; width: 17px !important; height: 17px !important;
     fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
 }
