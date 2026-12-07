@@ -211,12 +211,67 @@ function mergeLines(boxes) {
       l.x = Math.min(l.x, b.x); l.y = Math.min(l.y, b.y); l.w = x2 - l.x; l.h = y2 - l.y;
     } else lines.push({ ...b });
   }
-  const vertical = (l) => l.h > l.w * 1.5;
-  return lines.sort((a, b) => {
-    if (vertical(a) && vertical(b)) return b.x - a.x; // vertical columns: right to left
-    const am = a.y + a.h / 2; const bm = b.y + b.h / 2;
-    return Math.abs(am - bm) < Math.min(a.h, b.h) / 2 ? a.x - b.x : am - bm;
-  });
+  const vertical = lines.filter(isVertical);
+  const horizontal = lines.filter((l) => !isVertical(l));
+  // Vertical text (manga, Japanese books): columns right to left.
+  if (vertical.length > horizontal.length) {
+    return lines.sort((a, b) => (isVertical(a) && isVertical(b) ? b.x - a.x : rowOrder(a, b)));
+  }
+  return [...orderedBlock(horizontal, 0), ...vertical.sort((a, b) => b.x - a.x)];
+}
+
+const isVertical = (l) => l.h > l.w * 1.5;
+const mid = (l) => l.y + l.h / 2;
+function rowOrder(a, b) {
+  return Math.abs(mid(a) - mid(b)) < Math.min(a.h, b.h) / 2 ? a.x - b.x : mid(a) - mid(b);
+}
+
+// Reading order of horizontal lines (same rules as the Mac app). A clear vertical gutter (a sidebar
+// beside content, newspaper columns) is read one column at a time, unless the two sides line up row
+// by row like labels and their values; large vertical gaps split the page into sections first.
+function orderedBlock(lines, depth) {
+  if (lines.length <= 2 || depth >= 8) return [...lines].sort(rowOrder);
+  const heights = lines.map((l) => l.h).sort((a, b) => a - b);
+  const lineHeight = heights[heights.length >> 1];
+  const spans = [];
+  for (const l of [...lines].sort((a, b) => a.x - b.x)) {
+    const last = spans[spans.length - 1];
+    if (last && l.x <= last.end) last.end = Math.max(last.end, l.x + l.w);
+    else spans.push({ start: l.x, end: l.x + l.w });
+  }
+  // Each wide enough gap, widest first: the widest may only set off a few right-aligned values.
+  const gutters = spans.slice(1).map((s, i) => ({ start: spans[i].end, end: s.start }))
+    .filter((g) => g.end - g.start >= lineHeight * 2)
+    .sort((a, b) => (b.end - b.start) - (a.end - a.start));
+  for (const g of gutters) {
+    const left = lines.filter((l) => l.x + l.w <= g.start);
+    const right = lines.filter((l) => l.x >= g.end);
+    if (isColumnSplit(left, right)) return [...orderedBlock(left, depth + 1), ...orderedBlock(right, depth + 1)];
+  }
+  // Sections: split where the vertical gap between lines is clearly larger than line spacing.
+  const bands = [];
+  let bottom = -Infinity;
+  for (const l of [...lines].sort((a, b) => a.y - b.y)) {
+    if (!bands.length || l.y - bottom >= lineHeight * 1.2) bands.push([l]);
+    else bands[bands.length - 1].push(l);
+    bottom = Math.max(bottom, l.y + l.h);
+  }
+  if (bands.length > 1) return bands.flatMap((b) => orderedBlock(b, depth + 1));
+  return [...lines].sort(rowOrder);
+}
+
+// Columns, not a label/value table: each side has 3+ lines and they do not share centre lines (a
+// label and its value do; separate columns only meet by chance), or both sides are prose.
+function isColumnSplit(left, right) {
+  if (left.length < 3 || right.length < 3) return false;
+  const [fewer, more] = left.length <= right.length ? [left, right] : [right, left];
+  const aligned = fewer.filter((l) => more.some((m) => Math.abs(mid(m) - mid(l)) < Math.min(m.h, l.h) / 4)).length;
+  if (aligned / fewer.length < 0.7) return true;
+  const prose = (side) => {
+    const widths = side.map((l) => l.w).sort((a, b) => a - b);
+    return side.length >= 3 && widths[widths.length >> 1] >= widths[widths.length - 1] * 0.75;
+  };
+  return prose(left) && prose(right);
 }
 
 // ------------------------------------------------------------------ recognition

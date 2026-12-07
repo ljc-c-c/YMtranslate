@@ -80,11 +80,20 @@ final class LocalOCRService: QueryService {
         guard !text.isEmpty else {
             throw QueryError.error(type: .noResult, message: String(localized: "ocr_result_is_empty"))
         }
-        let result = EZOCRResult()
-        result.texts = lines
-        result.mergedText = text
-        result.from = model == .manga ? .japanese
+        let language = model == .manga ? Language.japanese
             : (from == .auto ? AppleLanguageDetector().detectLanguage(text: text) : from)
+        let result = EZOCRResult()
+        result.from = language
+        // 「启用 OCR 文本格式优化」 used to apply only inside the Apple OCR engine; the local models are
+        // the default now, so their text goes through the same normalizer.
+        if MyConfiguration.shared.enableOCRTextNormalization {
+            let normalizer = OCRTextNormalizer(language: language)
+            result.texts = lines.map { normalizer.normalizeText($0) }
+            result.mergedText = normalizer.normalizeText(text)
+        } else {
+            result.texts = lines
+            result.mergedText = text
+        }
         return result
     }
 

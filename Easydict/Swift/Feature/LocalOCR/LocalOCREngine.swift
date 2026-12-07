@@ -253,11 +253,81 @@ final class LocalOCREngine {
                 lines.append(box)
             }
         }
-        return lines.sorted { lhs, rhs in
-            if isVertical(lhs), isVertical(rhs) { return lhs.minX > rhs.minX }
-            return abs(lhs.midY - rhs.midY) < min(lhs.height, rhs.height) / 2 ? lhs.minX < rhs.minX : lhs.midY < rhs
-                .midY
+        let vertical = lines.filter(isVertical), horizontal = lines.filter { !isVertical($0) }
+        // Vertical text (manga, Japanese books): columns right to left.
+        if vertical.count > horizontal.count {
+            return lines.sorted { lhs, rhs in
+                if isVertical(lhs), isVertical(rhs) { return lhs.minX > rhs.minX }
+                return rowOrder(lhs, rhs)
+            }
         }
+        return orderedBlock(horizontal, depth: 0) + vertical.sorted { $0.minX > $1.minX }
+    }
+
+    private static func rowOrder(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
+        let sameRow = abs(lhs.midY - rhs.midY) < min(lhs.height, rhs.height) / 2
+        return sameRow ? lhs.minX < rhs.minX : lhs.midY < rhs.midY
+    }
+
+    /// Reading order of horizontal lines. A clear vertical gutter (a sidebar beside content, newspaper
+    /// columns) is read one column at a time, unless the two sides line up row by row like labels and
+    /// their values; large vertical gaps split the page into sections first. Otherwise row by row.
+    private static func orderedBlock(_ lines: [CGRect], depth: Int) -> [CGRect] {
+        guard lines.count > 2, depth < 8 else { return lines.sorted(by: rowOrder) }
+        let heights = lines.map(\.height).sorted()
+        let lineHeight = heights[heights.count / 2]
+
+        // Vertical gutter: the widest x range no line crosses.
+        var spans: [(start: CGFloat, end: CGFloat)] = []
+        for line in lines.sorted(by: { $0.minX < $1.minX }) {
+            if let last = spans.last, line.minX <= last.end {
+                spans[spans.count - 1].end = max(last.end, line.maxX)
+            } else {
+                spans.append((line.minX, line.maxX))
+            }
+        }
+        // Try each wide enough gap, widest first: the widest may only set off a few right-aligned values.
+        let gutters = spans.indices.dropFirst()
+            .map { (start: spans[$0 - 1].end, end: spans[$0].start) }
+            .filter { $0.end - $0.start >= lineHeight * 2 }
+            .sorted { $0.end - $0.start > $1.end - $1.start }
+        for gutter in gutters {
+            let left = lines.filter { $0.maxX <= gutter.start }, right = lines.filter { $0.minX >= gutter.end }
+            if isColumnSplit(left, right) {
+                return orderedBlock(left, depth: depth + 1) + orderedBlock(right, depth: depth + 1)
+            }
+        }
+
+        // Sections: split where the vertical gap between lines is clearly larger than line spacing.
+        var bands: [[CGRect]] = []
+        var bandBottom = -CGFloat.infinity
+        for line in lines.sorted(by: { $0.minY < $1.minY }) {
+            if bands.isEmpty || line.minY - bandBottom >= lineHeight * 1.2 {
+                bands.append([line])
+            } else {
+                bands[bands.count - 1].append(line)
+            }
+            bandBottom = max(bandBottom, line.maxY)
+        }
+        if bands.count > 1 { return bands.flatMap { orderedBlock($0, depth: depth + 1) } }
+        return lines.sorted(by: rowOrder)
+    }
+
+    /// Columns, not a label/value table: each side has lines, and they do not share rows (a label and
+    /// its value sit on the same centre line; separate columns only meet by chance), or both sides are
+    /// prose (most lines run the full column width).
+    private static func isColumnSplit(_ left: [CGRect], _ right: [CGRect]) -> Bool {
+        guard left.count >= 3, right.count >= 3 else { return false }
+        let (fewer, more) = left.count <= right.count ? (left, right) : (right, left)
+        let aligned = fewer.filter { line in
+            more.contains { abs($0.midY - line.midY) < min($0.height, line.height) / 4 }
+        }.count
+        if Double(aligned) / Double(fewer.count) < 0.7 { return true }
+        func isProse(_ side: [CGRect]) -> Bool {
+            let widths = side.map(\.width).sorted()
+            return side.count >= 3 && widths[widths.count / 2] >= widths[widths.count - 1] * 0.75
+        }
+        return isProse(left) && isProse(right)
     }
 
     /// The image with `margin` px on every side in the median colour of its outer pixels.
