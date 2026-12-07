@@ -31,6 +31,29 @@ struct MangaBubbleDetector {
             bubbles = raster.regionIDs.flatMap { label -> [MangaTextRegion] in
                 let strips = raster.interiorStrips(in: label)
                 if splitConnected, !raster.hasInk(in: strips) { return [] }
+                let seeded = seededSplit(strips: strips, around: blocks)
+                if !seeded.isEmpty, refinedLines == nil {
+                    let detected = (try? MangaTextDetector().textLines(in: original)) ?? []
+                    refinedLines = detected.map { raster.pixelRect(for: normalize($0)) }
+                }
+                let seededPieces = seeded.compactMap { group -> MangaTextRegion? in
+                    guard let layout = raster.textArea(
+                        in: label,
+                        strips: group.strips,
+                        clippedTo: group.part,
+                        stripsOnly: true
+                    )
+                    else { return nil }
+                    let letters = lettering(in: group.part, blocks: group.blocks, lineBoxes: refinedLines ?? [])
+                    let masks = letters.isEmpty ? group.strips : letters
+                    let ocrMasks = letters.isEmpty ? group.strips : [letters.reduce(CGRect.null) { $0.union($1) }]
+                    return region(
+                        in: original, area: raster.normalized(layout), masks: masks.map(raster.normalized),
+                        ocrMasks: ocrMasks.map(raster.normalized), fallbackMasks: group.strips.map(raster.normalized),
+                        usesPaperOverlay: true, limitsPaperToMasks: true
+                    )
+                }
+                if !seededPieces.isEmpty, seededPieces.count == seeded.count { return seededPieces }
                 let sides = splitBubble(strips: strips, around: blocks)
                 if !sides.isEmpty, refinedLines == nil {
                     let detected = (try? MangaTextDetector().textLines(in: original)) ?? []
@@ -111,6 +134,91 @@ struct MangaBubbleDetector {
         }
         return lines.map { $0.insetBy(dx: -4, dy: -4).integral.intersection(part) }
             .filter { !$0.isEmpty }
+    }
+
+    /// Joined balloons (outlines touching, side by side or staggered) form one white region. Group
+    /// the text blocks inside it (blocks closer than a small gap belong together) and give every
+    /// interior pixel to the nearest group, so the boundary runs through the neck between the
+    /// balloons even where no straight cut separates their text.
+    private func seededSplit(strips: [CGRect], around blocks: [CGRect])
+        -> [(blocks: [CGRect], strips: [CGRect], part: CGRect)] {
+        guard blocks.count >= 2, !strips.isEmpty else { return [] }
+        let bounds = strips.reduce(CGRect.null) { $0.union($1) }
+        let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        let inside = blocks.filter { block in
+            guard !block.isEmpty else { return false }
+            let covered = strips.reduce(CGFloat.zero) { $0 + area(block.intersection($1)) }
+            return area(block.intersection(bounds)) >= area(block) * 0.3 && covered >= area(block) * 0.45
+        }
+        guard inside.count >= 2 else { return [] }
+        func gap(_ lhs: CGRect, _ rhs: CGRect) -> CGFloat {
+            let dx = max(0, max(lhs.minX, rhs.minX) - min(lhs.maxX, rhs.maxX))
+            let dy = max(0, max(lhs.minY, rhs.minY) - min(lhs.maxY, rhs.maxY))
+            return hypot(dx, dy)
+        }
+        let minimumGap = max(8, min(bounds.width, bounds.height) * 0.05)
+        var parent = Array(inside.indices)
+        func root(_ index: Int) -> Int {
+            var index = index
+            while parent[index] != index { index = parent[index] }
+            return index
+        }
+        // Lines of one balloon stack in a column (or stand side by side as vertical columns), so
+        // blocks that overlap along that axis and sit within about a line and a half stay together.
+        // Balloons stacked straight above each other are left to the straight cut in splitBubble.
+        func together(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
+            if gap(lhs, rhs) < minimumGap { return true }
+            let across = min(lhs.maxX, rhs.maxX) - max(lhs.minX, rhs.minX)
+            let along = min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY)
+            if across >= min(lhs.width, rhs.width) * 0.4, -along <= min(lhs.height, rhs.height) * 1.5 { return true }
+            return along >= min(lhs.height, rhs.height) * 0.4 && -across <= min(lhs.width, rhs.width) * 1.5
+        }
+        for lhs in inside.indices {
+            for rhs in inside.indices where rhs > lhs && together(inside[lhs], inside[rhs]) {
+                parent[root(lhs)] = root(rhs)
+            }
+        }
+        let roots = Array(Set(inside.indices.map(root))).sorted()
+        guard roots.count >= 2 else { return [] }
+        let groups = roots.map { group in inside.indices.filter { root($0) == group }.map { inside[$0] } }
+        func distance(_ x: CGFloat, _ y: CGFloat, _ rect: CGRect) -> CGFloat {
+            hypot(max(0, rect.minX - x, x - rect.maxX), max(0, rect.minY - y, y - rect.maxY))
+        }
+        func nearest(_ x: CGFloat, _ y: CGFloat) -> Int {
+            groups.indices.min { lhs, rhs in
+                groups[lhs].map { distance(x, y, $0) }.min()! < groups[rhs].map { distance(x, y, $0) }.min()!
+            }!
+        }
+        var owned = Array(repeating: [CGRect](), count: groups.count)
+        for strip in strips where Int(strip.maxX) - Int(strip.minX) >= 2 {
+            let y = strip.midY
+            var runStart = Int(strip.minX), owner = nearest(strip.minX + 0.5, y)
+            for x in Int(strip.minX) + 1 ... Int(strip.maxX) {
+                let next = x < Int(strip.maxX) ? nearest(CGFloat(x) + 0.5, y) : -1
+                if next == owner { continue }
+                // A one-pixel seam on each side keeps the two sets of masks from painting over each other.
+                let left = runStart == Int(strip.minX) ? runStart : runStart + 1
+                let right = x == Int(strip.maxX) ? x : x - 1
+                if right > left {
+                    owned[owner].append(CGRect(
+                        x: left,
+                        y: Int(strip.minY),
+                        width: right - left,
+                        height: Int(strip.height)
+                    ))
+                }
+                runStart = x
+                owner = next
+            }
+        }
+        let total = strips.reduce(CGFloat.zero) { $0 + area($1) }
+        guard owned.allSatisfy({ !$0.isEmpty && $0.reduce(CGFloat.zero) { $0 + area($1) } >= total * 0.12 }) else {
+            return []
+        }
+        // The strips stop a few pixels inside the outline; let line boxes keep their padding.
+        return groups.indices.map { index in
+            (groups[index], owned[index], owned[index].reduce(CGRect.null) { $0.union($1) }.insetBy(dx: -6, dy: -6))
+        }
     }
 
     /// A blank corridor between CTD blocks can divide a connected balloon without clipping
@@ -332,12 +440,20 @@ private struct WhiteRegions {
     }
 
     /// Try different centered heights, since an oval offers more width near its middle.
-    func textArea(in label: Int32, strips: [CGRect] = [], clippedTo clip: CGRect? = nil) -> CGRect? {
+    /// `stripsOnly`: one piece of a split balloon, whose bounding box can reach into the neighbour,
+    /// so only rectangles inside its own strips count.
+    func textArea(
+        in label: Int32,
+        strips: [CGRect] = [],
+        clippedTo clip: CGRect? = nil,
+        stripsOnly: Bool = false
+    )
+        -> CGRect? {
         guard let fullRegion = regions[label] else { return nil }
         let region = clip.map { fullRegion.intersection($0) } ?? fullRegion
         guard !region.isEmpty else { return nil }
         let margin = max(2, Int(min(region.width, region.height) * 0.06))
-        let centered = [0.13, 0.19, 0.25].compactMap { inset in
+        let centered = (stripsOnly ? [] : [0.13, 0.19, 0.25]).compactMap { inset in
             inside(
                 region,
                 label: label,

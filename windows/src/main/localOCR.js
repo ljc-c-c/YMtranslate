@@ -150,9 +150,8 @@ function pad(img, p) {
 // ------------------------------------------------------------------ detection (DB)
 const DET = { longSide: 960, thresh: 0.3, boxThresh: 0.6, unclip: 1.5, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225] };
 
-async function detect(det, img) {
+async function detect(det, img, ratio = DET.longSide / Math.max(img.width, img.height)) {
   const o = runtime();
-  const ratio = DET.longSide / Math.max(img.width, img.height);
   const rw = Math.max(32, Math.round((img.width * ratio) / 32) * 32);
   const rh = Math.max(32, Math.round((img.height * ratio) / 32) * 32);
   const small = resize(img, rw, rh);
@@ -316,7 +315,20 @@ async function recognize(img) {
   // Tight single-line crops are hard for the detector; give them some margin.
   const margin = Math.min(img.width, img.height) < 96 ? 24 : 0;
   const work = margin ? pad(img, margin) : img;
-  let boxes = mergeLines(await detect(det, work));
+  // As PaddleOCR's pipeline does (and the Mac app): detect at the image's own size, shrunk past
+  // 960 px and enlarged only below 64 px. Enlarging a small crop such as one speech bubble to 960 px
+  // thickens the strokes until neighbouring lines merge; a crop that reads nothing that way gets a
+  // second pass at the model's 960 px size.
+  const longSide = Math.max(work.width, work.height); const shortSide = Math.min(work.width, work.height);
+  const native = Math.min(1, DET.longSide / longSide) * Math.max(1, 64 / shortSide);
+  const full = DET.longSide / longSide;
+  let lines = await readLines(det, rec, work, native, margin);
+  if (!lines.length && Math.abs(full - native) > 0.05) lines = await readLines(det, rec, work, full, margin);
+  return finishLines(lines, img);
+}
+
+async function readLines(det, rec, work, ratio, margin) {
+  let boxes = mergeLines(await detect(det, work, ratio));
   if (!boxes.length) boxes = [{ x: 0, y: 0, w: work.width, h: work.height }];
   const lines = [];
   for (const b of boxes) {
@@ -330,6 +342,10 @@ async function recognize(img) {
     const iconLike = [...t].length <= 2 && b.w < b.h * 2.2 && r.confidence < 0.9;
     if (t && r.confidence >= 0.6 && !iconLike) lines.push({ text: r.text.trim(), x: b.x - margin, y: b.y - margin, w: b.w, h: b.h, confidence: r.confidence });
   }
+  return lines;
+}
+
+function finishLines(lines, img) {
   return { text: lines.map((l) => l.text).join('\n'), lines, width: img.width, height: img.height };
 }
 

@@ -70,24 +70,16 @@ final class LocalOCREngine {
         // Tight single-line crops are hard for the detector; give them some margin.
         let margin = min(image.width, image.height) < 96 ? 24 : 0
         let work = margin > 0 ? (Self.padded(image, by: margin) ?? image) : image
-        let bounds = CGRect(x: 0, y: 0, width: work.width, height: work.height)
-        var boxes = try Self.textLineRects(in: work, detector: detector)
-        if boxes.isEmpty { boxes = [bounds] }
-        var lines: [String] = []
-        for box in boxes {
-            try Task.checkCancellation()
-            let padding = max(2, min(box.width, box.height) * 0.12)
-            let rect = box.insetBy(dx: -padding, dy: -padding).intersection(bounds).integral
-            guard rect.width >= 2, rect.height >= 2, var crop = work.cropping(to: rect) else { continue }
-            // Vertical text (top to bottom) is turned to read left to right.
-            if rect.height >= rect.width * 1.5, let turned = Self.rotatedCounterClockwise(crop) { crop = turned }
-            let (text, confidence) = try Self.recognizeLine(crop, session: session, characters: characters)
-            let trimmed = text.trimmingCharacters(in: .whitespaces)
-            // Drop icon noise: low confidence, or a short, nearly square box read as one or two glyphs.
-            let iconLike = trimmed.count <= 2 && box.width < box.height * 2.2 && confidence < 0.9
-            if !trimmed.isEmpty, confidence >= 0.6, !iconLike { lines.append(trimmed) }
-        }
-        return lines
+        // As PaddleOCR's pipeline does: detect at the image's own size (shrunk past 960 px, enlarged
+        // only below 64 px). Enlarging a small crop such as one speech bubble to 960 px thickens the
+        // strokes until neighbouring lines merge into one box. A crop that reads nothing that way
+        // gets a second pass at the model's 960 px size.
+        let longSide = Double(max(work.width, work.height)), shortSide = Double(min(work.width, work.height))
+        let native = min(1, 960 / longSide) * max(1, 64 / shortSide)
+        let lines = try readLines(in: work, ratio: native, detector: detector, session: session, characters: characters)
+        let full = 960 / longSide
+        guard lines.isEmpty, abs(full - native) > 0.05 else { return lines }
+        return try readLines(in: work, ratio: full, detector: detector, session: session, characters: characters)
     }
 
     // MARK: Private
@@ -159,11 +151,10 @@ final class LocalOCREngine {
         return raw
     }
 
-    /// DB text detection as in PaddleOCR: probability map at a 960 px long side, connected regions over 0.3,
+    /// DB text detection as in PaddleOCR: probability map at `ratio` (sides rounded to 32), connected regions over 0.3,
     /// kept when their mean is at least 0.6, grown back by the unclip ratio, then merged into lines.
-    private static func textLineRects(in image: CGImage, detector: EZOnnxSession) throws -> [CGRect] {
+    private static func textLineRects(in image: CGImage, ratio: Double, detector: EZOnnxSession) throws -> [CGRect] {
         let width = image.width, height = image.height
-        let ratio = 960.0 / Double(max(width, height))
         let inputWidth = max(32, Int((Double(width) * ratio / 32).rounded()) * 32)
         let inputHeight = max(32, Int((Double(height) * ratio / 32).rounded()) * 32)
         let pixels = rgbaPixels(image, width: inputWidth, height: inputHeight)
@@ -465,6 +456,34 @@ final class LocalOCREngine {
             default: return buffer.bindMemory(to: UInt8.self).map { Int($0) }
             }
         }
+    }
+
+    private func readLines(
+        in work: CGImage,
+        ratio: Double,
+        detector: EZOnnxSession,
+        session: EZOnnxSession,
+        characters: [String]
+    ) throws
+        -> [String] {
+        let bounds = CGRect(x: 0, y: 0, width: work.width, height: work.height)
+        var boxes = try Self.textLineRects(in: work, ratio: ratio, detector: detector)
+        if boxes.isEmpty { boxes = [bounds] }
+        var lines: [String] = []
+        for box in boxes {
+            try Task.checkCancellation()
+            let padding = max(2, min(box.width, box.height) * 0.12)
+            let rect = box.insetBy(dx: -padding, dy: -padding).intersection(bounds).integral
+            guard rect.width >= 2, rect.height >= 2, var crop = work.cropping(to: rect) else { continue }
+            // Vertical text (top to bottom) is turned to read left to right.
+            if rect.height >= rect.width * 1.5, let turned = Self.rotatedCounterClockwise(crop) { crop = turned }
+            let (text, confidence) = try Self.recognizeLine(crop, session: session, characters: characters)
+            let trimmed = text.trimmingCharacters(in: .whitespaces)
+            // Drop icon noise: low confidence, or a short, nearly square box read as one or two glyphs.
+            let iconLike = trimmed.count <= 2 && box.width < box.height * 2.2 && confidence < 0.9
+            if !trimmed.isEmpty, confidence >= 0.6, !iconLike { lines.append(trimmed) }
+        }
+        return lines
     }
 
     // MARK: Manga helpers

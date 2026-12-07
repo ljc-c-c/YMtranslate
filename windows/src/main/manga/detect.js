@@ -299,14 +299,16 @@ class WhiteRegions {
     return null;
   }
 
-  textArea(label, strips = [], clip = null) {
+  // stripsOnly: one piece of a split bubble. Its bounding box can reach into the neighbouring
+  // balloon, so only rectangles inside its own strips count.
+  textArea(label, strips = [], clip = null, stripsOnly = false) {
     const full = this.regions.get(label);
     if (!full) return null;
     const region = clip ? inter(full, clip) : full;
     if (isEmpty(region)) return null;
     const margin = Math.max(2, Math.floor(Math.min(region.w, region.h) * 0.06));
     let best = null;
-    for (const f of [0.13, 0.19, 0.25]) {
+    for (const f of stripsOnly ? [] : [0.13, 0.19, 0.25]) {
       const c = this.inside(region, label, region.y + region.h * f, maxY(region) - region.h * f, margin);
       if (c && (!best || area(c) > area(best))) best = c;
     }
@@ -412,6 +414,70 @@ function splitBubble(strips, blocks) {
   return parts.filter((p) => contained.some((c) => containsPt(p, midX(c), midY(c))));
 }
 
+// Joined balloons (two bubbles whose outlines touch, side by side or staggered) are one white
+// region. Group the text blocks inside it (blocks closer than a small gap belong together), then
+// give every interior pixel to the nearest group, so the boundary runs through the neck between
+// the balloons even when no straight cut separates their text.
+function rectGap(a, b) {
+  const dx = Math.max(0, Math.max(a.x, b.x) - Math.min(maxX(a), maxX(b)));
+  const dy = Math.max(0, Math.max(a.y, b.y) - Math.min(maxY(a), maxY(b)));
+  return Math.hypot(dx, dy);
+}
+function pointGap(x, y, r) {
+  return Math.hypot(Math.max(0, r.x - x, x - maxX(r)), Math.max(0, r.y - y, y - maxY(r)));
+}
+function seededSplit(strips, blocks) {
+  if (blocks.length < 2 || !strips.length) return [];
+  const bounds = strips.reduce((a, st) => union(a, st), null);
+  const inside = blocks.filter((b) => !isEmpty(b) && area(inter(b, bounds)) >= area(b) * 0.3 &&
+    strips.reduce((a, st) => a + area(inter(b, st)), 0) >= area(b) * 0.45);
+  if (inside.length < 2) return [];
+  const minGap = Math.max(8, Math.min(bounds.w, bounds.h) * 0.05);
+  const group = inside.map((_, i) => i);
+  const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
+  // Lines of one balloon stack in a column (or stand side by side as vertical columns), so blocks
+  // that overlap along that axis and sit within about a line and a half stay together. Balloons
+  // stacked straight above each other are left to the straight cut in splitBubble.
+  const together = (a, b) => {
+    if (rectGap(a, b) < minGap) return true;
+    const across = Math.min(maxX(a), maxX(b)) - Math.max(a.x, b.x);
+    const along = Math.min(maxY(a), maxY(b)) - Math.max(a.y, b.y);
+    if (across >= Math.min(a.w, b.w) * 0.4 && -along <= Math.min(a.h, b.h) * 1.5) return true;
+    return along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w) * 1.5;
+  };
+  for (let i = 0; i < inside.length; i += 1) {
+    for (let j = i + 1; j < inside.length; j += 1) if (together(inside[i], inside[j])) group[find(i)] = find(j);
+  }
+  const roots = [...new Set(inside.map((_, i) => find(i)))];
+  if (roots.length < 2) return [];
+  const groups = roots.map((root) => ({ blocks: inside.filter((_, i) => find(i) === root), strips: [] }));
+  const nearest = (x, y) => {
+    let best = 0; let bestGap = Infinity;
+    groups.forEach((g, k) => {
+      const d = Math.min(...g.blocks.map((b) => pointGap(x, y, b)));
+      if (d < bestGap) { bestGap = d; best = k; }
+    });
+    return best;
+  };
+  for (const st of strips) {
+    const y = st.y + st.h / 2;
+    let runStart = st.x; let owner = nearest(st.x + 0.5, y);
+    for (let x = st.x + 1; x <= maxX(st); x += 1) {
+      const next = x < maxX(st) ? nearest(x + 0.5, y) : -1;
+      if (next === owner) continue;
+      // A one-pixel seam on each side keeps the two sets of masks from painting over each other.
+      const left = runStart === st.x ? runStart : runStart + 1;
+      const right = x === maxX(st) ? x : x - 1;
+      if (right > left) groups[owner].strips.push(R(left, st.y, right - left, st.h));
+      runStart = x; owner = next;
+    }
+  }
+  const total = strips.reduce((a, st) => a + area(st), 0);
+  if (groups.some((g) => !g.strips.length || g.strips.reduce((a, st) => a + area(st), 0) < total * 0.12)) return [];
+  // The strips stop a few pixels inside the outline; let line boxes keep their padding.
+  return groups.map((g) => ({ ...g, part: inset(g.strips.reduce((a, st) => union(a, st), null), -6, -6) }));
+}
+
 // MangaBubbleDetector.bubbles
 async function bubbles(img, mask, lines, { splitConnected = false, detectLines } = {}) {
   let found = [];
@@ -425,6 +491,17 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
     for (const label of raster.regionIDs()) {
       const strips = raster.interiorStrips(label);
       if (splitConnected && !raster.hasInk(strips)) continue;
+      const seeded = seededSplit(strips, blocks);
+      if (seeded.length && !refined) refined = ((await detectLines?.(img)) || []).map((l) => raster.pixelRect(normalize(l)));
+      const seededPieces = seeded.map((g) => {
+        const layout = raster.textArea(label, g.strips, g.part, true);
+        if (!layout) return null;
+        const letters = lettering(g.part, g.blocks, refined || []);
+        const masks = letters.length ? letters : g.strips;
+        const ocrMasks = letters.length ? [letters.reduce((a, r) => union(a, r), null)] : g.strips;
+        return region(img, { area: raster.normalized(layout), masks: masks.map((m) => raster.normalized(m)), ocrMasks: ocrMasks.map((m) => raster.normalized(m)), fallbackMasks: g.strips.map((m) => raster.normalized(m)), usesPaperOverlay: true, limitsPaperToMasks: true });
+      }).filter(Boolean);
+      if (seededPieces.length && seededPieces.length === seeded.length) { found.push(...seededPieces); continue; }
       const sides = splitBubble(strips, blocks);
       if (sides.length && !refined) refined = ((await detectLines?.(img)) || []).map((l) => raster.pixelRect(normalize(l)));
       const pieces = sides.map((part) => {
