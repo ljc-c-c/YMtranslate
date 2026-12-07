@@ -4,7 +4,6 @@
 
 import CoreGraphics
 import Foundation
-@preconcurrency import Vision
 
 // MARK: - LocalOCRError
 
@@ -18,8 +17,8 @@ struct LocalOCRError: LocalizedError {
 
 // MARK: - LocalOCREngine
 
-/// Runs the downloadable on-device OCR models with ONNX Runtime.
-/// Depends only on Foundation, CoreGraphics, Vision and `EZOnnxSession`, so it can be tested on its own.
+/// Runs the on-device OCR models with ONNX Runtime.
+/// Depends only on Foundation, CoreGraphics and `EZOnnxSession`, so it can be tested on its own.
 final class LocalOCREngine {
     // MARK: Lifecycle
 
@@ -61,34 +60,43 @@ final class LocalOCREngine {
         .joined()
     }
 
-    // MARK: General (PP-OCRv5 mobile recognition + Vision line detection)
+    // MARK: General (PP-OCRv5 mobile detection + recognition, as on Windows)
 
-    /// Finds text lines with Vision and recognizes each with PaddleOCR; returns lines top to bottom.
+    /// Finds text lines with the PP-OCRv5 detector and reads each with the recognizer, in reading order.
     func recognizeGeneral(_ image: CGImage) async throws -> [String] {
-        let rects = try await Self.textLineRects(in: image)
-        try Task.checkCancellation()
+        let detector = try generalDetector()
         let session = try generalSession()
         let characters = try generalCharacters()
+        // Tight single-line crops are hard for the detector; give them some margin.
+        let margin = min(image.width, image.height) < 96 ? 24 : 0
+        let work = margin > 0 ? (Self.padded(image, by: margin) ?? image) : image
+        let bounds = CGRect(x: 0, y: 0, width: work.width, height: work.height)
+        var boxes = try Self.textLineRects(in: work, detector: detector)
+        if boxes.isEmpty { boxes = [bounds] }
         var lines: [String] = []
-        for rect in rects {
+        for box in boxes {
             try Task.checkCancellation()
-            guard let crop = image.cropping(to: rect) else { continue }
-            let text = try Self.recognizeLine(crop, session: session, characters: characters)
-            if !text.trimmingCharacters(in: .whitespaces).isEmpty {
-                lines.append(text)
-            }
+            let padding = max(2, min(box.width, box.height) * 0.12)
+            let rect = box.insetBy(dx: -padding, dy: -padding).intersection(bounds).integral
+            guard rect.width >= 2, rect.height >= 2, var crop = work.cropping(to: rect) else { continue }
+            // Vertical text (top to bottom) is turned to read left to right.
+            if rect.height >= rect.width * 1.5, let turned = Self.rotatedCounterClockwise(crop) { crop = turned }
+            let (text, confidence) = try Self.recognizeLine(crop, session: session, characters: characters)
+            let trimmed = text.trimmingCharacters(in: .whitespaces)
+            // Drop icon noise: low confidence, or a short, nearly square box read as one or two glyphs.
+            let iconLike = trimmed.count <= 2 && box.width < box.height * 2.2 && confidence < 0.9
+            if !trimmed.isEmpty, confidence >= 0.6, !iconLike { lines.append(trimmed) }
         }
         return lines
     }
 
     // MARK: Private
 
-    private static let textDetectorSlot = DispatchSemaphore(value: 1)
-
     private let lock = NSLock()
     private var cachedMangaSession: EZOnnxSession?
     private var cachedMangaVocabulary: [String]?
     private var cachedGeneralSession: EZOnnxSession?
+    private var cachedGeneralDetector: EZOnnxSession?
     private var cachedGeneralCharacters: [String]?
 
     /// Resize (aspect kept) so the 16 px grid fits 256 cells, pad with the median border colour,
@@ -151,88 +159,150 @@ final class LocalOCREngine {
         return raw
     }
 
-    /// Line boxes (top-left origin, pixels) from Vision, in reading order.
-    private static func textLineRects(in image: CGImage) async throws -> [CGRect] {
-        // PaddleOCR needs only geometry. Running a second recognizer here can block Apple OCR too.
-        let request = VNDetectTextRectanglesRequest()
-        let cancelDetection: @Sendable () -> () = {
-            DispatchQueue.global(qos: .userInitiated).async { request.cancel() }
+    /// DB text detection as in PaddleOCR: probability map at a 960 px long side, connected regions over 0.3,
+    /// kept when their mean is at least 0.6, grown back by the unclip ratio, then merged into lines.
+    private static func textLineRects(in image: CGImage, detector: EZOnnxSession) throws -> [CGRect] {
+        let width = image.width, height = image.height
+        let ratio = 960.0 / Double(max(width, height))
+        let inputWidth = max(32, Int((Double(width) * ratio / 32).rounded()) * 32)
+        let inputHeight = max(32, Int((Double(height) * ratio / 32).rounded()) * 32)
+        let pixels = rgbaPixels(image, width: inputWidth, height: inputHeight)
+        let plane = inputWidth * inputHeight
+        let mean: [Float] = [0.485, 0.456, 0.406], std: [Float] = [0.229, 0.224, 0.225]
+        var tensor = [Float](repeating: 0, count: plane * 3)
+        for index in 0 ..< plane {
+            let offset = index * 4
+            // BGR order with the ImageNet mean/std applied in that order, as PaddleOCR does.
+            tensor[index] = (Float(pixels[offset + 2]) / 255 - mean[0]) / std[0]
+            tensor[plane + index] = (Float(pixels[offset + 1]) / 255 - mean[1]) / std[1]
+            tensor[2 * plane + index] = (Float(pixels[offset]) / 255 - mean[2]) / std[2]
         }
-        let observations: [CGRect]
-        do {
-            observations = try await withTaskCancellationHandler {
-                try Task.checkCancellation()
-                return try await Task.withTimeout(seconds: 2) {
-                    try await detectTextBoxes(request, in: image)
+        let outputs = try detector.run(
+            withInputName: detector.inputNames.first ?? "x",
+            data: tensor.withUnsafeBufferPointer { Data(buffer: $0) },
+            elementType: .float,
+            shape: [1, 3, NSNumber(value: inputHeight), NSNumber(value: inputWidth)]
+        )
+        guard let output = outputs.first, output.elementType == .float, output.shape.count == 4 else {
+            throw LocalOCRError(message: "Unexpected detection model output")
+        }
+        let mapHeight = output.shape[2].intValue, mapWidth = output.shape[3].intValue
+        let count = mapWidth * mapHeight
+        guard count > 0, output.data.count >= count * MemoryLayout<Float>.stride else {
+            throw LocalOCRError(message: "Unexpected detection model output")
+        }
+        var probability = [Float](repeating: 0, count: count)
+        _ = probability
+            .withUnsafeMutableBytes { output.data.copyBytes(to: $0, count: count * MemoryLayout<Float>.stride) }
+
+        let threshold: Float = 0.3
+        let scaleX = Double(width) / Double(mapWidth), scaleY = Double(height) / Double(mapHeight)
+        var seen = [Bool](repeating: false, count: count)
+        var stack: [Int] = []
+        var boxes: [CGRect] = []
+        for start in 0 ..< count where !seen[start] && probability[start] > threshold {
+            var minX = mapWidth, minY = mapHeight, maxX = 0, maxY = 0, sum: Float = 0, area = 0
+            seen[start] = true
+            stack.append(start)
+            func visit(_ point: Int) {
+                if !seen[point], probability[point] > threshold {
+                    seen[point] = true
+                    stack.append(point)
                 }
-            } onCancel: {
-                cancelDetection()
             }
-        } catch is TaskTimeoutError {
-            cancelDetection()
-            observations = []
-        } catch {
-            try Task.checkCancellation()
-            throw error
+            while let point = stack.popLast() {
+                let x = point % mapWidth, y = point / mapWidth
+                sum += probability[point]
+                area += 1
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+                if x > 0 { visit(point - 1) }
+                if x < mapWidth - 1 { visit(point + 1) }
+                if y > 0 { visit(point - mapWidth) }
+                if y < mapHeight - 1 { visit(point + mapWidth) }
+            }
+            let boxWidth = Double(maxX - minX + 1), boxHeight = Double(maxY - minY + 1)
+            guard min(boxWidth, boxHeight) >= 3, sum / Float(area) >= 0.6 else { continue }
+            // Unclip: grow the shrunk text kernel back by area * ratio / perimeter.
+            let grow = boxWidth * boxHeight * 1.5 / (2 * (boxWidth + boxHeight))
+            let left = max(0, (Double(minX) - grow) * scaleX), top = max(0, (Double(minY) - grow) * scaleY)
+            let right = min(Double(width), (Double(maxX + 1) + grow) * scaleX)
+            let bottom = min(Double(height), (Double(maxY + 1) + grow) * scaleY)
+            boxes.append(CGRect(x: left, y: top, width: right - left, height: bottom - top))
         }
-        try Task.checkCancellation()
+        return mergedLines(boxes)
+    }
 
-        let width = CGFloat(image.width), height = CGFloat(image.height)
-        let bounds = CGRect(x: 0, y: 0, width: width, height: height)
-        let boxes = observations.map { box in
-            CGRect(
-                x: box.minX * width, y: (1 - box.maxY) * height, width: box.width * width, height: box.height * height
-            )
-        }.filter { $0.width >= 4 && $0.height >= 4 }
-        guard !boxes.isEmpty else {
-            // A tight single-line crop may not be detected; read it as one line.
-            return [bounds]
-        }
-
-        // The detector can split a line at spaces or punctuation. Keep large column gaps separate.
+    /// The detector can split a line at spaces or punctuation: join pieces of one horizontal line, keep
+    /// vertical columns apart, and sort into reading order (columns right to left).
+    private static func mergedLines(_ boxes: [CGRect]) -> [CGRect] {
+        func isVertical(_ rect: CGRect) -> Bool { rect.height > rect.width * 1.5 }
         var lines: [CGRect] = []
         for box in boxes.sorted(by: { $0.minX < $1.minX }) {
-            if let index = lines.lastIndex(where: { line in
+            if isVertical(box) {
+                lines.append(box)
+                continue
+            }
+            if let index = lines.firstIndex(where: { line in
+                guard !isVertical(line) else { return false }
                 let height = min(line.height, box.height)
-                let verticalOverlap = min(line.maxY, box.maxY) - max(line.minY, box.minY)
-                return verticalOverlap >= height * 0.6 && box.minX - line.maxX <= height * 2
+                let overlap = min(line.maxY, box.maxY) - max(line.minY, box.minY)
+                return overlap >= height * 0.6 && box.minX - line.maxX <= height * 2
             }) {
                 lines[index] = lines[index].union(box)
             } else {
                 lines.append(box)
             }
         }
-
         return lines.sorted { lhs, rhs in
-            abs(lhs.midY - rhs.midY) < min(lhs.height, rhs.height) / 2 ? lhs.minX < rhs.minX : lhs.midY < rhs.midY
-        }.map { line in
-            let padding = max(2, line.height * 0.12)
-            return line.insetBy(dx: -padding, dy: -padding).intersection(bounds).integral
+            if isVertical(lhs), isVertical(rhs) { return lhs.minX > rhs.minX }
+            return abs(lhs.midY - rhs.midY) < min(lhs.height, rhs.height) / 2 ? lhs.minX < rhs.minX : lhs.midY < rhs
+                .midY
         }
     }
 
-    private static func detectTextBoxes(_ request: VNDetectTextRectanglesRequest, in image: CGImage)
-        async throws -> [CGRect] {
-        try await withCheckedThrowingContinuation { continuation in
-            // If Vision has not responded to cancellation, don't enqueue more requests behind it.
-            guard textDetectorSlot.wait(timeout: .now()) == .success else {
-                continuation.resume(returning: [])
-                return
-            }
-            DispatchQueue.global(qos: .userInitiated).async {
-                defer { textDetectorSlot.signal() }
-                do {
-                    try VNImageRequestHandler(cgImage: image).perform([request])
-                    continuation.resume(returning: (request.results ?? []).map(\.boundingBox))
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
+    /// The image with `margin` px on every side in the median colour of its outer pixels.
+    private static func padded(_ image: CGImage, by margin: Int) -> CGImage? {
+        let width = image.width, height = image.height
+        let pixels = rgbaPixels(image, width: width, height: height)
+        var border: [[UInt8]] = [[], [], []]
+        func add(_ x: Int, _ y: Int) {
+            let offset = (y * width + x) * 4
+            for channel in 0 ..< 3 { border[channel].append(pixels[offset + channel]) }
         }
+        for x in 0 ..< width { add(x, 0); add(x, height - 1) }
+        for y in 0 ..< height { add(0, y); add(width - 1, y) }
+        let median = border.map { CGFloat($0.sorted()[$0.count / 2]) / 255 }
+        guard let context = CGContext(
+            data: nil, width: width + margin * 2, height: height + margin * 2, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.setFillColor(CGColor(red: median[0], green: median[1], blue: median[2], alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width + margin * 2, height: height + margin * 2))
+        context.draw(image, in: CGRect(x: margin, y: margin, width: width, height: height))
+        return context.makeImage()
+    }
+
+    /// Turned 90° counter-clockwise, so top-to-bottom text reads left to right.
+    private static func rotatedCounterClockwise(_ image: CGImage) -> CGImage? {
+        let width = image.width, height = image.height
+        guard let context = CGContext(
+            data: nil, width: height, height: width, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        // Bottom-left origin: (x, y) -> (height - y, x).
+        context.concatenate(CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: CGFloat(height), ty: 0))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
     }
 
     /// PP-OCRv5 recognition of one line: height 48, BGR normalised to [-1, 1], padded to ≥ 320 px, CTC decode.
-    private static func recognizeLine(_ line: CGImage, session: EZOnnxSession, characters: [String]) throws -> String {
+    /// Returns the text and the mean score of its characters.
+    private static func recognizeLine(
+        _ line: CGImage,
+        session: EZOnnxSession,
+        characters: [String]
+    ) throws
+        -> (String, Float) {
         let targetHeight = 48
         let ratio = Double(line.width) / Double(max(line.height, 1))
         let resizedWidth = min(3200, max(1, Int(ceil(Double(targetHeight) * ratio))))
@@ -277,6 +347,7 @@ final class LocalOCREngine {
         // Borrow the output bytes to avoid copying the full probability tensor.
         return data.withUnsafeBytes { bytes in
             var text = "", previous = -1
+            var scoreSum: Float = 0, scored = 0
             for step in 0 ..< steps {
                 let rowStart = step * classes * byteWidth
                 var best = 0
@@ -288,10 +359,14 @@ final class LocalOCREngine {
                         bestScore = score
                     }
                 }
-                if best != 0, best != previous, best < table.count { text += table[best] }
+                if best != 0, best != previous, best < table.count {
+                    text += table[best]
+                    scoreSum += bestScore
+                    scored += 1
+                }
                 previous = best
             }
-            return text
+            return (text, scored > 0 ? scoreSum / Float(scored) : 0)
         }
     }
 
@@ -350,6 +425,12 @@ final class LocalOCREngine {
     }
 
     // MARK: General helpers
+
+    private func generalDetector() throws -> EZOnnxSession {
+        try cached(\.cachedGeneralDetector) {
+            try EZOnnxSession(modelPath: directory.appendingPathComponent("det.onnx").path)
+        }
+    }
 
     private func generalSession() throws -> EZOnnxSession {
         try cached(\.cachedGeneralSession) {

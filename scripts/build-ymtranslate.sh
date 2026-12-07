@@ -9,7 +9,8 @@
 # Requirements: Xcode, CocoaPods dependencies in Pods/ (checked in), and for local OCR models
 # the ONNX Runtime 1.32.0 package: download Microsoft.ML.OnnxRuntime 1.32.0 from NuGet, unzip it
 # to vendor/onnxruntime-1.32.0 in the repository root (git-ignored), or set ORT_DIR.
-# The general OCR model (~17 MB) is downloaded once into vendor/ocr-models and bundled.
+# The general OCR model (~17 MB recognition, downloaded once into vendor/ocr-models; ~5 MB detection,
+# from windows/models) is bundled.
 #
 # What it does:
 #   1. Release build with Xcode 26.3, ad-hoc signed (no Apple developer account needed).
@@ -152,6 +153,14 @@ for entry in \
   # Readable by every user (a copy from Application Support is owner-only).
   install -m 644 "$cached" "$OCR_MODEL_DEST/$name"
 done
+
+# Text detection: the same upstream PP-OCRv5 mobile det model the Windows build ships, kept in the
+# repository (windows/models/ppocrv5-mobile/det.onnx = upstream inference.onnx).
+DET_SRC="$SRC_DIR/windows/models/ppocrv5-mobile/det.onnx"
+DET_SHA="a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d"
+[ -f "$DET_SRC" ] && [ "$(shasum -a 256 "$DET_SRC" | cut -d' ' -f1)" = "$DET_SHA" ] \
+  || { echo "error: $DET_SRC is missing or does not match the pinned checksum"; exit 1; }
+install -m 644 "$DET_SRC" "$OCR_MODEL_DEST/det.onnx"
 
 echo "==> Slimming (strip symbols, Apple Silicon only)..."
 BIN="$APP/Contents/MacOS/Easydict"

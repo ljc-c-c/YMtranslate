@@ -77,6 +77,7 @@ enum LocalOCRModel: String, CaseIterable, Identifiable {
         switch self {
         case .general:
             let base = "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622/"
+            let detBase = "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/"
             return [
                 File(
                     name: "inference.onnx", url: URL(string: base + "inference.onnx")!, size: 16_534_782,
@@ -85,6 +86,11 @@ enum LocalOCRModel: String, CaseIterable, Identifiable {
                 File(
                     name: "inference.yml", url: URL(string: base + "inference.yml")!, size: 148_345,
                     sha256: "5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e"
+                ),
+                // PP-OCRv5 mobile text detection, saved as det.onnx next to the recognizer.
+                File(
+                    name: "det.onnx", url: URL(string: detBase + "inference.onnx")!, size: 4_826_518,
+                    sha256: "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d"
                 ),
             ]
         case .manga:
