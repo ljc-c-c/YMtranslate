@@ -187,3 +187,15 @@
 "tabs.close_current" = "关闭当前标签页";
 "tabs.close_all" = "清空全部";
 "tabs.cleared_toast" = "已清空全部标签页并释放后台";
+
+"update.auto_check" = "自动检查更新";
+"update.check_now" = "检查更新";
+"update.copy_source" = "复制全能签软件源地址";
+"update.source_copied" = "已复制软件源地址，在全能签 / 轻松签的软件源里添加";
+"update.latest %@" = "已是最新版本 %@";
+"update.check_failed" = "检查更新失败，请稍后再试";
+"update.available %@" = "YMtranslate %@ 可以更新了";
+"update.how_to" = "在全能签 / 轻松签里刷新 YMtranslate 软件源即可签名安装；也可以打开下载页下载安装包。";
+"update.open_page" = "打开下载页";
+"update.skip" = "跳过这个版本";
+"update.later" = "稍后";

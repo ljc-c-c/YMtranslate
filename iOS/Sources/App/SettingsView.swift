@@ -58,6 +58,7 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.appTheme) private var appTheme = "manga-ink"
     @AppStorage(PreferenceKey.appearance) private var appearance = "system"
     @AppStorage(PreferenceKey.homePage) private var homePage = "https://www.google.com"
+    @AppStorage(UpdateChecker.autoCheckKey) private var autoCheckUpdates = true
 
     @State private var services: [TranslationService] = []
     @State private var modes: [TranslationPromptMode] = []
@@ -350,6 +351,30 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section {
+            Toggle(isOn: $autoCheckUpdates) {
+                SettingLabel(String(localized: "update.auto_check"), symbol: "arrow.triangle.2.circlepath")
+            }
+            Button {
+                Task {
+                    await UpdateChecker.shared.check(interactive: true)
+                    // The alert lives on the browser screen, under this sheet.
+                    if UpdateChecker.shared.offered != nil { dismiss() }
+                }
+            } label: {
+                HStack {
+                    SettingLabel(String(localized: "update.check_now"), symbol: "icloud.and.arrow.down")
+                    Spacer()
+                    Text("v\(UpdateChecker.shared.currentVersion)").foregroundStyle(.secondary)
+                }
+            }
+            .foregroundStyle(.primary)
+            Button {
+                UIPasteboard.general.string = UpdateChecker.sourceAddress
+                Toast.show(String(localized: "update.source_copied"))
+            } label: {
+                SettingLabel(String(localized: "update.copy_source"), symbol: "link")
+            }
+            .foregroundStyle(.primary)
             NavigationLink {
                 LicensesView()
             } label: {

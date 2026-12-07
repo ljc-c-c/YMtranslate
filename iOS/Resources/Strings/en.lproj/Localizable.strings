@@ -187,3 +187,15 @@
 "tabs.close_current" = "Close Current Tab";
 "tabs.close_all" = "Close All";
 "tabs.cleared_toast" = "All tabs closed and background cleared";
+
+"update.auto_check" = "Check for updates automatically";
+"update.check_now" = "Check for updates";
+"update.copy_source" = "Copy software source address";
+"update.source_copied" = "Source address copied; add it in your signing app";
+"update.latest %@" = "You're up to date (%@)";
+"update.check_failed" = "Couldn't check for updates. Try again later.";
+"update.available %@" = "YMtranslate %@ is available";
+"update.how_to" = "Refresh the YMtranslate source in your signing app to install it, or open the download page.";
+"update.open_page" = "Open download page";
+"update.skip" = "Skip this version";
+"update.later" = "Later";

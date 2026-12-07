@@ -558,12 +558,15 @@ struct BrowserScreen: View {
             ReaderBrowser.shared.isOnScreen = !shown && !browser.isShowingStartPage
             if !shown { MangaDexTranslation.shared.readerPreferencesDidChange() }
         }
+        .modifier(UpdatePrompt())
         .onAppear {
             ReaderBrowser.shared.isOnScreen = !browser.isShowingStartPage
             MangaDexTranslation.shared.readerPreferencesDidChange()
+            UpdateChecker.shared.checkIfDue()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             MangaDexTranslation.shared.readerPreferencesDidChange()
+            UpdateChecker.shared.checkIfDue()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
             browser.persistSessionCookies(force: true)
