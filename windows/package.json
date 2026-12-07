@@ -1,0 +1,111 @@
+{
+  "name": "ymtranslate-windows",
+  "productName": "YMtranslate",
+  "version": "1.5.0",
+  "description": "YMtranslate for Windows — dictionary, translation, selection translation and OCR (a modified Easydict, GPL-3.0)",
+  "main": "src/main/main.js",
+  "license": "GPL-3.0",
+  "author": "YMtranslate",
+  "scripts": {
+    "start": "electron .",
+    "preview": "node scripts/preview-server.js",
+    "check": "node scripts/check.js",
+    "dist": "electron-builder --win nsis zip --x64 --publish never",
+    "dist:dir": "electron-builder --win dir --x64 --publish never",
+    "dist:arm64": "electron-builder --win nsis zip --arm64 --publish never",
+    "ico": "node scripts/make-ico.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "electron-updater": "^6.8.11",
+    "koffi": "^2.16.4",
+    "onnxruntime-node": "^1.31.1",
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "resedit": "^3.1.1"
+  },
+  "build": {
+    "appId": "com.ymtranslate.app",
+    "productName": "YMtranslate",
+    "copyright": "Based on Easydict (GPL-3.0)",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "!src/main/devcapture.js",
+      "assets/**/*",
+      "package.json",
+      "LICENSE",
+      "!dist/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/!(win32)/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/!(${arch})/**",
+      "!node_modules/uiohook-napi/prebuilds/!(win32-${arch})/**",
+      "!node_modules/onnxruntime-node/script/**",
+      "!node_modules/koffi/build/koffi/!(win32_${arch})/**",
+      "!node_modules/koffi/src/**",
+      "!node_modules/koffi/vendor/**",
+      "!node_modules/koffi/doc/**",
+      "!node_modules/koffi/build/koffi/*/*.{exp,lib}"
+    ],
+    "asarUnpack": [
+      "node_modules/uiohook-napi/**",
+      "node_modules/onnxruntime-node/**",
+      "node_modules/onnxruntime-common/**",
+      "node_modules/koffi/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "YMtranslate-${version}-${arch}.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "YMtranslate",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "fileAssociations": [
+      {
+        "ext": "bobplugin",
+        "name": "Bob Plugin",
+        "description": "YMtranslate Plugin"
+      }
+    ],
+    "afterPack": "scripts/after-pack.js",
+    "extraResources": [
+      {
+        "from": "manga-extension",
+        "to": "manga-extension"
+      },
+      {
+        "from": "models",
+        "to": "models",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ljc-c-c",
+        "repo": "YMtranslate",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

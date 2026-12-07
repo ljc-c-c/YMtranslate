@@ -37,6 +37,13 @@ struct LanguageBadge {
             let tile = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 5.5, yRadius: 5.5)
             NSGradient(starting: colors.start, ending: colors.end)?.draw(in: tile, angle: -60)
 
+            // Automatic detection stands for every language: a globe instead of a letter. Drawn as
+            // paths rather than an SF Symbol, whose padding pushes it off center at this size.
+            if text == Self.autoText {
+                Self.drawGlobe(in: rect)
+                return true
+            }
+
             let isWide = text.unicodeScalars.count > 1
             let base = NSFont.systemFont(ofSize: isWide ? 10 : 12, weight: .bold)
             let font = base.fontDescriptor.withDesign(.rounded).flatMap {
@@ -66,8 +73,10 @@ struct LanguageBadge {
 
     // MARK: Private
 
+    private static let autoText = "\u{1F310}"
+
     private static let styles: [String: (String, SettingTint)] = [
-        "und": ("A", .slate),
+        "und": (autoText, .slate),
         "zh-Hans": ("简", .blue),
         "zh-Hant": ("繁", .purple),
         "lzh": ("文", .cocoa),
@@ -122,16 +131,47 @@ struct LanguageBadge {
         "ka": ("ქ", .red),
         "ug": ("ئۇ", .slate),
     ]
+
+    private static func drawGlobe(in rect: NSRect) {
+        let radius = min(rect.width, rect.height) * 0.31
+        let center = NSPoint(x: rect.midX, y: rect.midY)
+        let lineWidth = max(1.1, radius * 0.22)
+        let disc = NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        NSColor.white.setStroke()
+
+        let grid = NSBezierPath(ovalIn: disc.insetBy(dx: radius * 0.55, dy: 0))
+        grid.move(to: NSPoint(x: disc.minX, y: center.y))
+        grid.line(to: NSPoint(x: disc.maxX, y: center.y))
+        grid.move(to: NSPoint(x: center.x, y: disc.minY))
+        grid.line(to: NSPoint(x: center.x, y: disc.maxY))
+        for offset in [-radius * 0.52, radius * 0.52] {
+            let half = (radius * radius - offset * offset).squareRoot()
+            grid.move(to: NSPoint(x: center.x - half, y: center.y + offset))
+            grid.line(to: NSPoint(x: center.x + half, y: center.y + offset))
+        }
+        grid.lineWidth = lineWidth * 0.8
+        grid.lineCapStyle = .round
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(ovalIn: disc).addClip()
+        grid.stroke()
+        NSGraphicsContext.restoreGraphicsState()
+
+        let outline = NSBezierPath(ovalIn: disc)
+        outline.lineWidth = lineWidth
+        outline.stroke()
+    }
 }
 
 // MARK: - LanguageBadgeImages
 
 /// Menu images are shared by every language picker and built once per language. Main thread only.
-final class LanguageBadgeImages {
+@objc(EZLanguageBadgeImages)
+final class LanguageBadgeImages: NSObject {
     // MARK: Internal
 
-    static let shared = LanguageBadgeImages()
+    @objc static let shared = LanguageBadgeImages()
 
+    @objc(imageForCode:)
     func image(forCode code: String) -> NSImage {
         if let image = images[code] {
             return image

@@ -49,6 +49,7 @@ extension Defaults.Keys {
     )
     static let hideMainWindow = Key<Bool>("EZConfiguration_kHideMainWindowKey", default: true)
     static let ocrServiceID = Key<String>("EZConfiguration_kOCRServiceID", default: ServiceType.apple.rawValue)
+    static let customOCRServiceIDs = Key<[String]>("YMCustomOCRServiceIDs", default: [])
     static let localAutoSave = Key<Bool>("EZConfiguration_kLocalAutoSave", default: false)
     static let autoQueryOCRText = Key<Bool>("EZConfiguration_kAutoQueryOCTTextKey", default: true)
     static let autoQuerySelectedText = Key<Bool>(
@@ -132,6 +133,7 @@ extension Defaults.Keys {
     static let appearanceType = Key<AppearanceType>(
         "EZConfiguration_kApperanceKey", default: .followSystem
     )
+    static let appTheme = Key<AppTheme>("appTheme", default: .classic)
     static let fontSizeOptionIndex = Key<UInt>(
         "EZConfiguration_kTranslationControllerFontKey", default: 0
     )
@@ -414,6 +416,7 @@ extension Defaults.Keys {
         "EZToggleAutoSelectTextShortcutKey_keyHolder"
     )
     static let snipShortcut = Key<KeyCombo?>("EZSnipShortcutKey_keyHolder")
+    static let mangaTranslationShortcut = Key<KeyCombo?>("EZMangaTranslationShortcutKey_keyHolder")
     static let inputShortcut = Key<KeyCombo?>("EZInputShortcutKey_keyHolder")
     // Note: This key value is not suitable for renaming, because it is used in old versions.
     static let silentScreenshotOCRShortcut = Key<KeyCombo?>("EZScreenshotOCRShortcutKey_keyHolder")

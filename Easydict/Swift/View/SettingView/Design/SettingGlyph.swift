@@ -5,6 +5,7 @@
 //  Copyright © 2026 izual. All rights reserved.
 //
 
+import Defaults
 import SwiftUI
 
 // MARK: - SettingGlyph
@@ -44,6 +45,9 @@ enum SettingGlyph: String {
     // Advanced, privacy and lists
     case httpServer, httpPort, localSave, statement, youdaoVoice, history, search
 
+    // Updates
+    case autoUpdate, checkUpdate
+
     // Shortcut actions
     case scInputTranslate, scSnipTranslate, scSelectTranslate, scMiniWindow, scPasteTranslate
     case scPolishReplace, scTranslateReplace, scSilentOCR, scScreenshotOCR, scPasteOCR, scOCRWindow
@@ -70,15 +74,28 @@ struct SettingIconTile: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        let isMangaInk = appTheme == .mangaInk
         ZStack {
+            if isMangaInk, isActive {
+                shape
+                    .fill(MangaInkPalette.hardShadow(for: colorScheme))
+                    .offset(x: size >= 40 ? 3 : 1.5, y: size >= 40 ? 3 : 1.5)
+            }
             shape
-                .fill(Color.primary.opacity(0.08))
+                .fill(isMangaInk ? MangaInkPalette.tone(for: colorScheme) : Color.primary.opacity(0.08))
                 .opacity(isActive ? 0 : 1)
             shape
                 .fill(tint.gradient)
                 .opacity(isActive ? 1 : 0)
             shape
-                .strokeBorder(Color.white.opacity(isActive ? 0.22 : 0), lineWidth: 0.8)
+                .strokeBorder(
+                    isMangaInk
+                        ? (isActive
+                            ? MangaInkPalette.border(for: colorScheme)
+                            : MangaInkPalette.border(for: colorScheme).opacity(0.35))
+                        : Color.white.opacity(isActive ? 0.22 : 0),
+                    lineWidth: isMangaInk ? (size >= 40 ? 1.8 : 1.25) : 0.8
+                )
             glyph.image
                 .resizable()
                 .renderingMode(.template)
@@ -101,6 +118,9 @@ struct SettingIconTile: View {
 
     @State private var isPopping = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    @Default(.appTheme) private var appTheme
 
     private func pop() {
         withAnimation(SettingMotion.bounce) {

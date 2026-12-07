@@ -37,9 +37,15 @@
 
 // Query text color
 + (NSColor *)ez_queryTextLightColor {
+    if (AppThemeHelper.shared.isMangaInk) {
+        return [NSColor mm_colorWithHexString:@"#121212"];
+    }
     return [NSColor mm_colorWithHexString:@"#262626"];
 }
 + (NSColor *)ez_queryTextDarkColor {
+    if (AppThemeHelper.shared.isMangaInk) {
+        return [NSColor mm_colorWithHexString:@"#F0EAE0"];
+    }
     return [NSColor mm_colorWithHexString:@"#E0E0E0"];
 }
 

@@ -343,10 +343,7 @@ final class OCRModeSwitcher: NSObject {
 
     static var currentServiceID: String {
         let identifier = Defaults[.ocrServiceID]
-        if LocalOCRModel(serviceID: identifier) != nil, !EZOnnxSession.isRuntimeAvailable() {
-            return ServiceType.apple.rawValue
-        }
-        return identifier
+        return DetectManager.isUsableOCRService(identifier) ? identifier : ServiceType.apple.rawValue
     }
 
     static var currentTitle: String {
@@ -369,8 +366,9 @@ final class OCRModeSwitcher: NSObject {
 
     /// Makes `serviceID` the active OCR service; the query window re-recognizes its screenshot.
     static func select(_ serviceID: String, in window: NSWindow?) {
-        guard Defaults[.ocrServiceID] != serviceID else { return }
+        guard Defaults[.ocrServiceID] != serviceID, DetectManager.isUsableOCRService(serviceID) else { return }
         Defaults[.ocrServiceID] = serviceID
+        LocalOCRService.discardCachedEngine(except: serviceID)
         TranslationPromptModeStore.syncWithOCRServiceChange(to: serviceID)
         NotificationCenter.default.post(name: .ocrModesDidChange, object: window)
     }

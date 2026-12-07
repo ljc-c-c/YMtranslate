@@ -1,0 +1,350 @@
+// On-device OCR, "通用模式" of the Mac app: PP-OCRv5 mobile recognition with ONNX Runtime.
+// The Mac app finds text lines with Apple Vision; Windows has no Vision, so lines come from the
+// PP-OCRv5 mobile detection model (DB). Recognition matches LocalOCREngine.swift: height 48,
+// BGR normalised to [-1, 1], padded to ≥ 320 px, CTC decode with inference.yml's character_dict.
+const fs = require('fs');
+const path = require('path');
+
+let ort = null;
+let detSession = null;
+let recSession = null;
+let characters = null;
+let modelDir = null;
+
+function setModelDir(dir) { modelDir = dir; }
+
+function runtime() {
+  if (!ort) ort = require('./ort').load();
+  return ort;
+}
+
+async function sessions() {
+  const o = runtime();
+  const opts = { executionProviders: ['cpu'], graphOptimizationLevel: 'all', logSeverityLevel: 3, enableCpuMemArena: false };
+  if (!detSession) detSession = await o.InferenceSession.create(path.join(modelDir, 'det.onnx'), opts);
+  if (!recSession) recSession = await o.InferenceSession.create(path.join(modelDir, 'rec.onnx'), opts);
+  if (!characters) characters = parseCharacterDict(fs.readFileSync(path.join(modelDir, 'rec.yml'), 'utf8'));
+  return { det: detSession, rec: recSession };
+}
+
+// Releases the sessions (about 60 MB) after a while without use, like the Mac app reclaims memory.
+let idleTimer = null;
+function touch() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(async () => {
+    const d = detSession; const r = recSession; const m = mangaSession;
+    detSession = null; recSession = null; mangaSession = null;
+    try { await d?.release?.(); await r?.release?.(); await m?.release?.(); } catch {}
+  }, 3 * 60 * 1000);
+}
+
+function yamlScalar(raw) {
+  if (raw.length >= 2 && raw[0] === "'" && raw[raw.length - 1] === "'") return raw.slice(1, -1).replace(/''/g, "'");
+  if (raw.length >= 2 && raw[0] === '"' && raw[raw.length - 1] === '"') { try { return JSON.parse(raw); } catch { return raw.slice(1, -1); } }
+  return raw;
+}
+
+// `PostProcess.character_dict` from inference.yml (same parser as the Mac app).
+function parseCharacterDict(text) {
+  const out = [];
+  let inDict = false;
+  for (const line of text.split('\n')) {
+    if (!inDict) { inDict = line.trim() === 'character_dict:'; continue; }
+    if (!line.startsWith('  - ')) break;
+    out.push(yamlScalar(line.slice(4)));
+  }
+  if (!out.length) throw new Error('inference.yml has no character_dict');
+  return out;
+}
+
+// ------------------------------------------------------------------ image helpers (BGRA buffers)
+// img: { data: Buffer|Uint8Array (BGRA), width, height }
+
+function crop(img, x, y, w, h) {
+  x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y));
+  w = Math.min(img.width - x, Math.ceil(w)); h = Math.min(img.height - y, Math.ceil(h));
+  const data = new Uint8Array(w * h * 4);
+  for (let row = 0; row < h; row += 1) {
+    const src = ((y + row) * img.width + x) * 4;
+    data.set(img.data.subarray(src, src + w * 4), row * w * 4);
+  }
+  return { data, width: w, height: h };
+}
+
+// 90° counter-clockwise, so top-to-bottom (vertical) text reads left to right.
+function rotateCCW(img) {
+  const { width: w, height: h } = img;
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const src = (y * w + x) * 4;
+      const nx = y; const ny = w - 1 - x;
+      const dst = (ny * h + nx) * 4;
+      data[dst] = img.data[src]; data[dst + 1] = img.data[src + 1]; data[dst + 2] = img.data[src + 2]; data[dst + 3] = 255;
+    }
+  }
+  return { data, width: h, height: w };
+}
+
+// Bilinear resample; with an area pre-average when shrinking a lot, so thin strokes survive.
+function resize(img, nw, nh) {
+  const { width: w, height: h, data } = img;
+  const out = new Uint8Array(nw * nh * 4);
+  const sx = w / nw; const sy = h / nh;
+  if (sx > 2 || sy > 2) {
+    for (let y = 0; y < nh; y += 1) {
+      const y0 = Math.floor(y * sy); const y1 = Math.max(y0 + 1, Math.floor((y + 1) * sy));
+      for (let x = 0; x < nw; x += 1) {
+        const x0 = Math.floor(x * sx); const x1 = Math.max(x0 + 1, Math.floor((x + 1) * sx));
+        let b = 0; let g = 0; let r = 0; let n = 0;
+        for (let yy = y0; yy < Math.min(y1, h); yy += 1) {
+          for (let xx = x0; xx < Math.min(x1, w); xx += 1) { const i = (yy * w + xx) * 4; b += data[i]; g += data[i + 1]; r += data[i + 2]; n += 1; }
+        }
+        const o = (y * nw + x) * 4;
+        out[o] = b / n; out[o + 1] = g / n; out[o + 2] = r / n; out[o + 3] = 255;
+      }
+    }
+    return { data: out, width: nw, height: nh };
+  }
+  for (let y = 0; y < nh; y += 1) {
+    const fy = Math.min(h - 1, Math.max(0, (y + 0.5) * sy - 0.5));
+    const y0 = Math.floor(fy); const y1 = Math.min(h - 1, y0 + 1); const wy = fy - y0;
+    for (let x = 0; x < nw; x += 1) {
+      const fx = Math.min(w - 1, Math.max(0, (x + 0.5) * sx - 0.5));
+      const x0 = Math.floor(fx); const x1 = Math.min(w - 1, x0 + 1); const wx = fx - x0;
+      const o = (y * nw + x) * 4;
+      for (let c = 0; c < 3; c += 1) {
+        const a = data[(y0 * w + x0) * 4 + c] * (1 - wx) + data[(y0 * w + x1) * 4 + c] * wx;
+        const b = data[(y1 * w + x0) * 4 + c] * (1 - wx) + data[(y1 * w + x1) * 4 + c] * wx;
+        out[o + c] = a * (1 - wy) + b * wy;
+      }
+      out[o + 3] = 255;
+    }
+  }
+  return { data: out, width: nw, height: nh };
+}
+
+// Median colour of the outer pixels, used to pad small images before detection.
+function borderColor(img) {
+  const ch = [[], [], []];
+  const add = (x, y) => { const i = (y * img.width + x) * 4; ch[0].push(img.data[i]); ch[1].push(img.data[i + 1]); ch[2].push(img.data[i + 2]); };
+  for (let x = 0; x < img.width; x += 1) { add(x, 0); add(x, img.height - 1); }
+  for (let y = 0; y < img.height; y += 1) { add(0, y); add(img.width - 1, y); }
+  return ch.map((v) => { v.sort((a, b) => a - b); return v[v.length >> 1] || 255; });
+}
+
+function pad(img, p) {
+  const [b, g, r] = borderColor(img);
+  const w = img.width + p * 2; const h = img.height + p * 2;
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i += 1) { data[i * 4] = b; data[i * 4 + 1] = g; data[i * 4 + 2] = r; data[i * 4 + 3] = 255; }
+  for (let y = 0; y < img.height; y += 1) data.set(img.data.subarray(y * img.width * 4, (y + 1) * img.width * 4), ((y + p) * w + p) * 4);
+  return { data, width: w, height: h };
+}
+
+// ------------------------------------------------------------------ detection (DB)
+const DET = { longSide: 960, thresh: 0.3, boxThresh: 0.6, unclip: 1.5, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225] };
+
+async function detect(det, img) {
+  const o = runtime();
+  const ratio = DET.longSide / Math.max(img.width, img.height);
+  const rw = Math.max(32, Math.round((img.width * ratio) / 32) * 32);
+  const rh = Math.max(32, Math.round((img.height * ratio) / 32) * 32);
+  const small = resize(img, rw, rh);
+  const plane = rw * rh;
+  const input = new Float32Array(plane * 3);
+  // BGR order with ImageNet mean/std applied per channel in that order, as PaddleOCR does.
+  for (let i = 0; i < plane; i += 1) {
+    for (let c = 0; c < 3; c += 1) input[c * plane + i] = (small.data[i * 4 + c] / 255 - DET.mean[c]) / DET.std[c];
+  }
+  const feeds = { [det.inputNames[0]]: new o.Tensor('float32', input, [1, 3, rh, rw]) };
+  const out = (await det.run(feeds))[det.outputNames[0]];
+  const [, , oh, ow] = out.dims;
+  const prob = out.data;
+  const seen = new Uint8Array(oh * ow);
+  const boxes = [];
+  const stack = new Int32Array(oh * ow);
+  for (let start = 0; start < oh * ow; start += 1) {
+    if (seen[start] || prob[start] <= DET.thresh) continue;
+    let top = 0; let minX = ow; let minY = oh; let maxX = 0; let maxY = 0; let sum = 0; let count = 0;
+    stack[top++] = start; seen[start] = 1;
+    while (top) {
+      const p = stack[--top];
+      const x = p % ow; const y = (p / ow) | 0;
+      sum += prob[p]; count += 1;
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      const nb = [p - 1, p + 1, p - ow, p + ow];
+      if (x === 0) nb[0] = -1; if (x === ow - 1) nb[1] = -1;
+      for (const q of nb) if (q >= 0 && q < oh * ow && !seen[q] && prob[q] > DET.thresh) { seen[q] = 1; stack[top++] = q; }
+    }
+    const w = maxX - minX + 1; const h = maxY - minY + 1;
+    if (Math.min(w, h) < 3 || sum / count < DET.boxThresh) continue;
+    // Unclip: grow the shrunk text kernel back by area * ratio / perimeter.
+    const d = (w * h * DET.unclip) / (2 * (w + h));
+    const sxr = img.width / ow; const syr = img.height / oh;
+    const x1 = Math.max(0, (minX - d) * sxr); const y1 = Math.max(0, (minY - d) * syr);
+    const x2 = Math.min(img.width, (maxX + 1 + d) * sxr); const y2 = Math.min(img.height, (maxY + 1 + d) * syr);
+    boxes.push({ x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+  }
+  return boxes;
+}
+
+// The detector can split a line at spaces or punctuation; merge pieces of the same line (Mac rule).
+function mergeLines(boxes) {
+  const lines = [];
+  for (const b of [...boxes].sort((a, c) => a.x - c.x)) {
+    if (b.h > b.w * 1.5) { lines.push({ ...b }); continue; }
+    const idx = lines.findIndex((l) => {
+      if (l.h > l.w * 1.5) return false;
+      const minH = Math.min(l.h, b.h);
+      const overlap = Math.min(l.y + l.h, b.y + b.h) - Math.max(l.y, b.y);
+      return overlap >= minH * 0.6 && b.x - (l.x + l.w) <= minH * 2;
+    });
+    if (idx >= 0) {
+      const l = lines[idx];
+      const x2 = Math.max(l.x + l.w, b.x + b.w); const y2 = Math.max(l.y + l.h, b.y + b.h);
+      l.x = Math.min(l.x, b.x); l.y = Math.min(l.y, b.y); l.w = x2 - l.x; l.h = y2 - l.y;
+    } else lines.push({ ...b });
+  }
+  const vertical = (l) => l.h > l.w * 1.5;
+  return lines.sort((a, b) => {
+    if (vertical(a) && vertical(b)) return b.x - a.x; // vertical columns: right to left
+    const am = a.y + a.h / 2; const bm = b.y + b.h / 2;
+    return Math.abs(am - bm) < Math.min(a.h, b.h) / 2 ? a.x - b.x : am - bm;
+  });
+}
+
+// ------------------------------------------------------------------ recognition
+async function recognizeLine(rec, img) {
+  const o = runtime();
+  const H = 48;
+  const ratio = img.width / Math.max(1, img.height);
+  const rw = Math.min(3200, Math.max(1, Math.ceil(H * ratio)));
+  const iw = Math.min(3200, Math.max(320, rw));
+  const line = resize(img, rw, H);
+  const plane = iw * H;
+  const input = new Float32Array(plane * 3); // zero padding = mid gray after normalisation, as on the Mac
+  for (let y = 0; y < H; y += 1) {
+    for (let x = 0; x < rw; x += 1) {
+      const s = (y * rw + x) * 4; const t = y * iw + x;
+      input[t] = (line.data[s] / 255 - 0.5) / 0.5; // B
+      input[plane + t] = (line.data[s + 1] / 255 - 0.5) / 0.5; // G
+      input[2 * plane + t] = (line.data[s + 2] / 255 - 0.5) / 0.5; // R
+    }
+  }
+  const out = (await rec.run({ [rec.inputNames[0]]: new o.Tensor('float32', input, [1, 3, H, iw]) }))[rec.outputNames[0]];
+  const [, steps, classes] = out.dims;
+  const table = ['', ...characters];
+  if (classes === characters.length + 2) table.push(' ');
+  let text = '';
+  let prev = -1;
+  let confSum = 0; let confN = 0;
+  for (let s = 0; s < steps; s += 1) {
+    let best = 0; let bestScore = out.data[s * classes];
+    for (let c = 1; c < classes; c += 1) { const v = out.data[s * classes + c]; if (v > bestScore) { bestScore = v; best = c; } }
+    if (best !== 0 && best !== prev && best < table.length) { text += table[best]; confSum += bestScore; confN += 1; }
+    prev = best;
+  }
+  return { text, confidence: confN ? confSum / confN : 0 };
+}
+
+// img: BGRA bitmap. Returns { text, lines: [{ text, x, y, w, h }], width, height }.
+async function recognize(img) {
+  if (!modelDir) throw new Error('本地 OCR 模型未就绪');
+  const { det, rec } = await sessions();
+  touch();
+  // Tight single-line crops are hard for the detector; give them some margin.
+  const margin = Math.min(img.width, img.height) < 96 ? 24 : 0;
+  const work = margin ? pad(img, margin) : img;
+  let boxes = mergeLines(await detect(det, work));
+  if (!boxes.length) boxes = [{ x: 0, y: 0, w: work.width, h: work.height }];
+  const lines = [];
+  for (const b of boxes) {
+    const p = Math.max(2, Math.min(b.w, b.h) * 0.12);
+    let piece = crop(work, b.x - p, b.y - p, b.w + p * 2, b.h + p * 2);
+    if (piece.width < 2 || piece.height < 2) continue;
+    if (piece.height >= piece.width * 1.5) piece = rotateCCW(piece);
+    const r = await recognizeLine(rec, piece);
+    // Drop icon noise: low confidence, or a short, nearly square box read as one or two glyphs.
+    const t = r.text.trim();
+    const iconLike = [...t].length <= 2 && b.w < b.h * 2.2 && r.confidence < 0.9;
+    if (t && r.confidence >= 0.6 && !iconLike) lines.push({ text: r.text.trim(), x: b.x - margin, y: b.y - margin, w: b.w, h: b.h, confidence: r.confidence });
+  }
+  return { text: lines.map((l) => l.text).join('\n'), lines, width: img.width, height: img.height };
+}
+
+// ------------------------------------------------------------------ manga model (manga-ocr-charspot-small)
+let mangaSession = null;
+let mangaVocab = null;
+let mangaDir = null;
+
+async function mangaModel(dir) {
+  const o = runtime();
+  if (mangaDir !== dir) { mangaSession = null; mangaVocab = null; mangaDir = dir; }
+  if (!mangaSession) mangaSession = await o.InferenceSession.create(path.join(dir, 'model.onnx'), { executionProviders: ['cpu'], logSeverityLevel: 3, enableCpuMemArena: false });
+  if (!mangaVocab) {
+    const vocab = JSON.parse(fs.readFileSync(path.join(dir, 'vocab.json'), 'utf8'));
+    let config = {};
+    try { config = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')); } catch {}
+    const chars = vocab.characters;
+    if (!Array.isArray(chars)) throw new Error('vocab.json is invalid');
+    const classCount = config.n_cls || chars.length;
+    // Tate-chu-yoko glyph combinations follow the regular classes (same as the Mac app).
+    const marks = ['!', '?'];
+    const pairs = marks.flatMap((a) => marks.map((b) => a + b));
+    const triples = marks.flatMap((a) => marks.flatMap((b) => marks.map((c) => a + b + c)));
+    mangaVocab = [...chars, ...Array(Math.max(0, classCount - chars.length)).fill(''), ...pairs, ...triples];
+  }
+  return { session: mangaSession, vocab: mangaVocab };
+}
+
+// Resize (aspect kept) so the 16 px grid fits 256 cells, pad with the median border colour,
+// and return raw 0-255 RGB as float32 NCHW (LocalOCREngine.mangaInput).
+function mangaInput(img) {
+  const cell = 16; const budget = 256;
+  const w = img.width; const h = img.height;
+  let low = 1e-4; let high = 1000;
+  for (let i = 0; i < 60; i += 1) {
+    const mid = (low + high) / 2;
+    if (Math.ceil((h * mid) / 14) * Math.ceil((w * mid) / 14) <= budget) low = mid; else high = mid;
+  }
+  const scale = (low * cell) / 14;
+  const gh = Math.ceil((h * low) / 14); const gw = Math.ceil((w * low) / 14);
+  const cw = gw * cell; const ch = gh * cell;
+  const rw = Math.max(1, Math.min(cw, Math.round(w * scale)));
+  const rh = Math.max(1, Math.min(ch, Math.round(h * scale)));
+  const small = resize(img, rw, rh);
+  const [mb, mg, mr] = borderColor(small);
+  const median = [mr, mg, mb];
+  const plane = cw * ch;
+  const t = new Float32Array(plane * 3);
+  for (let c = 0; c < 3; c += 1) t.fill(median[c], c * plane, (c + 1) * plane);
+  for (let y = 0; y < rh; y += 1) {
+    for (let x = 0; x < rw; x += 1) {
+      const s = (y * rw + x) * 4; const d = y * cw + x;
+      t[d] = small.data[s + 2]; t[plane + d] = small.data[s + 1]; t[2 * plane + d] = small.data[s];
+    }
+  }
+  return { tensor: t, width: cw, height: ch };
+}
+
+function ints(tensor) {
+  return Array.from(tensor.data, (v) => Number(v));
+}
+
+// Reads Japanese manga text (vertical or horizontal) from a crop such as one speech bubble.
+async function recognizeManga(img, dir) {
+  const o = runtime();
+  const { session, vocab } = await mangaModel(dir);
+  touch();
+  const input = mangaInput(img);
+  const out = await session.run({ [session.inputNames[0] || 'img']: new o.Tensor('float32', input.tensor, [1, 3, input.height, input.width]) });
+  const pick = (name, i) => out[name] || out[session.outputNames[i]];
+  const ids = pick('ids', 2); const order = pick('order', 3);
+  if (!ids || !order) throw new Error('Unexpected manga model outputs');
+  const idv = ints(ids);
+  const text = ints(order).map((i) => (i >= 0 && i < idv.length && idv[i] >= 0 && idv[i] < vocab.length ? vocab[idv[i]] : '')).join('');
+  return { text, lines: text ? [{ text, x: 0, y: 0, w: img.width, h: img.height, confidence: 1 }] : [], width: img.width, height: img.height };
+}
+
+module.exports = { recognize, recognizeManga, setModelDir, parseCharacterDict, detectLines: async (img) => { const { det } = await sessions(); touch(); return mergeLines(await detect(det, img)); }, resize, crop };

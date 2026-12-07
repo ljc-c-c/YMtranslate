@@ -1,0 +1,12 @@
+PP-OCRv5 mobile text detection and recognition models (ONNX)
+Source: https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx (revision e6f4fa85f00e168c862bc462aebca69eef9b3d3d)
+        https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx (revision ed152b8b495f84de93cda5709d768548a9127622)
+Copyright (c) PaddlePaddle Authors. Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+Files are unmodified; det.onnx/det.yml and rec.onnx/rec.yml are the upstream inference.onnx/inference.yml renamed.
+
+ONNX Runtime (onnxruntime-node) is Copyright (c) Microsoft Corporation, MIT License.
+
+Manga page models (models/manga): ComicTextDetector (GPL-3.0, see ComicTextDetector-NOTICE.txt) and BubblePop
+(Apache-2.0, see BubblePop-LICENSE.txt), the same files the Mac app ships. The Japanese manga OCR model
+(manga-ocr-charspot-small, CC BY-NC-SA 4.0, non-commercial use only) is downloaded on demand, not bundled.

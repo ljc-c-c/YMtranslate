@@ -1,0 +1,702 @@
+// Manga page analysis, ported from the Mac app (Feature/MangaDex):
+//   ComicTextDetector.swift  → text blocks (ONNX, 1024² input, "blk" output, NMS)
+//   BubblePop.swift          → white speech-bubble segmentation (ONNX, float16 768×1024)
+//   MangaBubbleDetector.swift→ bubble regions, interior strips, connected-bubble splitting
+//   MangaTextDetector.swift  → regions outside bubbles, lettering isolation, OCR crops
+//   MangaTextEraser.swift    → paper patch over the letters (pyramid fill) + band shape
+// Images are { data: BGRA bytes, width, height }. Rects are { x, y, w, h }; region geometry is
+// normalised to the page (0..1) like the Mac app.
+const path = require('path');
+
+let ort = null;
+let modelDir = null;
+let comic = null;
+let bubble = null;
+function setModelDir(dir) { modelDir = dir; }
+function runtime() { if (!ort) ort = require('../ort').load(); return ort; }
+let idleTimer = null;
+async function models() {
+  const o = runtime();
+  // Released after a few idle minutes, like the OCR sessions (about 150 MB while loaded).
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => release(), 3 * 60 * 1000);
+  const opts = { executionProviders: ['cpu'], logSeverityLevel: 3, enableCpuMemArena: false };
+  if (!comic) comic = await o.InferenceSession.create(path.join(modelDir, 'ComicTextDetector.onnx'), opts);
+  if (!bubble) bubble = await o.InferenceSession.create(path.join(modelDir, 'BubblePop.onnx'), opts);
+  return { comic, bubble };
+}
+async function release() { try { await comic?.release?.(); await bubble?.release?.(); } catch {} comic = null; bubble = null; }
+
+// ------------------------------------------------------------------ rect helpers
+const R = (x, y, w, h) => ({ x, y, w, h });
+const maxX = (r) => r.x + r.w;
+const maxY = (r) => r.y + r.h;
+const midX = (r) => r.x + r.w / 2;
+const midY = (r) => r.y + r.h / 2;
+const isEmpty = (r) => !r || r.w <= 0 || r.h <= 0;
+function inter(a, b) { const x = Math.max(a.x, b.x); const y = Math.max(a.y, b.y); const w = Math.min(maxX(a), maxX(b)) - x; const h = Math.min(maxY(a), maxY(b)) - y; return w > 0 && h > 0 ? R(x, y, w, h) : R(x, y, 0, 0); }
+function union(a, b) { if (!a || isEmpty(a)) return { ...b }; if (!b || isEmpty(b)) return { ...a }; const x = Math.min(a.x, b.x); const y = Math.min(a.y, b.y); return R(x, y, Math.max(maxX(a), maxX(b)) - x, Math.max(maxY(a), maxY(b)) - y); }
+const intersects = (a, b) => !isEmpty(inter(a, b));
+const contains = (a, b) => b.x >= a.x && b.y >= a.y && maxX(b) <= maxX(a) + 1e-9 && maxY(b) <= maxY(a) + 1e-9;
+const containsPt = (r, px, py) => px >= r.x && py >= r.y && px < maxX(r) && py < maxY(r);
+const inset = (r, dx, dy) => R(r.x + dx, r.y + dy, r.w - 2 * dx, r.h - 2 * dy);
+const integral = (r) => { const x = Math.floor(r.x); const y = Math.floor(r.y); return R(x, y, Math.ceil(maxX(r)) - x, Math.ceil(maxY(r)) - y); };
+const area = (r) => (isEmpty(r) ? 0 : r.w * r.h);
+
+// ------------------------------------------------------------------ image helpers
+function grayscale(img, w = img.width, h = img.height) {
+  const out = new Uint8Array(w * h);
+  const sx = img.width / w; const sy = img.height / h;
+  for (let y = 0; y < h; y += 1) {
+    const y0 = Math.floor(y * sy); const y1 = Math.max(y0 + 1, Math.floor((y + 1) * sy));
+    for (let x = 0; x < w; x += 1) {
+      const x0 = Math.floor(x * sx); const x1 = Math.max(x0 + 1, Math.floor((x + 1) * sx));
+      let sum = 0; let n = 0;
+      for (let yy = y0; yy < Math.min(y1, img.height); yy += 1) {
+        for (let xx = x0; xx < Math.min(x1, img.width); xx += 1) {
+          const i = (yy * img.width + xx) * 4;
+          sum += (img.data[i + 2] * 299 + img.data[i + 1] * 587 + img.data[i] * 114) / 1000; n += 1;
+        }
+      }
+      out[y * w + x] = n ? sum / n : 255;
+    }
+  }
+  return out;
+}
+
+function cropBGRA(img, r) {
+  const b = integral(inter(r, R(0, 0, img.width, img.height)));
+  const data = new Uint8Array(b.w * b.h * 4);
+  for (let y = 0; y < b.h; y += 1) data.set(img.data.subarray(((b.y + y) * img.width + b.x) * 4, ((b.y + y) * img.width + b.x + b.w) * 4), y * b.w * 4);
+  return { data, width: b.w, height: b.h };
+}
+
+function grayToBGRA(gray, w, h) {
+  const out = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i += 1) { out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = gray[i]; out[i * 4 + 3] = 255; }
+  return { data: out, width: w, height: h };
+}
+
+// Scales up small crops (≥320 px long side, up to 4×) and pads with 12 px of white (preparedOCRImage).
+function preparedOCRImage(img, preferredScale) {
+  const scale = preferredScale || Math.max(1, Math.min(4, 320 / Math.max(img.width, img.height)));
+  const w = Math.round(img.width * scale); const h = Math.round(img.height * scale);
+  const pad = 12;
+  const g = grayscale(img, img.width, img.height);
+  const out = new Uint8Array((w + pad * 2) * (h + pad * 2)).fill(255);
+  for (let y = 0; y < h; y += 1) {
+    const fy = Math.min(img.height - 1, Math.max(0, (y + 0.5) / scale - 0.5));
+    const y0 = Math.floor(fy); const y1 = Math.min(img.height - 1, y0 + 1); const wy = fy - y0;
+    for (let x = 0; x < w; x += 1) {
+      const fx = Math.min(img.width - 1, Math.max(0, (x + 0.5) / scale - 0.5));
+      const x0 = Math.floor(fx); const x1 = Math.min(img.width - 1, x0 + 1); const wx = fx - x0;
+      const v = (g[y0 * img.width + x0] * (1 - wx) + g[y0 * img.width + x1] * wx) * (1 - wy) + (g[y1 * img.width + x0] * (1 - wx) + g[y1 * img.width + x1] * wx) * wy;
+      out[(y + pad) * (w + pad * 2) + x + pad] = v;
+    }
+  }
+  return grayToBGRA(out, w + pad * 2, h + pad * 2);
+}
+
+// ------------------------------------------------------------------ float16
+const f32 = new Float32Array(1); const u32 = new Uint32Array(f32.buffer);
+function toHalf(v) {
+  f32[0] = v; const x = u32[0];
+  const sign = (x >>> 16) & 0x8000; let exp = ((x >>> 23) & 0xff) - 127 + 15; let mant = x & 0x7fffff;
+  if (exp <= 0) { if (exp < -10) return sign; mant = (mant | 0x800000) >> (1 - exp); return sign | ((mant + 0x1000) >> 13); }
+  if (exp >= 31) return sign | 0x7c00;
+  const h = sign | (exp << 10) | ((mant + 0x1000) >> 13);
+  return h;
+}
+function fromHalf(h) {
+  const s = h & 0x8000 ? -1 : 1; const e = (h >> 10) & 0x1f; const m = h & 0x3ff;
+  if (e === 0) return s * 2 ** -14 * (m / 1024);
+  if (e === 31) return m ? NaN : s * Infinity;
+  return s * 2 ** (e - 15) * (1 + m / 1024);
+}
+
+// ------------------------------------------------------------------ ComicTextDetector
+async function comicBlocks(session, img) {
+  const o = runtime();
+  const size = 1024;
+  const scale = size / Math.max(img.width, img.height);
+  const w = Math.max(1, Math.round(img.width * scale)); const h = Math.max(1, Math.round(img.height * scale));
+  const { resize } = require('../localOCR');
+  const small = resize(img, w, h);
+  const count = size * size;
+  const t = new Float32Array(count * 3);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const s = (y * w + x) * 4; const d = y * size + x;
+      t[d] = small.data[s + 2] / 255; t[count + d] = small.data[s + 1] / 255; t[2 * count + d] = small.data[s] / 255;
+    }
+  }
+  const out = (await session.run({ images: new o.Tensor('float32', t, [1, 3, size, size]) })).blk;
+  if (!out || out.dims[1] !== 64512 || out.dims[2] !== 7) throw new Error('unexpected ComicTextDetector output');
+  const rows = out.data;
+  const sx = img.width / w; const sy = img.height / h;
+  const page = R(0, 0, img.width, img.height);
+  const cands = [];
+  for (let i = 0; i < rows.length; i += 7) {
+    const score = rows[i + 4] * Math.max(rows[i + 5], rows[i + 6]);
+    if (!(score >= 0.07) || !Number.isFinite(score)) continue;
+    const bw = rows[i + 2] * sx; const bh = rows[i + 3] * sy;
+    const box = inter(R(rows[i] * sx - bw / 2, rows[i + 1] * sy - bh / 2, bw, bh), page);
+    if (box.w < 4 || box.h < 4) continue;
+    cands.push({ box, score });
+  }
+  cands.sort((a, b) => b.score - a.score);
+  const iou = (a, b) => { const c = area(inter(a, b)); return c / (area(a) + area(b) - c); };
+  const selected = [];
+  for (const { box } of cands) if (!selected.some((s) => iou(s, box) > 0.35)) selected.push(box);
+  return selected;
+}
+
+// ------------------------------------------------------------------ BubblePop
+async function bubbleMask(session, img) {
+  const o = runtime();
+  const IW = 768; const IH = 1024;
+  const scale = Math.min(IW / img.width, IH / img.height);
+  const w = Math.max(1, Math.round(img.width * scale)); const h = Math.max(1, Math.round(img.height * scale));
+  const ox = Math.floor((IW - w) / 2); const oy = Math.floor((IH - h) / 2);
+  const gray = grayscale(img, w, h);
+  // Native Float16Array when the runtime has it (onnxruntime-node expects it); raw halves otherwise.
+  const F16 = null; // see ort.js: float16 tensors carry raw halves in a Uint16Array
+  const white = (1 - 0.449) / 0.226;
+  const input = F16 ? new F16(IW * IH).fill(white) : new Uint16Array(IW * IH).fill(toHalf(white));
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const v = (gray[y * w + x] / 255 - 0.449) / 0.226;
+      input[(y + oy) * IW + ox + x] = F16 ? v : toHalf(v);
+    }
+  }
+  const result = await session.run({ image: new o.Tensor('float16', input, [1, IH, IW, 1]) });
+  const out = result[session.outputNames[0]];
+  if (!out || out.dims[1] !== IH || out.dims[2] !== IW || out.dims[3] !== 3) throw new Error('unexpected BubblePop output');
+  const raw = out.data instanceof Uint16Array ? out.data : null;
+  const val = (i) => (raw ? fromHalf(raw[i]) : out.data[i]);
+  const sig = (v) => 1 / (1 + Math.exp(-v));
+  const scores = new Float32Array(w * h);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const i = ((y + oy) * IW + ox + x) * 3;
+      const m = val(i);
+      if (m < 0) continue;
+      scores[y * w + x] = (sig(m) + sig(val(i + 2))) / 2;
+    }
+  }
+  return { width: w, height: h, grayscale: gray, scores };
+}
+
+// ------------------------------------------------------------------ WhiteRegions
+class WhiteRegions {
+  constructor(img, mask) {
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const cols = mask ? mask.width : Math.max(1, Math.floor(img.width * scale));
+    const rows = mask ? mask.height : Math.max(1, Math.floor(img.height * scale));
+    const count = cols * rows;
+    const pixels = mask ? mask.grayscale : grayscale(img, cols, rows);
+    const member = (i) => (mask ? mask.scores[i] > 0 : pixels[i] >= 235);
+    const labels = new Int32Array(count);
+    const regions = new Map();
+    const queue = new Int32Array(count);
+    for (let start = 0; start < count; start += 1) {
+      if (!member(start) || labels[start]) continue;
+      const label = start + 1;
+      labels[start] = label;
+      let qn = 0; queue[qn++] = start;
+      let qi = 0; let left = cols; let right = 0; let top = rows; let bottom = 0;
+      while (qi < qn) {
+        const p = queue[qi++]; const x = p % cols; const y = (p / cols) | 0;
+        if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; if (y > bottom) bottom = y;
+        const visit = (q) => { if (member(q) && !labels[q]) { labels[q] = label; queue[qn++] = q; } };
+        if (x > 0) visit(p - 1); if (x + 1 < cols) visit(p + 1); if (y > 0) visit(p - cols); if (y + 1 < rows) visit(p + cols);
+      }
+      const w = right - left + 1; const h = bottom - top + 1;
+      if (mask) {
+        if (w < 12 || h < 12 || qn < 60) continue;
+        let score = 0; let white = 0;
+        for (let k = 0; k < qn; k += 1) { score += mask.scores[queue[k]]; if (pixels[queue[k]] >= 225) white += 1; }
+        if (score / qn < 0.6 || white * 2 < qn) continue;
+        regions.set(label, R(left, top, w, h));
+      } else if (left > 0 && top > 0 && right + 1 < cols && bottom + 1 < rows && w >= 16 && h >= 16 && w <= cols / 2 && h <= rows / 2 && w * h <= count / 6 && qn * 2 >= w * h) {
+        regions.set(label, R(left, top, w, h));
+      }
+    }
+    Object.assign(this, { cols, rows, labels, regions, pixels });
+  }
+
+  get width() { return this.cols; }
+  get height() { return this.rows; }
+  regionIDs() { return [...this.regions.keys()]; }
+  normalized(r) { return R(r.x / this.cols, r.y / this.rows, r.w / this.cols, r.h / this.rows); }
+  pixelRect(r) { return inter(integral(R(r.x * this.cols, r.y * this.rows, r.w * this.cols, r.h * this.rows)), R(0, 0, this.cols, this.rows)); }
+
+  hasInk(strips) {
+    let dark = 0;
+    for (const s of strips) for (let y = Math.floor(s.y); y < Math.floor(maxY(s)); y += 1) for (let x = Math.floor(s.x); x < Math.floor(maxX(s)); x += 1) if (this.pixels[y * this.cols + x] < 180 && (dark += 1) >= 8) return true;
+    return false;
+  }
+
+  inside(region, label, top, bottom, margin) {
+    const firstRow = Math.ceil(top); const lastRow = Math.floor(bottom);
+    if (firstRow < Math.floor(region.y) || lastRow > Math.floor(maxY(region)) || firstRow >= lastRow) return null;
+    let left = Math.floor(region.x); let right = Math.floor(maxX(region));
+    for (let y = firstRow; y < lastRow; y += 1) {
+      const base = y * this.cols;
+      let first = -1; let last = -1;
+      for (let x = Math.floor(region.x); x < Math.floor(maxX(region)); x += 1) if (this.labels[base + x] === label) { if (first < 0) first = x; last = x; }
+      if (first < 0) return null;
+      left = Math.max(left, first + margin);
+      right = Math.min(right, last + 1 - margin);
+    }
+    return right > left ? R(left, firstRow, right - left, lastRow - firstRow) : null;
+  }
+
+  interiorStrips(label) {
+    const region = this.regions.get(label);
+    if (!region) return [];
+    const top = Math.floor(region.y) + 2; const bottom = Math.floor(maxY(region)) - 2;
+    const step = Math.max(1, Math.ceil(region.h / 32));
+    const out = [];
+    for (let row = top; row < bottom; row += step) { const s = this.inside(region, label, row, Math.min(row + step, bottom), 3); if (s) out.push(s); }
+    return out;
+  }
+
+  regionAround(box) {
+    const votes = new Map();
+    for (let r = 0; r <= 4; r += 1) {
+      for (let c = 0; c <= 4; c += 1) {
+        const x = Math.min(this.cols - 1, Math.floor(box.x + (box.w * c) / 4)); const y = Math.min(this.rows - 1, Math.floor(box.y + (box.h * r) / 4));
+        const label = this.labels[y * this.cols + x];
+        const region = this.regions.get(label);
+        if (!region || !contains(inset(region, 1, 1), box)) continue;
+        votes.set(label, (votes.get(label) || 0) + 1);
+      }
+    }
+    let best = null;
+    for (const [k, v] of votes) if (!best || v > best[1]) best = [k, v];
+    return best && best[1] >= 9 ? best[0] : null;
+  }
+
+  maskAround(letters, label) {
+    const region = this.regions.get(label);
+    if (!region) return null;
+    for (const p of [3, 2, 1, 0]) {
+      const box = integral(inset(letters, -p, -p));
+      const interior = this.inside(region, label, box.y, maxY(box), 1);
+      if (interior && contains(interior, box)) return box;
+    }
+    return null;
+  }
+
+  textArea(label, strips = [], clip = null) {
+    const full = this.regions.get(label);
+    if (!full) return null;
+    const region = clip ? inter(full, clip) : full;
+    if (isEmpty(region)) return null;
+    const margin = Math.max(2, Math.floor(Math.min(region.w, region.h) * 0.06));
+    let best = null;
+    for (const f of [0.13, 0.19, 0.25]) {
+      const c = this.inside(region, label, region.y + region.h * f, maxY(region) - region.h * f, margin);
+      if (c && (!best || area(c) > area(best))) best = c;
+    }
+    for (let s = 0; s < strips.length; s += 1) {
+      const first = strips[s];
+      let left = first.x; let right = maxX(first); let bottom = first.y;
+      for (let k = s; k < strips.length; k += 1) {
+        const strip = strips[k];
+        if (strip.y !== bottom) break;
+        left = Math.max(left, strip.x); right = Math.min(right, maxX(strip));
+        if (left >= right) break;
+        bottom = maxY(strip);
+        const w = right - left - margin; const h = bottom - first.y - margin;
+        if (w < region.w * 0.25 || h < region.h * 0.22 || w * h <= (best ? area(best) : 0)) continue;
+        best = R(left + margin / 2, first.y + margin / 2, w, h);
+      }
+    }
+    return best;
+  }
+}
+
+// ------------------------------------------------------------------ OCR crops
+function textCrop(img, masks) {
+  const rects = masks.map((m) => integral(R(m.x * img.width, m.y * img.height, m.w * img.width, m.h * img.height)));
+  const bounds = rects.reduce((a, r) => union(a, r), null);
+  if (!bounds || isEmpty(bounds)) return null;
+  const out = new Uint8Array(bounds.w * bounds.h * 4).fill(255);
+  for (const r of rects) {
+    const c = inter(r, R(0, 0, img.width, img.height));
+    for (let y = c.y; y < maxY(c); y += 1) {
+      const src = (y * img.width + c.x) * 4;
+      out.set(img.data.subarray(src, src + c.w * 4), ((y - bounds.y) * bounds.w + (c.x - bounds.x)) * 4);
+    }
+  }
+  return { data: out, width: bounds.w, height: bounds.h };
+}
+
+// Drops connected ink that is too large to be lettering, such as a panel border crossing a caption.
+function isolateInk(img, lineHeight) {
+  const w = img.width; const h = img.height;
+  const px = grayscale(img);
+  const ink = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i += 1) ink[i] = px[i] < 76 ? 1 : 0;
+  const clean = new Uint8Array(w * h).fill(255);
+  const comp = [];
+  let any = false;
+  for (let start = 0; start < w * h; start += 1) {
+    if (!ink[start]) continue;
+    comp.length = 0; comp.push(start); ink[start] = 0;
+    let l = w; let r = 0; let t = h; let b = 0;
+    for (let i = 0; i < comp.length; i += 1) {
+      const p = comp[i]; const x = p % w; const y = (p / w) | 0;
+      if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y;
+      for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny += 1) for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx += 1) { const q = ny * w + nx; if (ink[q]) { ink[q] = 0; comp.push(q); } }
+    }
+    const span = r - l + 1; const ih = b - t + 1;
+    if (!(ih >= lineHeight * 0.055 && ih <= lineHeight * 0.73 && span >= 2 && span <= lineHeight * 1.13 && (ih < lineHeight * 0.2 || span >= ih * 0.11) && comp.length >= lineHeight * lineHeight * 0.002)) continue;
+    for (const p of comp) clean[p] = px[p];
+    any = true;
+  }
+  return any ? grayToBGRA(clean, w, h) : null;
+}
+
+function region(img, { area: ar, masks, ocrMasks, fallbackMasks, usesPaperOverlay = false, limitsPaperToMasks = false, kind = 'bubble' }) {
+  const crop = textCrop(img, ocrMasks || masks);
+  if (!crop) return null;
+  const fallback = fallbackMasks ? textCrop(img, fallbackMasks) || crop : crop;
+  return { crop: preparedOCRImage(crop), fallbackCrop: fallback, textArea: ar, masks, kind, usesPaperOverlay, limitsPaperToMasks };
+}
+
+function lettering(part, blocks, lineBoxes) {
+  const owns = (b) => containsPt(part, midX(b), midY(b));
+  const seeds = blocks.filter(owns);
+  const lines = lineBoxes.filter((l) => owns(l) && seeds.some((s) => Math.min(maxX(s), maxX(l)) - Math.max(s.x, l.x) >= Math.min(s.w, l.w) * 0.4));
+  return lines.map((l) => inter(integral(inset(l, -4, -4)), part)).filter((r) => !isEmpty(r));
+}
+
+function splitBubble(strips, blocks) {
+  if (blocks.length < 2 || !strips.length) return [];
+  const bounds = strips.reduce((a, s) => union(a, s), null);
+  const crossing = blocks.filter((b) => !isEmpty(b) && intersects(b, bounds) && area(inter(b, bounds)) >= area(b) * 0.3);
+  const contained = crossing.filter((b) => strips.reduce((a, s) => a + area(inter(b, s)), 0) >= area(b) * 0.45);
+  if (!contained.length || crossing.length < 2) return [];
+  const cands = contained.length >= 2 ? contained : crossing;
+  const minGap = Math.max(8, Math.min(bounds.w, bounds.h) * 0.085);
+  let best = null;
+  for (const horizontal of [true, false]) {
+    const lead = (r) => (horizontal ? r.x : r.y); const trail = (r) => (horizontal ? maxX(r) : maxY(r));
+    const sorted = [...cands].sort((a, b) => lead(a) - lead(b));
+    let end = trail(sorted[0]);
+    for (const b of sorted.slice(1)) {
+      const gap = lead(b) - end;
+      const dist = gap / (horizontal ? bounds.w : bounds.h);
+      if (gap >= minGap && dist > (best ? best.rel : 0)) best = { horizontal, middle: (end + lead(b)) / 2, rel: dist };
+      end = Math.max(end, trail(b));
+    }
+  }
+  if (!best) return [];
+  const before = Math.floor(best.middle) - 1; const after = Math.ceil(best.middle) + 1;
+  const parts = best.horizontal
+    ? [R(bounds.x, bounds.y, before - bounds.x, bounds.h), R(after, bounds.y, maxX(bounds) - after, bounds.h)]
+    : [R(bounds.x, bounds.y, bounds.w, before - bounds.y), R(bounds.x, after, bounds.w, maxY(bounds) - after)];
+  return parts.filter((p) => contained.some((c) => containsPt(p, midX(c), midY(c))));
+}
+
+// MangaBubbleDetector.bubbles
+async function bubbles(img, mask, lines, { splitConnected = false, detectLines } = {}) {
+  let found = [];
+  const W = img.width; const H = img.height;
+  const normalize = (l) => R(l.x / W, l.y / H, l.w / W, l.h / H);
+  const nLines = lines.map(normalize);
+  if (mask) {
+    const raster = new WhiteRegions(img, mask);
+    const blocks = splitConnected ? nLines.map((l) => raster.pixelRect(l)) : [];
+    let refined = null;
+    for (const label of raster.regionIDs()) {
+      const strips = raster.interiorStrips(label);
+      if (splitConnected && !raster.hasInk(strips)) continue;
+      const sides = splitBubble(strips, blocks);
+      if (sides.length && !refined) refined = ((await detectLines?.(img)) || []).map((l) => raster.pixelRect(normalize(l)));
+      const pieces = sides.map((part) => {
+        const clipped = strips.map((s) => inter(s, part)).filter((r) => !isEmpty(r));
+        const layout = raster.textArea(label, clipped, part);
+        if (!layout) return null;
+        const letters = lettering(part, blocks, refined || []);
+        const masks = letters.length ? letters : clipped;
+        const ocrMasks = letters.length ? [letters.reduce((a, r) => union(a, r), null)] : clipped;
+        return region(img, { area: raster.normalized(layout), masks: masks.map((m) => raster.normalized(m)), ocrMasks: ocrMasks.map((m) => raster.normalized(m)), fallbackMasks: clipped.map((m) => raster.normalized(m)), usesPaperOverlay: true, limitsPaperToMasks: true });
+      }).filter(Boolean);
+      if (pieces.length && pieces.length === sides.length) { found.push(...pieces); continue; }
+      const ar = raster.textArea(label, strips);
+      if (!ar) continue;
+      const b = region(img, { area: raster.normalized(ar), masks: strips.map((s) => raster.normalized(s)), usesPaperOverlay: true });
+      if (b) found.push(b);
+    }
+  }
+  const outside = nLines.filter((l) => !found.some((b) => b.masks.some((m) => intersects(m, l))));
+  if (outside.length) {
+    const raster = new WhiteRegions(img);
+    const grouped = new Map();
+    for (const l of outside) {
+      const box = raster.pixelRect(l);
+      if (box.w < 4 || box.h < 4) continue;
+      const label = raster.regionAround(box);
+      if (label == null) continue;
+      if (!grouped.has(label)) grouped.set(label, []);
+      grouped.get(label).push(box);
+    }
+    for (const [label, letters] of grouped) {
+      const ar = raster.textArea(label);
+      if (!ar) continue;
+      const masks = letters.map((l) => raster.maskAround(l, label)).filter(Boolean).map((m) => raster.normalized(m));
+      if (masks.length !== letters.length) continue;
+      const b = region(img, { area: raster.normalized(ar), masks });
+      if (b) found.push(b);
+    }
+  }
+  return found.sort((a, b) => midY(a.textArea) - midY(b.textArea));
+}
+
+function groupLines(lines) {
+  const groups = [];
+  for (const line of [...lines].sort((a, b) => a.y - b.y)) {
+    let idx = -1;
+    for (let i = groups.length - 1; i >= 0; i -= 1) {
+      const prev = groups[i][groups[i].length - 1];
+      const overlap = Math.min(maxX(prev), maxX(line)) - Math.max(prev.x, line.x);
+      const gap = line.y - maxY(prev);
+      const scale = Math.max(prev.h, line.h);
+      if (overlap >= Math.min(prev.w, line.w) * 0.4 && Math.min(prev.h, line.h) >= scale * 0.35 && gap <= scale * 1.35) { idx = i; break; }
+    }
+    if (idx >= 0) groups[idx].push(line); else groups.push([line]);
+  }
+  return groups;
+}
+
+function narrationRegion(img, lines) {
+  const W = img.width; const H = img.height;
+  const bounds = lines.reduce((a, r) => union(a, r), null);
+  const lineHeight = Math.max(...lines.map((l) => l.h));
+  const heading = lines.length === 1;
+  if (heading) { if (bounds.w < Math.max(W * 0.075, bounds.h * 5) || bounds.h < H * 0.009) return null; }
+  else if (bounds.h > H * 0.45 || bounds.w < lineHeight * 2) return null;
+  const ar = inter(integral(inset(bounds, -lineHeight * 0.24, -lineHeight * (heading ? 0.22 : 0.9))), R(0, 0, W, H));
+  const raw = cropBGRA(img, ar);
+  const clean = heading ? null : isolateInk(raw, lineHeight);
+  const n = R(ar.x / W, ar.y / H, ar.w / W, ar.h / H);
+  return { crop: preparedOCRImage(clean || raw), fallbackCrop: clean ? preparedOCRImage(raw) : null, textArea: n, masks: [n], kind: heading ? 'heading' : 'narration' };
+}
+
+// MangaTextDetector.regions
+async function regions(img, { detectLines } = {}) {
+  const { comic: c, bubble: b } = await models();
+  const W = img.width; const H = img.height;
+  const page = R(0, 0, W, H);
+  const norm = (r) => R(r.x / W, r.y / H, r.w / W, r.h / H);
+  let mask = null;
+  try { mask = await bubbleMask(b, img); } catch { mask = null; }
+  let blocks = [];
+  try { blocks = await comicBlocks(c, img); } catch { blocks = []; }
+  if (blocks.length) {
+    const found = await bubbles(img, mask, blocks, { splitConnected: true, detectLines });
+    const outside = blocks.map((block) => {
+      const ar = norm(block);
+      const inBubble = found.some((bb) => bb.masks.reduce((a, m) => a + area(inter(m, ar)), 0) >= area(ar) * 0.4);
+      if (inBubble) return null;
+      const margin = Math.min(block.w, block.h) * 0.13;
+      const bounds = inter(integral(inset(block, -margin, -margin)), page);
+      const raw = cropBGRA(img, bounds);
+      const clean = isolateInk(raw, Math.min(block.w, block.h) * 0.25);
+      const layout = norm(bounds);
+      return { crop: preparedOCRImage(raw), fallbackCrop: clean ? preparedOCRImage(clean) : null, textArea: layout, masks: [layout], kind: midY(ar) > 0.93 ? 'heading' : 'narration' };
+    }).filter(Boolean).sort((a, b2) => midY(a.textArea) - midY(b2.textArea));
+    return [...found, ...outside];
+  }
+  const lines = (await detectLines?.(img)) || [];
+  const found = await bubbles(img, mask, lines, { detectLines });
+  const outsideLines = lines.filter((l) => !found.some((bb) => bb.masks.some((m) => intersects(m, norm(l)))));
+  return [...found, ...groupLines(outsideLines).map((g) => narrationRegion(img, g)).filter(Boolean)];
+}
+
+// ------------------------------------------------------------------ eraser (MangaTextEraser)
+function percentile(values, f) {
+  if (!values.length) return 255;
+  const s = Uint8Array.from(values).sort();
+  return s[Math.min(s.length - 1, Math.floor((s.length - 1) * f))];
+}
+
+function dilate(mask, w, h, radius) {
+  const hz = new Uint8Array(mask.length);
+  for (let y = 0; y < h; y += 1) {
+    let last = -1e9; const row = y * w;
+    for (let x = 0; x < w; x += 1) { if (mask[row + x]) last = x; if (x - last <= radius) hz[row + x] = 1; }
+    last = 1e9;
+    for (let x = w - 1; x >= 0; x -= 1) { if (mask[row + x]) last = x; if (last - x <= radius) hz[row + x] = 1; }
+  }
+  const out = new Uint8Array(mask.length);
+  for (let x = 0; x < w; x += 1) {
+    let last = -1e9;
+    for (let y = 0; y < h; y += 1) { if (hz[y * w + x]) last = y; if (y - last <= radius) out[y * w + x] = 1; }
+    last = 1e9;
+    for (let y = h - 1; y >= 0; y -= 1) { if (hz[y * w + x]) last = y; if (last - y <= radius) out[y * w + x] = 1; }
+  }
+  return out;
+}
+
+function pyramidFill(rgb, w, h, fill, source) {
+  let hasFill = false; let hasSrc = false;
+  for (let i = 0; i < w * h; i += 1) { if (fill[i]) hasFill = true; if (source[i]) hasSrc = true; }
+  if (!hasFill || !hasSrc) return;
+  const base = { w, h, color: new Float32Array(w * h * 3), weight: new Float32Array(w * h) };
+  for (let i = 0; i < w * h; i += 1) if (source[i] && !fill[i]) { base.weight[i] = 1; for (let c = 0; c < 3; c += 1) base.color[i * 3 + c] = rgb[i * 3 + c]; }
+  const levels = [base];
+  for (;;) {
+    const last = levels[levels.length - 1];
+    if (last.w <= 1 && last.h <= 1) break;
+    const nw = (last.w + 1) >> 1; const nh = (last.h + 1) >> 1;
+    const next = { w: nw, h: nh, color: new Float32Array(nw * nh * 3), weight: new Float32Array(nw * nh) };
+    for (let y = 0; y < last.h; y += 1) {
+      for (let x = 0; x < last.w; x += 1) {
+        const from = y * last.w + x; const wt = last.weight[from];
+        if (wt <= 0) continue;
+        const to = (y >> 1) * nw + (x >> 1);
+        next.weight[to] += wt;
+        for (let c = 0; c < 3; c += 1) next.color[to * 3 + c] += last.color[from * 3 + c] * wt;
+      }
+    }
+    for (let i = 0; i < nw * nh; i += 1) if (next.weight[i] > 0) { for (let c = 0; c < 3; c += 1) next.color[i * 3 + c] /= next.weight[i]; next.weight[i] = Math.min(1, next.weight[i]); }
+    levels.push(next);
+  }
+  for (let d = levels.length - 2; d >= 0; d -= 1) {
+    const coarse = levels[d + 1]; const lv = levels[d];
+    for (let y = 0; y < lv.h; y += 1) {
+      for (let x = 0; x < lv.w; x += 1) {
+        const i = y * lv.w + x; const wt = lv.weight[i];
+        if (wt >= 1) continue;
+        const p = (y >> 1) * coarse.w + (x >> 1);
+        for (let c = 0; c < 3; c += 1) lv.color[i * 3 + c] = lv.color[i * 3 + c] * wt + coarse.color[p * 3 + c] * (1 - wt);
+        lv.weight[i] = 1;
+      }
+    }
+  }
+  const filled = levels[0];
+  for (let i = 0; i < w * h; i += 1) if (fill[i]) for (let c = 0; c < 3; c += 1) rgb[i * 3 + c] = Math.max(0, Math.min(255, Math.round(filled.color[i * 3 + c])));
+}
+
+function shapeOf(inside, w, h) {
+  let minX = w; let minY = h; let mx = -1; let my = -1;
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) if (inside[y * w + x]) { if (x < minX) minX = x; if (x > mx) mx = x; if (y < minY) minY = y; if (y > my) my = y; }
+  if (mx - minX < 8 || my - minY < 8) return null;
+  const boxW = mx - minX + 1; const cx = (minX + mx) >> 1; const bands = 20; const rows = [];
+  for (let band = 0; band < bands; band += 1) {
+    const top = minY + Math.floor(((my - minY + 1) * band) / bands);
+    const bottom = Math.max(top + 1, minY + Math.floor(((my - minY + 1) * (band + 1)) / bands));
+    let left = minX; let right = mx;
+    for (let y = top; y < bottom; y += 1) {
+      const row = y * w;
+      if (!inside[row + cx]) { left = right; break; }
+      let s = cx; let e = cx;
+      while (s > minX && inside[row + s - 1]) s -= 1;
+      while (e < mx && inside[row + e + 1]) e += 1;
+      left = Math.max(left, s); right = Math.min(right, e);
+    }
+    const ins = boxW * 0.06;
+    rows.push(right - left - ins * 2 > 0 ? [(left + ins - minX) / boxW, (right - ins - minX) / boxW] : [0.5, 0.5]);
+  }
+  return { area: R(minX, minY, boxW, my - minY + 1), rows };
+}
+
+// Returns { patch: { bgra, width, height } | null, patchArea, shape } in page-normalised units.
+function erasure(reg, img) {
+  if (!reg.usesPaperOverlay) return null;
+  const W = img.width; const H = img.height;
+  const px = (r) => R(r.x * W, r.y * H, r.w * W, r.h * H);
+  const selection = px(reg.masks.reduce((a, m) => union(a, m), reg.textArea));
+  const margin = Math.max(selection.w, selection.h) * 0.2 + 4;
+  const bounds = inter(integral(inset(selection, -margin, -margin)), R(0, 0, W, H));
+  if (bounds.w < 8 || bounds.h < 8) return null;
+  const canvas = cropBGRA(img, bounds);
+  const w = canvas.width; const h = canvas.height; const n = w * h;
+  const gray = new Uint8Array(n);
+  const rgb = new Uint8Array(n * 3);
+  for (let i = 0; i < n; i += 1) {
+    const b = canvas.data[i * 4]; const g = canvas.data[i * 4 + 1]; const r = canvas.data[i * 4 + 2];
+    rgb[i * 3] = r; rgb[i * 3 + 1] = g; rgb[i * 3 + 2] = b;
+    gray[i] = ((r * 299 + g * 587 + b * 114) / 1000) | 0;
+  }
+  const seeds = [];
+  for (const m of reg.masks) {
+    const r = inter(integral(R(px(m).x - bounds.x, px(m).y - bounds.y, px(m).w, px(m).h)), R(0, 0, w, h));
+    for (let y = r.y; y < maxY(r); y += 1) for (let x = r.x; x < maxX(r); x += 1) seeds.push(y * w + x);
+  }
+  if (seeds.length < 16) return null;
+  const paper = percentile(seeds.map((i) => gray[i]), 0.9);
+  if (paper < 150) return null;
+  const light = new Uint8Array(n);
+  for (let i = 0; i < n; i += 1) light[i] = gray[i] >= paper - 45 ? 1 : 0;
+  const paperArea = new Uint8Array(n);
+  // Start the flood from seeds pulled a few pixels inward: the segmentation mask can reach over
+  // the outline, and a start point outside it would leak into the page.
+  const seedMask = new Uint8Array(n);
+  for (const p of seeds) seedMask[p] = 1;
+  const shrink = Math.max(4, Math.round(Math.min(w, h) * 0.015));
+  const outsideSeeds = dilate(seedMask.map((v) => (v ? 0 : 1)), w, h, shrink);
+  let queue = seeds.filter((i) => light[i] && !outsideSeeds[i]);
+  if (queue.length < 16) queue = seeds.filter((i) => light[i]);
+  for (const p of queue) paperArea[p] = 1;
+  let leaks = false;
+  for (let qi = 0; qi < queue.length; qi += 1) {
+    const p = queue[qi]; const x = p % w; const y = (p / w) | 0;
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) leaks = true;
+    for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const q = ny * w + nx;
+      if (light[q] && !paperArea[q]) { paperArea[q] = 1; queue.push(q); }
+    }
+  }
+  let inside = new Uint8Array(n);
+  const limits = leaks || reg.limitsPaperToMasks;
+  if (limits) { for (const p of seeds) inside[p] = 1; }
+  else {
+    const outside = new Uint8Array(n);
+    const border = [];
+    for (let x = 0; x < w; x += 1) border.push(x, (h - 1) * w + x);
+    for (let y = 0; y < h; y += 1) border.push(y * w, y * w + w - 1);
+    const q = border.filter((p) => !paperArea[p]);
+    for (const p of q) outside[p] = 1;
+    for (let qi = 0; qi < q.length; qi += 1) {
+      const p = q[qi]; const x = p % w; const y = (p / w) | 0;
+      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const nq = ny * w + nx;
+        if (!paperArea[nq] && !outside[nq]) { outside[nq] = 1; q.push(nq); }
+      }
+    }
+    inside = outside.map((v) => (v ? 0 : 1));
+  }
+  const letters = new Uint8Array(n);
+  for (let i = 0; i < n; i += 1) letters[i] = inside[i] && gray[i] < paper - 28 ? 1 : 0;
+  const fill = dilate(letters, w, h, 2).map((v, i) => (v && inside[i] ? 1 : 0));
+  const source = new Uint8Array(n);
+  for (let i = 0; i < n; i += 1) source[i] = inside[i] && !fill[i] && paperArea[i] ? 1 : 0;
+  pyramidFill(rgb, w, h, fill, source);
+  const outline = limits ? null : shapeOf(inside, w, h);
+  const normalize = (r) => R((r.x + bounds.x) / W, (r.y + bounds.y) / H, r.w / W, r.h / H);
+  let minX = w; let minY = h; let mx = -1; let my = -1;
+  for (let i = 0; i < n; i += 1) if (fill[i]) { const x = i % w; const y = (i / w) | 0; if (x < minX) minX = x; if (x > mx) mx = x; if (y < minY) minY = y; if (y > my) my = y; }
+  const shape = outline ? { area: normalize(outline.area), rows: outline.rows } : null;
+  if (mx < minX) return { patch: null, patchArea: R(0, 0, 0, 0), shape };
+  const pw = mx - minX + 1; const ph = my - minY + 1;
+  const patch = new Uint8Array(pw * ph * 4);
+  for (let y = 0; y < ph; y += 1) {
+    for (let x = 0; x < pw; x += 1) {
+      const from = (y + minY) * w + x + minX;
+      if (!fill[from]) continue;
+      const to = (y * pw + x) * 4;
+      patch[to] = rgb[from * 3 + 2]; patch[to + 1] = rgb[from * 3 + 1]; patch[to + 2] = rgb[from * 3]; patch[to + 3] = 255;
+    }
+  }
+  return { patch: { bgra: patch, width: pw, height: ph }, patchArea: normalize(R(minX, minY, pw, ph)), shape };
+}
+
+module.exports = { setModelDir, regions, erasure, release, comicBlocks, bubbleMask, models, toHalf, fromHalf };

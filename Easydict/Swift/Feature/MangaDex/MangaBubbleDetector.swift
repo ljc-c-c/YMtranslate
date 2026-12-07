@@ -1,0 +1,398 @@
+//
+//  Copyright © 2026 izual. All rights reserved.
+//
+
+import CoreGraphics
+import Foundation
+
+// MARK: - MangaBubbleDetector
+
+/// Isolates white dialogue bubbles so each can be passed to the user's OCR service.
+struct MangaBubbleDetector {
+    // MARK: Internal
+
+    func bubbles(
+        in original: CGImage,
+        model: BubblePop?,
+        lines: [CGRect],
+        splitConnected: Bool = false
+    ) throws
+        -> [MangaTextRegion] {
+        var bubbles: [MangaTextRegion] = []
+        let width = CGFloat(original.width), height = CGFloat(original.height)
+        let normalize = { (line: CGRect) in
+            CGRect(x: line.minX / width, y: line.minY / height, width: line.width / width, height: line.height / height)
+        }
+        let normalizedLines = lines.map(normalize)
+        if let mask = try? model?.mask(in: original) {
+            let raster = try WhiteRegions(image: original, mask: mask)
+            let blocks = splitConnected ? normalizedLines.map(raster.pixelRect) : []
+            var refinedLines: [CGRect]?
+            bubbles = raster.regionIDs.flatMap { label -> [MangaTextRegion] in
+                let strips = raster.interiorStrips(in: label)
+                if splitConnected, !raster.hasInk(in: strips) { return [] }
+                let sides = splitBubble(strips: strips, around: blocks)
+                if !sides.isEmpty, refinedLines == nil {
+                    let detected = (try? MangaTextDetector().textLines(in: original)) ?? []
+                    refinedLines = detected.map { raster.pixelRect(for: normalize($0)) }
+                }
+                let pieces = sides.compactMap { part -> MangaTextRegion? in
+                    let clipped = strips.map { $0.intersection(part) }.filter { !$0.isEmpty }
+                    guard let layout = raster.textArea(in: label, strips: clipped, clippedTo: part) else { return nil }
+                    let letters = lettering(in: part, blocks: blocks, lineBoxes: refinedLines ?? [])
+                    let masks = letters.isEmpty ? clipped : letters
+                    let ocrMasks = letters.isEmpty ? clipped : [letters.reduce(CGRect.null) { $0.union($1) }]
+                    return region(
+                        in: original, area: raster.normalized(layout), masks: masks.map(raster.normalized),
+                        ocrMasks: ocrMasks.map(raster.normalized), fallbackMasks: clipped.map(raster.normalized),
+                        usesPaperOverlay: true, limitsPaperToMasks: true
+                    )
+                }
+                if !pieces.isEmpty, pieces.count == sides.count { return pieces }
+                guard let area = raster.textArea(in: label, strips: strips),
+                      let bubble = region(
+                          in: original,
+                          area: raster.normalized(area),
+                          masks: strips.map(raster.normalized),
+                          usesPaperOverlay: true
+                      )
+                else { return [] }
+                return [bubble]
+            }
+        }
+        // A text line can recover a small white bubble missed by the segmentation model.
+        let outsideBubbles = normalizedLines.filter { line in
+            !bubbles.contains { bubble in bubble.masks.contains { $0.intersects(line) } }
+        }
+        guard !outsideBubbles.isEmpty else { return bubbles.sorted { $0.textArea.midY < $1.textArea.midY } }
+        let raster = try WhiteRegions(image: original)
+        var groupedText: [Int32: [CGRect]] = [:]
+        for line in outsideBubbles {
+            let box = raster.pixelRect(for: line)
+            guard box.width >= 4, box.height >= 4, let region = raster.region(around: box) else { continue }
+            groupedText[region, default: []].append(box)
+        }
+
+        bubbles += groupedText.compactMap { label, letters in
+            guard let area = raster.textArea(in: label) else { return nil }
+            let masks = letters.compactMap { raster.mask(around: $0, in: label) }.map(raster.normalized)
+            guard masks.count == letters.count else { return nil }
+            return region(in: original, area: raster.normalized(area), masks: masks)
+        }
+        return bubbles.sorted { $0.textArea.midY < $1.textArea.midY }
+    }
+
+    // MARK: Private
+
+    private func region(
+        in image: CGImage, area: CGRect, masks: [CGRect], ocrMasks: [CGRect]? = nil, fallbackMasks: [CGRect]? = nil,
+        usesPaperOverlay: Bool = false, limitsPaperToMasks: Bool = false
+    )
+        -> MangaTextRegion? {
+        guard let crop = textCrop(from: image, masks: ocrMasks ?? masks) else { return nil }
+        let fallback = fallbackMasks.flatMap { textCrop(from: image, masks: $0) } ?? crop
+        return MangaTextRegion(
+            crop: MangaTextDetector().preparedOCRImage(crop), fallbackCrop: fallback,
+            textArea: area, masks: masks, kind: .bubble,
+            usesPaperOverlay: usesPaperOverlay, limitsPaperToMasks: limitsPaperToMasks
+        )
+    }
+
+    private func lettering(in part: CGRect, blocks: [CGRect], lineBoxes: [CGRect]) -> [CGRect] {
+        let ownsCenter = { (box: CGRect) in part.contains(CGPoint(x: box.midX, y: box.midY)) }
+        let seeds = blocks.filter(ownsCenter)
+        // A line can fall in a hole in the BubblePop mask. Keep it when it aligns with the
+        // detected column even if its center is outside the model's white interior strips.
+        let lines = lineBoxes.filter { line in
+            ownsCenter(line) && seeds.contains { seed in
+                let overlap = min(seed.maxX, line.maxX) - max(seed.minX, line.minX)
+                return overlap >= min(seed.width, line.width) * 0.4
+            }
+        }
+        return lines.map { $0.insetBy(dx: -4, dy: -4).integral.intersection(part) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// A blank corridor between CTD blocks can divide a connected balloon without clipping
+    /// lines that the block detector missed. The OCR crops use the complete interior on each side.
+    private func splitBubble(strips: [CGRect], around blocks: [CGRect]) -> [CGRect] {
+        guard blocks.count >= 2, !strips.isEmpty else { return [] }
+        let bounds = strips.reduce(CGRect.null) { $0.union($1) }
+        let intersecting = blocks.filter { block in
+            guard !block.isEmpty, block.intersects(bounds) else { return false }
+            let overlap = block.intersection(bounds)
+            return overlap.width * overlap.height >= block.width * block.height * 0.3
+        }
+        let contained = intersecting.filter { block in
+            let covered = strips.reduce(CGFloat.zero) { area, strip in
+                let overlap = block.intersection(strip)
+                return area + overlap.width * overlap.height
+            }
+            return covered >= block.width * block.height * 0.45
+        }
+        guard !contained.isEmpty, intersecting.count >= 2 else { return [] }
+        // A partial balloon can overlap the other block's bounding rectangle while its
+        // white pixels miss that block. Clip this balloon and leave the other block to CTD.
+        let candidates = contained.count >= 2 ? contained : intersecting
+        let minimumGap = max(8, min(bounds.width, bounds.height) * 0.085)
+        var best: (horizontal: Bool, middle: CGFloat, relativeGap: CGFloat)?
+        for horizontal in [true, false] {
+            let leading: (CGRect) -> CGFloat = { horizontal ? $0.minX : $0.minY }
+            let trailing: (CGRect) -> CGFloat = { horizontal ? $0.maxX : $0.maxY }
+            let sorted = candidates.sorted { leading($0) < leading($1) }
+            var end = trailing(sorted[0])
+            for block in sorted.dropFirst() {
+                let gap = leading(block) - end
+                let distance = gap / (horizontal ? bounds.width : bounds.height)
+                if gap >= minimumGap, distance > (best?.relativeGap ?? 0) {
+                    best = (horizontal, (end + leading(block)) / 2, distance)
+                }
+                end = max(end, trailing(block))
+            }
+        }
+        guard let best else { return [] }
+        // Leave a thin shared-paper seam so the two sets of masks never paint over each other.
+        let before = floor(best.middle) - 1, after = ceil(best.middle) + 1
+        let parts: [CGRect] = if best.horizontal {
+            [
+                CGRect(x: bounds.minX, y: bounds.minY, width: before - bounds.minX, height: bounds.height),
+                CGRect(x: after, y: bounds.minY, width: bounds.maxX - after, height: bounds.height),
+            ]
+        } else {
+            [
+                CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: before - bounds.minY),
+                CGRect(x: bounds.minX, y: after, width: bounds.width, height: bounds.maxY - after),
+            ]
+        }
+        return parts.filter { part in
+            contained.contains { part.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+        }
+    }
+
+    /// Preserve line position and reading order while keeping the artwork outside the OCR input.
+    private func textCrop(from image: CGImage, masks: [CGRect]) -> CGImage? {
+        let rects = masks.map { rect in
+            CGRect(
+                x: rect.minX * CGFloat(image.width),
+                y: rect.minY * CGFloat(image.height),
+                width: rect.width * CGFloat(image.width),
+                height: rect.height * CGFloat(image.height)
+            ).integral
+        }
+        let bounds = rects.reduce(CGRect.null) { $0.union($1) }
+        guard !bounds.isEmpty, let context = CGContext(
+            data: nil, width: Int(bounds.width), height: Int(bounds.height), bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ) else { return nil }
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(origin: .zero, size: bounds.size))
+        for rect in rects {
+            guard let line = image.cropping(to: rect) else { return nil }
+            context.draw(line, in: CGRect(
+                x: rect.minX - bounds.minX,
+                y: bounds.maxY - rect.maxY,
+                width: rect.width,
+                height: rect.height
+            ))
+        }
+        return context.makeImage()
+    }
+}
+
+// MARK: - WhiteRegions
+
+private struct WhiteRegions {
+    // MARK: Lifecycle
+
+    init(image: CGImage, mask: BubblePop.Mask? = nil) throws {
+        let scale = min(1, 1_600 / CGFloat(max(image.width, image.height)))
+        let columns = mask?.width ?? max(1, Int(CGFloat(image.width) * scale))
+        let rows = mask?.height ?? max(1, Int(CGFloat(image.height) * scale))
+        let count = columns * rows
+        let pixels: [UInt8] = try mask?.grayscale ?? BubblePop.grayscale(image, width: columns, height: rows)
+        let membership: [Bool] = if let mask { mask.scores.map { $0 > 0 } } else { pixels.map { $0 >= 235 } }
+        var labels = [Int32](repeating: 0, count: count)
+        var regions: [Int32: CGRect] = [:]
+        var queue: [Int] = []
+        for start in 0 ..< count where membership[start] && labels[start] == 0 {
+            try Task.checkCancellation()
+            let label = Int32(start + 1)
+            labels[start] = label
+            queue.removeAll(keepingCapacity: true)
+            queue.append(start)
+            var index = 0
+            var left = columns, right = 0, top = rows, bottom = 0
+            while index < queue.count {
+                let pixel = queue[index]
+                index += 1
+                let x = pixel % columns, y = pixel / columns
+                left = min(left, x)
+                right = max(right, x)
+                top = min(top, y)
+                bottom = max(bottom, y)
+                if x > 0 { visit(pixel - 1) }
+                if x + 1 < columns { visit(pixel + 1) }
+                if y > 0 { visit(pixel - columns) }
+                if y + 1 < rows { visit(pixel + columns) }
+            }
+            let width = right - left + 1, height = bottom - top + 1
+            if let mask {
+                // Keep white dialogue bubbles with enough pixels to crop. Dark or transparent
+                // regions would need a different way to erase lettering.
+                guard width >= 12, height >= 12, queue.count >= 60 else { continue }
+                let score = queue.reduce(Float(0)) { $0 + mask.scores[$1] } / Float(queue.count)
+                let whiteCount = queue.reduce(0) { $0 + (pixels[$1] >= 225 ? 1 : 0) }
+                guard score >= 0.6, whiteCount * 2 >= queue.count else { continue }
+                regions[label] = CGRect(x: left, y: top, width: width, height: height)
+            } else if left > 0, top > 0, right + 1 < columns, bottom + 1 < rows,
+                      width >= 16, height >= 16, width <= columns / 2, height <= rows / 2,
+                      width * height <= count / 6, queue.count * 2 >= width * height {
+                regions[label] = CGRect(x: left, y: top, width: width, height: height)
+            }
+
+            func visit(_ pixel: Int) {
+                guard membership[pixel], labels[pixel] == 0 else { return }
+                labels[pixel] = label
+                queue.append(pixel)
+            }
+        }
+        self.columns = columns
+        self.rows = rows
+        self.labels = labels
+        self.regions = regions
+        self.pixels = pixels
+    }
+
+    // MARK: Internal
+
+    var width: CGFloat { CGFloat(columns) }
+    var height: CGFloat { CGFloat(rows) }
+    var regionIDs: Dictionary<Int32, CGRect>.Keys { regions.keys }
+
+    func hasInk(in strips: [CGRect]) -> Bool {
+        var dark = 0
+        for strip in strips {
+            for y in Int(strip.minY) ..< Int(strip.maxY) {
+                for x in Int(strip.minX) ..< Int(strip.maxX) where pixels[y * columns + x] < 180 {
+                    dark += 1
+                    if dark >= 8 { return true }
+                }
+            }
+        }
+        return false
+    }
+
+    /// Approximates the interior with strips kept inside the detected outline.
+    func interiorStrips(in label: Int32) -> [CGRect] {
+        guard let region = regions[label] else { return [] }
+        let top = Int(region.minY) + 2, bottom = Int(region.maxY) - 2
+        let step = max(1, Int(ceil(region.height / 32)))
+        return stride(from: top, to: bottom, by: step).compactMap { row in
+            inside(region, label: label, top: CGFloat(row), bottom: CGFloat(min(row + step, bottom)), margin: 3)
+        }
+    }
+
+    func normalized(_ rect: CGRect) -> CGRect {
+        CGRect(x: rect.minX / width, y: rect.minY / height, width: rect.width / width, height: rect.height / height)
+    }
+
+    func pixelRect(for rect: CGRect) -> CGRect {
+        CGRect(
+            x: rect.minX * width,
+            y: rect.minY * height,
+            width: rect.width * width,
+            height: rect.height * height
+        )
+        .integral.intersection(CGRect(x: 0, y: 0, width: width, height: height))
+    }
+
+    func region(around box: CGRect) -> Int32? {
+        var votes: [Int32: Int] = [:]
+        for row in 0 ... 4 {
+            for column in 0 ... 4 {
+                let x = min(columns - 1, Int(box.minX + box.width * CGFloat(column) / 4))
+                let y = min(rows - 1, Int(box.minY + box.height * CGFloat(row) / 4))
+                let label = labels[y * columns + x]
+                guard let region = regions[label], region.insetBy(dx: 1, dy: 1).contains(box) else { continue }
+                votes[label, default: 0] += 1
+            }
+        }
+        guard let best = votes.max(by: { $0.value < $1.value }), best.value >= 9 else { return nil }
+        return best.key
+    }
+
+    func mask(around letters: CGRect, in label: Int32) -> CGRect? {
+        guard let region = regions[label] else { return nil }
+        for padding in [3.0, 2, 1, 0] {
+            let box = letters.insetBy(dx: -padding, dy: -padding).integral
+            if let interior = inside(region, label: label, top: box.minY, bottom: box.maxY, margin: 1),
+               interior.contains(box) { return box }
+        }
+        return nil
+    }
+
+    /// Try different centered heights, since an oval offers more width near its middle.
+    func textArea(in label: Int32, strips: [CGRect] = [], clippedTo clip: CGRect? = nil) -> CGRect? {
+        guard let fullRegion = regions[label] else { return nil }
+        let region = clip.map { fullRegion.intersection($0) } ?? fullRegion
+        guard !region.isEmpty else { return nil }
+        let margin = max(2, Int(min(region.width, region.height) * 0.06))
+        let centered = [0.13, 0.19, 0.25].compactMap { inset in
+            inside(
+                region,
+                label: label,
+                top: region.minY + region.height * inset,
+                bottom: region.maxY - region.height * inset,
+                margin: margin
+            )
+        }.max { $0.width * $0.height < $1.width * $1.height }
+        // A tail or a taper can make every centered rectangle narrow. Search consecutive
+        // interior strips for a wider rectangle that still fits inside the same shape.
+        var best = centered
+        for start in strips.indices {
+            let first = strips[start]
+            var left = first.minX, right = first.maxX, bottom = first.minY
+            for strip in strips[start...] {
+                guard strip.minY == bottom else { break }
+                left = max(left, strip.minX)
+                right = min(right, strip.maxX)
+                guard left < right else { break }
+                bottom = strip.maxY
+                let width = right - left - CGFloat(margin)
+                let height = bottom - first.minY - CGFloat(margin)
+                guard width >= region.width * 0.25, height >= region.height * 0.22,
+                      width * height > (best.map { $0.width * $0.height } ?? 0) else { continue }
+                best = CGRect(
+                    x: left + CGFloat(margin) / 2,
+                    y: first.minY + CGFloat(margin) / 2,
+                    width: width,
+                    height: height
+                )
+            }
+        }
+        return best
+    }
+
+    // MARK: Private
+
+    private let columns: Int
+    private let rows: Int
+    private let labels: [Int32]
+    private let regions: [Int32: CGRect]
+    private let pixels: [UInt8]
+
+    private func inside(_ region: CGRect, label: Int32, top: CGFloat, bottom: CGFloat, margin: Int) -> CGRect? {
+        let firstRow = Int(ceil(top)), lastRow = Int(floor(bottom))
+        guard firstRow >= Int(region.minY), lastRow <= Int(region.maxY), firstRow < lastRow else { return nil }
+        var left = Int(region.minX), right = Int(region.maxX)
+        for y in firstRow ..< lastRow {
+            let start = y * columns + Int(region.minX)
+            let row = labels[start ..< (y * columns + Int(region.maxX))]
+            guard let first = row.firstIndex(of: label), let last = row.lastIndex(of: label) else { return nil }
+            left = max(left, first - y * columns + margin)
+            right = min(right, last - y * columns + 1 - margin)
+        }
+        guard right > left else { return nil }
+        return CGRect(x: left, y: firstRow, width: right - left, height: lastRow - firstRow)
+    }
+}

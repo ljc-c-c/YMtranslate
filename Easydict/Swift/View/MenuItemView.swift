@@ -33,6 +33,10 @@ struct MenuItemView: View {
             Divider()
 
             screenshotItem.keyboardShortcut(.snipTranslate)
+            menuItem(for: .mangaTranslation).keyboardShortcut(.mangaTranslation)
+            Button("mangadex.websites.add_current") {
+                Task { await MangaDexTranslation.shared.addCurrentWebsite() }
+            }
             silentScreenshotOCRItem.keyboardShortcut(.silentScreenshotOCR)
 
             if showOCRMenuItems {
@@ -49,6 +53,11 @@ struct MenuItemView: View {
             Divider()
 
             settingItem.keyboardShortcut(.init(","))
+            if AppUpdater.shared.isAvailable {
+                Button("update.check_now_menu") {
+                    AppUpdater.shared.checkForUpdates()
+                }
+            }
             helpItem
 
             Divider()

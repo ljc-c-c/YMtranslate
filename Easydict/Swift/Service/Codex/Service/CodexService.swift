@@ -92,6 +92,11 @@ final class CodexService: StreamService {
             .joined(separator: "\n\n")
 
         let configuration = CodexServiceConfig(uuid: uuid)
+        let selectedModel = translationModelOverride ?? configuration.model
+        let usesConfiguredEffort = selectedModel == configuration.model
+            || CodexServiceConfig.reasoningEfforts(mode: configuration.mode, model: selectedModel)
+            .contains(configuration.effort)
+        let effort = usesConfiguredEffort ? configuration.effort.cliValue : nil
         CodexRequestCoordinator.shared.observe(uuid: uuid)
         let token = UUID()
         let generation = updateResultLock.withLock {
@@ -138,15 +143,15 @@ final class CodexService: StreamService {
                 do {
                     if configuration.mode == .managed {
                         try CodexRuntime.validateSelection(
-                            model: configuration.model, effort: configuration.effort.cliValue
+                            model: selectedModel, effort: effort
                         )
                     }
                     let runtime = configuration.mode == .managed ? try await CodexAppServer.managed
                         .runtime() : nil
                     let response = try await request.runUsingAppServer(
                         prompt: combinedPrompt,
-                        model: configuration.model,
-                        effort: configuration.effort.cliValue,
+                        model: selectedModel,
+                        effort: effort,
                         runtime: runtime
                     ) { chunk in
                         do {

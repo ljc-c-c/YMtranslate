@@ -2140,6 +2140,62 @@
         }
       }
     },
+    "appTheme_classic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラシック"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经典原生"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經典原生"
+          }
+        }
+      }
+    },
+    "appTheme_mangaInk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manga Ink"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マンガインク"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫画墨绘"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫畫墨繪"
+          }
+        }
+      }
+    },
     "app_shortcut_setting": {
       "extractionState": "manual",
       "localizations": {
@@ -6280,25 +6336,60 @@
         }
       }
     },
+    "local_ocr.manga.language_guidance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Japanese manga mode recognizes Japanese only. Choose General mode for other languages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modo Manga japonés solo reconoce japonés. Para otros idiomas, elige el modo General."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جاپانی مانگا موڈ صرف جاپانی متن پہچانتا ہے۔ دوسری زبانوں کے لیے عام موڈ منتخب کریں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日漫模式仅识别日文。其他语言请选择「通用模式」。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日漫模式僅辨識日文。其他語言請選擇「通用模式」。"
+          }
+        }
+      }
+    },
     "local_ocr.manga.short": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manga"
+            "value": "Manga (Japanese only)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "漫画"
+            "value": "日漫（仅日文）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "漫畫"
+            "value": "日漫（僅限日文）"
           }
         }
       }
@@ -6309,19 +6400,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "manga-ocr-charspot-small. Japanese manga speech bubbles, vertical text supported. CC BY-NC-SA 4.0: non-commercial use only."
+            "value": "manga-ocr-charspot-small. Recognizes Japanese manga dialogue, including vertical text. Choose General mode for other languages. CC BY-NC-SA 4.0: non-commercial use only."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "manga-ocr-charspot-small，识别日文漫画对白，支持竖排。CC BY-NC-SA 4.0 许可，仅限非商业用途。"
+            "value": "manga-ocr-charspot-small，仅识别日文漫画对白，支持竖排。其他语言请选择「通用模式」。CC BY-NC-SA 4.0 许可，仅限非商业用途。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "manga-ocr-charspot-small，辨識日文漫畫對白，支援直排。CC BY-NC-SA 4.0 授權，僅限非商業用途。"
+            "value": "manga-ocr-charspot-small，僅辨識日文漫畫對白，支援直排。其他語言請選擇「通用模式」。CC BY-NC-SA 4.0 授權，僅限非商業用途。"
           }
         }
       }
@@ -6332,19 +6423,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manga (on-device)"
+            "value": "Japanese manga (on-device, Japanese only)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "漫画模式（本地）"
+            "value": "日漫模式（本地，仅限日文）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "漫畫模式（本機）"
+            "value": "日漫模式（本機，僅限日文）"
           }
         }
       }
@@ -6552,6 +6643,1944 @@
           "stringUnit": {
             "state": "translated",
             "value": "主視窗"
+          }
+        }
+      }
+    },
+    "mangadex.review.add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a region"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加选框"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增選框"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir región"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حصہ شامل کریں"
+          }
+        }
+      }
+    },
+    "mangadex.review.adjust_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the box to move it, or drag a corner to resize"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动框移动，拖动四角缩放"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖曳框移動，拖曳四角縮放"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra el marco para moverlo o una esquina para cambiar su tamaño"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باکس کو منتقل کرنے کے لیے اسے، یا سائز بدلنے کے لیے کسی کونے کو گھسیٹیں"
+          }
+        }
+      }
+    },
+    "mangadex.review.adjust_region": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust OCR box"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整识别框"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調整辨識框"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar marco de OCR"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR باکس درست کریں"
+          }
+        }
+      }
+    },
+    "mangadex.review.cancel_translation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel translation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar traducción"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمہ منسوخ کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消翻译"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消翻譯"
+          }
+        }
+      }
+    },
+    "mangadex.review.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close manga translation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar traducción de manga"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا ترجمہ بند کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭漫画翻译"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉漫畫翻譯"
+          }
+        }
+      }
+    },
+    "mangadex.review.confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate selection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译所选"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯所選"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir selección"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب حصوں کا ترجمہ کریں"
+          }
+        }
+      }
+    },
+    "mangadex.review.dock_auto_hide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-hide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خودکار چھپائیں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移开自动隐藏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移開自動隱藏"
+          }
+        }
+      }
+    },
+    "mangadex.review.dock_drag_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to move; drop near a browser edge to auto-hide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra para mover; suelta junto a un borde para ocultar automáticamente"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتقل کرنے کے لیے گھسیٹیں؛ کنارے کے قریب چھوڑنے پر خودکار چھپ جائے گا"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动调整位置，贴近浏览器边缘松手可自动隐藏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖動調整位置，貼近瀏覽器邊緣放開可自動隱藏"
+          }
+        }
+      }
+    },
+    "mangadex.review.dock_snap_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release to hide at edge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suelta para ocultar en el borde"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کنارے پر چھپانے کے لیے چھوڑیں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松手贴边隐藏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放開貼邊隱藏"
+          }
+        }
+      }
+    },
+    "mangadex.review.draw": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag around each area, then translate the boxes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可连续框选多个区域，画完后点「翻译选框」"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可連續框選多個區域，畫完後點「翻譯選框」"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca cada área y luego traduce los recuadros"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر حصہ منتخب کریں، پھر خانوں کا ترجمہ کریں"
+          }
+        }
+      }
+    },
+    "mangadex.review.empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add or select a text region"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加或选择文字框"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增或選取文字框"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade o selecciona una región"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متن کا حصہ شامل یا منتخب کریں"
+          }
+        }
+      }
+    },
+    "mangadex.review.finished": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation ready. Run the same command again to restore the original."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译完成。再次使用漫画翻译可恢复原文。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯完成。再次使用漫畫翻譯可恢復原文。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducción lista. Vuelve a usar el mismo comando para restaurar el original."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمہ تیار ہے۔ اصل متن بحال کرنے کے لیے یہی کمانڈ دوبارہ استعمال کریں۔"
+          }
+        }
+      }
+    },
+    "mangadex.review.locate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位文字"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Localizar texto"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متن تلاش کریں"
+          }
+        }
+      }
+    },
+    "mangadex.review.recognizing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading selected text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在识别文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在辨識文字"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconociendo texto"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب متن پڑھا جا رہا ہے"
+          }
+        }
+      }
+    },
+    "mangadex.review.retry_region": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate this bubble"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a traducir este bocadillo"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس مکالمے کا دوبارہ ترجمہ کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新翻译这个气泡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新翻譯這個氣泡"
+          }
+        }
+      }
+    },
+    "mangadex.review.scanning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding text on the page"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在定位文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在定位文字"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Localizando texto en la página"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحے پر متن تلاش کیا جا رہا ہے"
+          }
+        }
+      }
+    },
+    "mangadex.review.selected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regions selected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选文字框"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已選文字框"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regiones seleccionadas"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب حصے"
+          }
+        }
+      }
+    },
+    "mangadex.review.show_cached_translation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show translation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar traducción"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمہ دکھائیں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示译文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示譯文"
+          }
+        }
+      }
+    },
+    "mangadex.review.show_original": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show original"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar original"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اصل متن دکھائیں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示原文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示原文"
+          }
+        }
+      }
+    },
+    "mangadex.review.submit_regions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate boxes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译选框"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯選框"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir recuadros"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خانوں کا ترجمہ کریں"
+          }
+        }
+      }
+    },
+    "mangadex.review.toggle_region": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select or deselect this region"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择或取消选择这个框"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選取或取消選取此框"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleccionar o desmarcar esta región"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس حصے کو منتخب یا غیر منتخب کریں"
+          }
+        }
+      }
+    },
+    "mangadex.review.translate_region": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate a region"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir una región"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب حصے کا ترجمہ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补框翻译"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補框翻譯"
+          }
+        }
+      }
+    },
+    "mangadex.review.translating": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating selection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻译所选文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻譯所選文字"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduciendo selección"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب متن کا ترجمہ ہو رہا ہے"
+          }
+        }
+      }
+    },
+    "mangadex.review.translating_active %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating · %lld active"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduciendo · %lld en curso"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمہ جاری ہے · %lld فعال"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译中 · %lld 个并行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯中 · %lld 個並行"
+          }
+        }
+      }
+    },
+    "mangadex.translation.auto_page_turn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate automatically after turning the page"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻页自动翻译"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻頁自動翻譯"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir automáticamente al pasar de página"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحہ بدلنے پر خودکار ترجمہ"
+          }
+        }
+      }
+    },
+    "mangadex.translation.automation_denied": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open System Settings → Privacy & Security → Automation and allow YMtranslate to control Google Chrome / Microsoft Edge."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「系统设置 → 隐私与安全性 → 自动化」中允许 YMtranslate 控制 Google Chrome / Microsoft Edge。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「系統設定 → 隱私權與安全性 → 自動化」允許 YMtranslate 控制 Google Chrome / Microsoft Edge。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Ajustes del Sistema → Privacidad y seguridad → Automatización y permite que YMtranslate controle Google Chrome / Microsoft Edge."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سسٹم سیٹنگز → رازداری اور سیکیورٹی → آٹومیشن میں YMtranslate کو Google Chrome / Microsoft Edge کنٹرول کرنے کی اجازت دیں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.browser_error": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not connect to the current webpage in Chrome / Edge."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接到 Chrome / Edge 里的当前网页。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法連線至 Chrome / Edge 中目前的網頁。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo conectar con la página web actual de Chrome / Edge."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chrome / Edge کے موجودہ ویب صفحے سے رابطہ نہیں ہو سکا۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.browser_permission": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Chrome / Edge → View → Developer → Allow JavaScript from Apple Events and grant macOS Automation access to Chrome / Edge."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 Chrome / Edge 的「查看 → 开发者 → 允许 Apple 事件中的 JavaScript」中启用此功能，并在 macOS 允许本应用控制 Chrome / Edge。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在 Chrome / Edge 的「顯示方式 → 開發人員 → 允許來自 Apple 事件的 JavaScript」啟用此功能，並在 macOS 允許本應用程式控制 Chrome / Edge。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa Chrome / Edge → Ver → Desarrollador → Permitir JavaScript de eventos de Apple y autoriza el acceso a Chrome / Edge en Automatización de macOS."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chrome / Edge میں View → Developer → Allow JavaScript from Apple Events فعال کریں اور macOS میں Chrome / Edge کو کنٹرول کرنے کی اجازت دیں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.bubble_detection_failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not locate text on the current manga page."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前漫画页的文字定位失败。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前漫畫頁的文字定位失敗。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo localizar texto en la página actual del manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا کے موجودہ صفحے پر متن نہیں مل سکا۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.button_restore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Original"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复原文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原原文"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar original"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اصل متن بحال کریں"
+          }
+        }
+      }
+    },
+    "mangadex.translation.button_translate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمہ کریں"
+          }
+        }
+      }
+    },
+    "mangadex.translation.button_working": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译中…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯中…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduciendo…"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمہ ہو رہا ہے…"
+          }
+        }
+      }
+    },
+    "mangadex.translation.menu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate Manga on This Page"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫画翻译当前网页"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫畫翻譯目前網頁"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir manga de esta página"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موجودہ صفحے کے مانگا کا ترجمہ"
+          }
+        }
+      }
+    },
+    "mangadex.translation.no_bubbles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No translated text could be displayed with the current manga settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前漫画设置下没有可显示的译文。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前的漫畫設定下沒有可顯示的譯文。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo mostrar ninguna traducción con la configuración actual del manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا کی موجودہ ترتیبات کے ساتھ کوئی ترجمہ نہیں دکھایا جا سکا۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.no_images": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No loaded manga pages could be read. Wait for the images to load and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取当前漫画页。请等图片加载完成后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取目前的漫畫頁。請等圖片載入完成後再試。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer las páginas. Espera a que carguen las imágenes y vuelve a intentarlo."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحے نہیں پڑھے جا سکے۔ تصاویر لوڈ ہونے کے بعد دوبارہ کوشش کریں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.no_ocr_text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected OCR could not read the detected text regions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已定位文字区域，当前 OCR 未能读出。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已定位文字區域，目前的 OCR 無法辨識。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El OCR seleccionado no pudo leer las regiones de texto detectadas."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب OCR متن کے شناخت شدہ حصوں کو پڑھ نہیں سکا۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.no_translator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a service in Manga Translation settings or enable a configured custom API."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「漫画翻译」设置中选择服务，或启用已配置的自定义 API。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「漫畫翻譯」設定中選取服務，或啟用已設定的自訂 API。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un servicio en los ajustes de traducción de manga o activa una API personalizada."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا ترجمے کی ترتیبات میں سروس منتخب کریں یا حسب ضرورت API فعال کریں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.ocr_failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected OCR service could not read the detected speech bubbles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已找到气泡，但当前 OCR 服务识别失败。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已找到對話框，但目前的 OCR 服務辨識失敗。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El OCR seleccionado no pudo leer los bocadillos detectados."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب OCR سروس ملنے والے مکالموں کو پڑھ نہیں سکی۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.ocr_model": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR 模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR 模型"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo OCR"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR ماڈل"
+          }
+        }
+      }
+    },
+    "mangadex.translation.ocr_unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an available OCR service in Manga Translation settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「漫画翻译」设置中选择可用的 OCR。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「漫畫翻譯」設定中選取可用的 OCR。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un OCR disponible en los ajustes de traducción de manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا ترجمے کی ترتیبات میں دستیاب OCR منتخب کریں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.page_changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The manga page changed before translation finished. Try again on the current page."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译完成前已翻页。请在当前页重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯完成前已翻頁。請在目前頁面重試。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La página cambió antes de que terminara la traducción. Vuelve a intentarlo en la página actual."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمہ مکمل ہونے سے پہلے صفحہ بدل گیا۔ موجودہ صفحے پر دوبارہ کوشش کریں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.partial": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some regions still show their original text."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分文字区域仍显示原文。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分文字區域仍顯示原文。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunas regiones todavía muestran el texto original."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کچھ حصوں میں اب بھی اصل متن دکھ رہا ہے۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.pretranslation_progress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready ahead: {count} pages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已预载 {count} 页"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已預載 {count} 頁"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listas por delante: {count} páginas"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آگے تیار صفحات: {count}"
+          }
+        }
+      }
+    },
+    "mangadex.translation.pretranslation_waiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding the next pages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在获取后续页面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在取得後續頁面"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando las páginas siguientes"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگلے صفحات تلاش ہو رہے ہیں"
+          }
+        }
+      }
+    },
+    "mangadex.translation.prompt_unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an available AI prompt in Manga Translation settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「漫画翻译」设置中选择可用的提示词模式。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「漫畫翻譯」設定中選取可用的提示詞模式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un modo de instrucciones de IA disponible en los ajustes de traducción de manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا ترجمے کی ترتیبات میں دستیاب AI ہدایات کا موڈ منتخب کریں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original manga text restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复漫画原文。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已還原漫畫原文。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se restauró el texto original del manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا کا اصل متن بحال ہو گیا۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.return_to_chrome": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to Chrome / Edge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回 Chrome / Edge"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回 Chrome / Edge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a Chrome / Edge"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chrome / Edge پر واپس جائیں"
+          }
+        }
+      }
+    },
+    "mangadex.translation.service_error": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected OCR or translation service could not process the speech bubbles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前 OCR 或翻译服务未能处理气泡。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前的 OCR 或翻譯服務無法處理對話框。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de OCR o de traducción seleccionado no pudo procesar los bocadillos."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب OCR یا ترجمے کی سروس مکالموں پر کارروائی نہیں کر سکی۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.service_failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected translation service could not translate this text. Check the service in YMtranslate settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前翻译服务未能翻译漫画文字，请检查 YMtranslate 的漫画翻译设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前的翻譯服務無法翻譯漫畫文字，請檢查 YMtranslate 的漫畫翻譯設定。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio no pudo traducir el texto. Revisa los ajustes de traducción de manga en YMtranslate."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب سروس متن کا ترجمہ نہیں کر سکی۔ YMtranslate کی مانگا ترجمے کی ترتیبات دیکھیں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.setup_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up MangaDex translation in Chrome / Edge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启 Chrome / Edge 漫画翻译权限"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 Chrome / Edge 漫畫翻譯權限"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar la traducción de MangaDex en Chrome / Edge"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chrome / Edge میں MangaDex کا ترجمہ ترتیب دیں"
+          }
+        }
+      }
+    },
+    "mangadex.translation.translation_model": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯模型"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo de traducción"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمے کا ماڈل"
+          }
+        }
+      }
+    },
+    "mangadex.translation.translator_unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an available service in Manga Translation settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「漫画翻译」设置中选择可用的翻译服务。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「漫畫翻譯」設定中選取可用的翻譯服務。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un servicio disponible en los ajustes de traducción de manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا ترجمے کی ترتیبات میں دستیاب سروس منتخب کریں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.working": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading and translating speech bubbles…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在识别并翻译气泡…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在辨識並翻譯對話框…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo y traduciendo los bocadillos…"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مکالمے پڑھے اور ترجمہ کیے جا رہے ہیں…"
+          }
+        }
+      }
+    },
+    "mangadex.translation.wrong_page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a manga webpage in Chrome / Edge and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 Chrome / Edge 中打开漫画网页。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先在 Chrome / Edge 中開啟漫畫網頁。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre una página web de manga en Chrome / Edge y vuelve a intentarlo."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chrome / Edge میں مانگا کا ویب صفحہ کھولیں اور دوبارہ کوشش کریں۔"
+          }
+        }
+      }
+    },
+    "mangadex.websites.add_current": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Current Website to Manga List"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir este sitio a la lista de manga"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موجودہ ویب سائٹ مانگا فہرست میں شامل کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将当前网站加入漫画列表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將目前網站加入漫畫清單"
+          }
+        }
+      }
+    },
+    "mangadex.websites.added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website added to the manga list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitio añadido a la lista de manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ویب سائٹ مانگا فہرست میں شامل ہو گئی۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将当前网站加入漫画列表。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已將目前網站加入漫畫清單。"
+          }
+        }
+      }
+    },
+    "mangadex.websites.already_added": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This website is already in the manga list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este sitio ya está en la lista de manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ ویب سائٹ پہلے ہی مانگا فہرست میں ہے۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前网站已在漫画列表中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前網站已在漫畫清單中。"
           }
         }
       }
@@ -10580,43 +12609,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict does not collect crash logs or usage analytics, and does not check for updates online. Crash logs are kept only on this Mac. The text you look up is sent only to the services you enable.\n\nEasydict is open source software, if you are interested, you can check the code."
+            "value": "Easydict does not collect crash logs or usage analytics. Crash logs are kept only on this Mac. The text you look up is sent only to the services you enable.\n\nIf \"Check for updates automatically\" is on, the app reads the latest release information from GitHub once a day; no personal data or query text is sent. You can turn it off in General.\n\nEasydict is open source software, if you are interested, you can check the code."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict no recopila registros de fallos ni estadísticas de uso, y no busca actualizaciones en línea. Los registros de fallos se guardan solo en este Mac. El texto que consultas se envía únicamente a los servicios que activas.\n\nEasydict es software de código abierto; si te interesa, puedes revisar el código."
+            "value": "Easydict no recopila registros de fallos ni estadísticas de uso. Los registros de fallos se guardan solo en este Mac y el texto que buscas se envía solo a los servicios que actives.\n\nSi «Buscar actualizaciones automáticamente» está activado, la app lee una vez al día la información de la última versión en GitHub; no se envían datos personales ni consultas. Puedes desactivarlo en General.\n\nEasydict es software de código abierto; si te interesa, puedes ver el código."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict はクラッシュログや利用統計を収集せず、オンラインでのアップデート確認も行いません。クラッシュログはこの Mac にのみ保存されます。調べたテキストは、有効にしたサービスにのみ送信されます。\n\nEasydict はオープンソースソフトウェアです。興味があればコードをご覧ください。"
+            "value": "Easydict はクラッシュログや利用統計を収集しません。クラッシュログはこの Mac にのみ保存され、検索したテキストは有効にしたサービスにのみ送信されます。\n\n「アップデートを自動的に確認」がオンの場合、1 日 1 回 GitHub から最新リリース情報を読み込みます。個人データや検索内容は送信しません。「一般」でオフにできます。\n\nEasydict はオープンソースソフトウェアです。興味があればコードをご覧ください。"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict nezhromažďuje záznamy o zlyhaní ani štatistiky používania a nekontroluje aktualizácie online. Záznamy o zlyhaní sa ukladajú iba v tomto Macu. Text, ktorý vyhľadávate, sa odosiela iba službám, ktoré zapnete.\n\nEasydict je softvér s otvoreným zdrojovým kódom, ak vás zaujíma, môžete si pozrieť kód."
+            "value": "Easydict nezhromažďuje záznamy o zlyhaniach ani štatistiky používania. Záznamy o zlyhaniach zostávajú len v tomto Macu a text, ktorý vyhľadávate, sa odosiela len službám, ktoré zapnete.\n\nAk je zapnuté „Automaticky kontrolovať aktualizácie“, aplikácia raz denne načíta informácie o najnovšom vydaní z GitHubu; neodosielajú sa žiadne osobné údaje ani dopyty. Môžete to vypnúť vo Všeobecných nastaveniach.\n\nEasydict je open source softvér, ak máte záujem, môžete si pozrieť kód."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict کریش لاگز یا استعمال کے اعداد و شمار جمع نہیں کرتا، اور آن لائن اپ ڈیٹس بھی چیک نہیں کرتا۔ کریش لاگز صرف اسی میک پر محفوظ رہتے ہیں۔ آپ جو متن تلاش کرتے ہیں وہ صرف ان سروسز کو بھیجا جاتا ہے جنہیں آپ فعال کرتے ہیں۔\n\nEasydict اوپن سورس سافٹ ویئر ہے، اگر آپ دلچسپی رکھتے ہیں تو کوڈ دیکھ سکتے ہیں۔"
+            "value": "Easydict کریش لاگز یا استعمال کے اعداد و شمار جمع نہیں کرتا۔ کریش لاگز صرف اسی Mac پر رہتے ہیں اور آپ کا تلاش کیا گیا متن صرف ان سروسز کو بھیجا جاتا ہے جنہیں آپ فعال کرتے ہیں۔\n\nاگر \"خودکار طور پر اپ ڈیٹس چیک کریں\" آن ہو تو ایپ دن میں ایک بار GitHub سے تازہ ترین ریلیز کی معلومات پڑھتی ہے؛ کوئی ذاتی ڈیٹا یا تلاش کا متن نہیں بھیجا جاتا۔ آپ اسے جنرل میں بند کر سکتے ہیں۔\n\nEasydict اوپن سورس سافٹ ویئر ہے، اگر آپ دلچسپی رکھتے ہیں تو کوڈ دیکھ سکتے ہیں۔"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict 不收集崩溃日志和使用统计，也不会联网检查更新。崩溃日志只保存在本机；你查询的文字只会发送给你启用的服务。\n\nEasydict 是开源软件，如果你感兴趣，可以查看代码。"
+            "value": "Easydict 不收集崩溃日志和使用统计。崩溃日志只保存在本机；你查询的文字只会发送给你启用的服务。\n\n开启「自动检查更新」时，应用每天从 GitHub 读取一次最新版本信息，不发送任何个人数据或查询内容；可在「通用」中关闭。\n\nEasydict 是开源软件，如果你感兴趣，可以查看代码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Easydict 不收集當機記錄和使用統計，也不會連網檢查更新。當機記錄只保存在本機；你查詢的文字只會傳送給你啟用的服務。\n\nEasydict 是開源軟體，如果你感興趣，可以查看程式碼。"
+            "value": "Easydict 不收集當機記錄和使用統計。當機記錄只保存在本機；你查詢的文字只會傳送給你啟用的服務。\n\n開啟「自動檢查更新」時，應用程式每天從 GitHub 讀取一次最新版本資訊，不傳送任何個人資料或查詢內容；可在「一般」中關閉。\n\nEasydict 是開源軟體，如果你有興趣，可以查看程式碼。"
           }
         }
       }
@@ -10949,19 +12978,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shared across AI services. Switching OCR to Manga automatically activates Manga mode and restores your previous mode afterward."
+            "value": "Shared across AI services. Selecting Japanese manga OCR activates the Manga prompt. Switching away restores your previous prompt."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "所有 AI 服务共用同一套场景提示词；OCR 切到漫画模式时自动切换为漫画提示词，切出后自动恢复。"
+            "value": "所有 AI 服务共用同一套场景提示词。选择日漫 OCR 时自动使用漫画提示词，切换到其他 OCR 后恢复之前的提示词。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "所有 AI 服務共用同一套場景提示詞；OCR 切到漫畫模式時自動切換為漫畫提示詞，切出後自動恢復。"
+            "value": "所有 AI 服務共用同一套場景提示詞。選擇日漫 OCR 時自動使用漫畫提示詞，切換到其他 OCR 後恢復原先的提示詞。"
           }
         }
       }
@@ -19126,6 +21155,40 @@
         }
       }
     },
+    "service.deepl.error.rate_limited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepL returned HTTP 429 because requests are being rate-limited. Try again later."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepL 请求受到限流（HTTP 429），请稍后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepL 請求受到限流（HTTP 429），請稍後再試。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepL limitó las solicitudes (HTTP 429). Vuelve a intentarlo más tarde."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepL نے درخواستوں کی شرح محدود کر دی (HTTP 429)۔ کچھ دیر بعد دوبارہ کوشش کریں۔"
+          }
+        }
+      }
+    },
     "service.deepseek.ocr.image_model_required": {
       "extractionState": "manual",
       "localizations": {
@@ -21361,19 +23424,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To use your own vision model, click “Add AI Vision Model” below, add a “Custom OpenAI” service with an image-capable model on the Text Translation page, or install an OCR plugin. It then appears in this list."
+            "value": "Add a vision model here for text recognition, or install an OCR plugin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade aquí un modelo de visión para reconocer texto o instala un complemento de OCR."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متن کی شناخت کے لیے یہاں وژن ماڈل شامل کریں، یا OCR پلگ ان نصب کریں۔"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "接入自己的视觉模型：点下方“添加 AI 视觉模型”，或在“文本翻译”页添加填了视觉模型的“自定义 OpenAI”服务，也可以安装 OCR 插件，它们都会出现在这个列表里。"
+            "value": "在这里添加文本识别专用的视觉模型，也可以安装 OCR 插件。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "接入自己的視覺模型：點下方「新增 AI 視覺模型」，或在「文本翻譯」頁新增填了視覺模型的「自訂 OpenAI」服務，也可以安裝 OCR 外掛，它們都會出現在這個列表裡。"
+            "value": "在這裡新增文字辨識專用的視覺模型，也可以安裝 OCR 外掛。"
           }
         }
       }
@@ -21424,25 +23499,105 @@
         }
       }
     },
+    "service_page.ocr.vision.delete_confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this OCR vision model?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar este modelo de visión para OCR?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متن کی شناخت کے لیے یہ وژن ماڈل حذف کریں؟"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这个文本识别模型？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除這個文字辨識模型？"
+          }
+        }
+      }
+    },
+    "service_page.ocr.vision.edit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit OCR Vision Model"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar modelo de visión para OCR"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متن کی شناخت کے وژن ماڈل میں ترمیم کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑文本识别模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯文字辨識模型"
+          }
+        }
+      }
+    },
     "service_page.ocr.vision.hint": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Any OpenAI-compatible /chat/completions endpoint with an image-capable model works, e.g. SiliconFlow Qwen/Qwen2.5-VL-72B-Instruct. It is added to the service list switched off for translation, so it is only used for OCR; edit it later on the Text Translation page."
+            "value": "Enter the chat completions endpoint and model ID for an OpenAI-compatible service that accepts images. This configuration is used for text recognition."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce la URL de chat completions y el identificador del modelo para un servicio compatible con OpenAI que admita imágenes. Esta configuración se usa para el reconocimiento de texto."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصاویر قبول کرنے والی OpenAI کے ساتھ ہم آہنگ سروس کا چیٹ کمپلیشنز اینڈ پوائنٹ اور ماڈل آئی ڈی درج کریں۔ یہ ترتیب متن کی شناخت کے لیے استعمال ہوتی ہے۔"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "支持任何兼容 OpenAI /chat/completions、能看图的模型，例如硅基流动的 Qwen/Qwen2.5-VL-72B-Instruct。它会加入服务列表但默认不参与翻译，只用于 OCR；之后可以在“文本翻译”页修改。"
+            "value": "填写支持图片输入的 OpenAI 兼容接口地址和模型 ID。这份配置用于文本识别。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "支援任何相容 OpenAI /chat/completions、能看圖的模型，例如矽基流動的 Qwen/Qwen2.5-VL-72B-Instruct。它會加入服務列表但預設不參與翻譯，只用於 OCR；之後可以在「文本翻譯」頁修改。"
+            "value": "填寫支援圖片輸入的 OpenAI 相容介面網址與模型 ID。這份設定用於文字辨識。"
           }
         }
       }
@@ -21466,6 +23621,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "名稱"
+          }
+        }
+      }
+    },
+    "service_page.ocr.vision.save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محفوظ کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存"
           }
         }
       }
@@ -25030,43 +27219,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Applies to screenshot translation, clipboard images, and silent screenshot OCR. Codex, OpenAI, and DeepSeek require a vision-capable model. Images are sent to the selected provider."
+            "value": "Applies to screenshot translation, clipboard images, and silent screenshot OCR. Online recognition sends images to the selected provider."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se aplica a la traducción de capturas e imágenes del portapapeles y al OCR silencioso. Codex, OpenAI y DeepSeek requieren un modelo compatible con imágenes. Las imágenes se envían al proveedor seleccionado."
+            "value": "Se aplica a la traducción de capturas e imágenes del portapapeles y al OCR silencioso. El reconocimiento en línea envía las imágenes al proveedor seleccionado."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スクリーンショット翻訳、クリップボード画像の翻訳、サイレント OCR に適用されます。Codex、OpenAI、DeepSeek には画像対応モデルが必要です。画像は選択したプロバイダーに送信されます。"
+            "value": "スクリーンショット翻訳、クリップボード画像の翻訳、サイレント OCR に適用されます。オンライン認識では画像が選択したプロバイダーに送信されます。"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Platí pre preklad snímok obrazovky a obrázkov zo schránky aj pre tiché OCR snímok. Codex, OpenAI a DeepSeek vyžadujú model s podporou obrázkov. Obrázky sa odošlú vybranému poskytovateľovi."
+            "value": "Platí pre preklad snímok obrazovky a obrázkov zo schránky aj pre tiché OCR snímok. Pri online rozpoznávaní sa obrázky odošlú vybranému poskytovateľovi."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "اسکرین شاٹ کے ترجمے، کلپ بورڈ کی تصاویر اور خاموش اسکرین شاٹ OCR پر لاگو ہوتا ہے۔ Codex، OpenAI اور DeepSeek کے لیے تصاویر قبول کرنے والا ماڈل درکار ہے۔ تصاویر منتخب فراہم کنندہ کو بھیجی جاتی ہیں۔"
+            "value": "اسکرین شاٹ کے ترجمے، کلپ بورڈ کی تصاویر اور خاموش اسکرین شاٹ OCR پر لاگو ہوتا ہے۔ آن لائن شناخت تصاویر منتخب فراہم کنندہ کو بھیجتی ہے۔"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于截图翻译、剪贴板图片和静默截图 OCR。Codex、OpenAI 和 DeepSeek 需要支持图片的模型，图片会发送给所选服务。"
+            "value": "用于截图翻译、剪贴板图片和静默截图 OCR。使用在线识别时，图片会发送给所选服务。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用於截圖翻譯、剪貼簿圖片和靜默截圖 OCR。Codex、OpenAI 和 DeepSeek 需要支援圖片的模型，圖片會傳送給所選服務。"
+            "value": "用於截圖翻譯、剪貼簿圖片和靜默截圖 OCR。使用線上辨識時，圖片會傳送給所選服務。"
           }
         }
       }
@@ -26834,6 +29023,62 @@
         }
       }
     },
+    "setting.general.appearance.theme": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme Style"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマスタイル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主题风格"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主題風格"
+          }
+        }
+      }
+    },
+    "setting.general.appearance.theme.subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies to Settings, Query Window, and Manga Toolbar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定・検索ウィンドウ・マンガツールバーに適用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步应用于设置、查词窗口与漫画阅读工具栏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步套用於設定、查詞視窗與漫畫閱讀工具列"
+          }
+        }
+      }
+    },
     "setting.general.auto_copy.header": {
       "localizations": {
         "en": {
@@ -27985,6 +30230,1151 @@
           "stringUnit": {
             "state": "translated",
             "value": "已開啟 %lld 項"
+          }
+        }
+      }
+    },
+    "setting.manga.concurrency": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simultaneous translations"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时翻译数量"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時翻譯數量"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducciones simultáneas"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بیک وقت تراجم"
+          }
+        }
+      }
+    },
+    "setting.manga.concurrency_description": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum simultaneous translation requests. Setting this too high may trigger API rate limits (429), errors, slower queuing, or temporary blocks—adjust to match your provider's quota. Choose 1 to translate one region at a time."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时发出的翻译请求上限。并发过高可能触发 API 限流（429）、报错、请求排队变慢或封禁，请按服务商配额合理调整；选择 1 可逐个翻译。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時送出的翻譯請求上限。並發過高可能觸發 API 限流（429）、報錯、請求排隊變慢或封鎖，請依服務商配額合理調整；選擇 1 可逐個翻譯。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máximo de solicitudes de traducción simultáneas. Un valor demasiado alto puede provocar límites de tasa (429), errores, colas más lentas o bloqueos temporales; ajústalo según la cuota de tu proveedor. Elige 1 para traducir una región a la vez."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بیک وقت ترجمے کی درخواستوں کی زیادہ سے زیادہ تعداد۔ بہت زیادہ تعداد مقرر کرنے سے API کی حد (429)، خرابیاں، قطار میں تاخیر یا عارضی پابندی لگ سکتی ہے؛ اپنے فراہم کنندہ کے کوٹے کے مطابق ترتیب دیں۔ ایک وقت میں ایک حصہ ترجمہ کرنے کے لیے 1 منتخب کریں۔"
+          }
+        }
+      }
+    },
+    "setting.manga.follow_custom_api": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use current custom API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用当前自定义 API"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用目前的自訂 API"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar la API personalizada actual"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موجودہ حسب ضرورت API استعمال کریں"
+          }
+        }
+      }
+    },
+    "setting.manga.follow_model": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use service’s current model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用服务当前模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用服務目前的模型"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar el modelo actual del servicio"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سروس کا موجودہ ماڈل استعمال کریں"
+          }
+        }
+      }
+    },
+    "setting.manga.follow_model %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use service’s current model (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用服务当前模型（%@）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用服務目前的模型（%@）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar el modelo actual del servicio (%@)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سروس کا موجودہ ماڈل استعمال کریں (%@)"
+          }
+        }
+      }
+    },
+    "setting.manga.follow_ocr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use current OCR"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用当前 OCR"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用目前的 OCR"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar el OCR actual"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موجودہ OCR استعمال کریں"
+          }
+        }
+      }
+    },
+    "setting.manga.follow_prompt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow service settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随翻译服务设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依照翻譯服務設定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir la configuración del servicio"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سروس کی ترتیبات کی پیروی کریں"
+          }
+        }
+      }
+    },
+    "setting.manga.ocr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manga OCR"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫画 OCR"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫畫 OCR"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR de manga"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا OCR"
+          }
+        }
+      }
+    },
+    "setting.manga.pretranslation_description": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With automatic page translation on, translate available pages ahead. Long images count by section."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启翻页自动翻译后，提前翻译可读取的后续页。长图按分段计算。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟翻頁自動翻譯後，提前翻譯可讀取的後續頁。長圖按分段計算。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con la traducción automática activada, traduce por adelantado las páginas disponibles. Las imágenes largas se cuentan por secciones."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحہ بدلنے پر خودکار ترجمہ فعال ہو تو اگلے دستیاب صفحات کا پیشگی ترجمہ کریں۔ لمبی تصاویر کے حصے الگ شمار ہوتے ہیں۔"
+          }
+        }
+      }
+    },
+    "setting.manga.pretranslation_pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages to translate ahead"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预翻译页数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預翻譯頁數"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Páginas para traducir por adelantado"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیشگی ترجمے کے صفحات"
+          }
+        }
+      }
+    },
+    "setting.manga.prompt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI translation prompt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 翻译提示词模式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 翻譯提示詞模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de instrucciones de IA"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ترجمے کی ہدایات کا موڈ"
+          }
+        }
+      }
+    },
+    "setting.manga.secondary_none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不使用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不使用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کوئی نہیں"
+          }
+        }
+      }
+    },
+    "setting.manga.secondary_service": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parallel model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "并行模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "並行模型"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo paralelo"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوازی ماڈل"
+          }
+        }
+      }
+    },
+    "setting.manga.secondary_service_description": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shares the requests with the main translation service, each with its own concurrency. Pages translate faster, and one service's rate limit no longer slows reading."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与主翻译服务同时分担请求，两边各用自己的并发数。翻译和预载更快，单个服务限流时也不会拖慢阅读。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與主翻譯服務同時分擔請求，兩邊各用自己的並行數。翻譯和預載更快，單一服務限流時也不會拖慢閱讀。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparte las solicitudes con el servicio principal, cada uno con su propia concurrencia. Las páginas se traducen más rápido y el límite de un servicio ya no frena la lectura."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرکزی ترجمہ سروس کے ساتھ درخواستیں بانٹتا ہے، دونوں اپنی اپنی ہم وقتی حد کے ساتھ۔ صفحات تیزی سے ترجمہ ہوتے ہیں اور ایک سروس کی حد پڑھنے کو سست نہیں کرتی۔"
+          }
+        }
+      }
+    },
+    "setting.manga.service": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manga translation service"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫画翻译服务"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫畫翻譯服務"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio de traducción de manga"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا کے ترجمے کی سروس"
+          }
+        }
+      }
+    },
+    "setting.manga.subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the OCR, translation service, and prompt used on manga pages."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择漫画页使用的 OCR、翻译服务和提示词模式。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇漫畫頁面使用的 OCR、翻譯服務和提示詞模式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige el OCR, el servicio de traducción y el modo de instrucciones para las páginas de manga."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا کے صفحات کے لیے OCR، ترجمے کی سروس اور ہدایات منتخب کریں۔"
+          }
+        }
+      }
+    },
+    "setting.manga.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manga Translation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫画翻译"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫畫翻譯"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducción de manga"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا کا ترجمہ"
+          }
+        }
+      }
+    },
+    "setting.manga.tutorial.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow the browser: in Chrome or Edge, choose View → Developer → Allow JavaScript from Apple Events."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite el navegador: en Chrome o Edge, elige Ver → Desarrollador → Permitir JavaScript desde eventos de Apple."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブラウザを許可：Chrome または Edge のメニューで「表示 → 開発 / 管理 → Apple Events からの JavaScript を許可」を選びます。"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povoľte prehliadač: v Chrome alebo Edge zvoľte Zobraziť → Vývojár → Povoliť JavaScript z udalostí Apple."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "براؤزر کی اجازت: Chrome یا Edge میں View → Developer → Allow JavaScript from Apple Events منتخب کریں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开浏览器权限：在 Chrome 或 Edge 的菜单栏选择「查看 → 开发者 → 允许 Apple 事件中的 JavaScript」。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟瀏覽器權限：在 Chrome 或 Edge 的選單列選擇「顯示方式 → 開發人員 → 允許 Apple 事件中的 JavaScript」。"
+          }
+        }
+      }
+    },
+    "setting.manga.tutorial.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add websites: turn on the switch in Manga websites below and add the site. On a manga page you can also choose “Add current website” from the YMtranslate menu bar menu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade sitios: activa el interruptor en Sitios de manga más abajo y añade el sitio. En una página de manga también puedes usar «Añadir sitio actual» en el menú de YMtranslate de la barra de menús."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイトを追加：下の「マンガサイトのドメイン」でスイッチをオンにしてサイトを追加します。マンガのページでメニューバーの YMtranslate メニューから現在のサイトを追加することもできます。"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pridajte stránky: nižšie v časti Stránky s mangou zapnite prepínač a pridajte stránku. Na stránke s mangou môžete použiť aj „Pridať aktuálnu stránku“ v ponuke YMtranslate na lište."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ویب سائٹس شامل کریں: نیچے مانگا ویب سائٹس میں سوئچ آن کر کے سائٹ شامل کریں۔ مانگا صفحے پر مینو بار کے YMtranslate مینو سے موجودہ سائٹ بھی شامل کر سکتے ہیں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加网站：在下方「漫画网站域名」中打开开关并添加漫画网站；也可以在漫画页面从菜单栏 YMtranslate 菜单选择「将当前网站加入漫画列表」。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入網站：在下方「漫畫網站網域」中開啟開關並加入漫畫網站；也可以在漫畫頁面從選單列 YMtranslate 選單選擇「將目前網站加入漫畫清單」。"
+          }
+        }
+      }
+    },
+    "setting.manga.tutorial.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate: open a reading page and a Translate button appears on it. You can also use the “Translate manga on this page” shortcut or menu item. The first time, allow YMtranslate to control the browser when macOS asks."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduce: abre una página de lectura y aparecerá el botón Traducir. También puedes usar el atajo o el menú «Traducir el manga de esta página». La primera vez, permite que YMtranslate controle el navegador cuando macOS lo pida."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻訳：マンガの閲覧ページを開くと「翻訳」ボタンが表示されます。「このページのマンガを翻訳」のショートカットやメニューも使えます。初回は macOS のダイアログで YMtranslate にブラウザの制御を許可してください。"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prekladajte: otvorte stránku na čítanie a zobrazí sa tlačidlo Preložiť. Môžete použiť aj skratku alebo položku ponuky „Preložiť mangu na tejto stránke“. Prvýkrát povoľte YMtranslate ovládať prehliadač, keď sa macOS spýta."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمہ کریں: مطالعے کا صفحہ کھولیں تو اس پر ترجمہ کا بٹن آ جائے گا۔ \"اس صفحے کی مانگا کا ترجمہ\" شارٹ کٹ یا مینو بھی استعمال کر سکتے ہیں۔ پہلی بار macOS پوچھے تو YMtranslate کو براؤزر کنٹرول کرنے دیں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始翻译：打开漫画阅读页，页面上会出现「翻译」按钮；也可以用「漫画翻译当前网页」快捷键或菜单。第一次使用时，请在 macOS 弹窗中允许 YMtranslate 控制浏览器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始翻譯：打開漫畫閱讀頁，頁面上會出現「翻譯」按鈕；也可以用「漫畫翻譯目前網頁」快速鍵或選單。第一次使用時，請在 macOS 彈窗中允許 YMtranslate 控制瀏覽器。"
+          }
+        }
+      }
+    },
+    "setting.manga.tutorial.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick OCR and translation: for Japanese manga use the local Manga model (download it in Services → OCR); use General for other languages. Turn on auto translation when turning pages in the toolbar and set pages to pre-translate to get later pages ready."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige OCR y traducción: para manga japonés usa el modelo local Manga (descárgalo en Servicios → OCR); para otros idiomas usa General. Activa la traducción al pasar página en la barra y define las páginas a pretraducir."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "認識と翻訳を選ぶ：日本語のマンガはローカルの「マンガモード」（「サービス → テキスト認識」でダウンロード）、それ以外は「汎用モード」がおすすめです。ツールバーでページ送り時の自動翻訳をオンにし、先読みページ数を設定すると後のページも先に翻訳できます。"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyberte OCR a preklad: pre japonskú mangu použite lokálny model Manga (stiahnite ho v Službách → OCR), pre iné jazyky Všeobecný. Na lište zapnite automatický preklad pri listovaní a nastavte počet vopred prekladaných strán."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OCR اور ترجمہ منتخب کریں: جاپانی مانگا کے لیے مقامی مانگا ماڈل (خدمات → OCR میں ڈاؤن لوڈ کریں)، دوسری زبانوں کے لیے جنرل استعمال کریں۔ ٹول بار میں صفحہ پلٹنے پر خودکار ترجمہ آن کریں اور پیشگی ترجمے کے صفحات طے کریں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择识别和翻译：日文漫画建议用「日漫模式」本地模型（在「服务 → 文本识别」下载），其他语言用「通用模式」。打开工具栏的「翻页自动翻译」，并设置预翻译页数，可以提前翻译后面的页面。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇辨識與翻譯：日文漫畫建議用「日漫模式」本機模型（在「服務 → 文字辨識」下載），其他語言用「通用模式」。開啟工具列的「翻頁自動翻譯」並設定預翻譯頁數，可以提前翻譯後面的頁面。"
+          }
+        }
+      }
+    },
+    "setting.manga.tutorial.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix results: draw a box around missed bubbles to translate them, adjust a box that is off, retranslate a bubble you don’t like, and show the original to compare."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrige resultados: dibuja un recuadro sobre los globos omitidos, ajusta los recuadros desplazados, vuelve a traducir un globo y muestra el original para comparar."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結果を直す：見落とした吹き出しは枠を描いて翻訳し、ずれた枠は調整し、気に入らない訳は再翻訳できます。「原文を表示」で元の画像と見比べられます。"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opravte výsledky: nakreslite rámik okolo vynechaných bublín, upravte nepresné rámiky, bublinu preložte znova a zobrazte originál na porovnanie."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نتائج درست کریں: چھوٹ جانے والے ببلز کے گرد خانہ بنا کر ترجمہ کریں، غلط خانہ درست کریں، ناپسند ترجمہ دوبارہ کریں، اور موازنے کے لیے اصل دکھائیں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正结果：漏掉的气泡用「补框翻译」框选，识别框不准时用「调整识别框」，译文不满意点「重新翻译这个气泡」，「显示原文」可以对照原图。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正結果：漏掉的對話框用「補框翻譯」框選，辨識框不準時用「調整辨識框」，譯文不滿意點「重新翻譯這個對話框」，「顯示原文」可以對照原圖。"
+          }
+        }
+      }
+    },
+    "setting.manga.tutorial.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New to manga translation? Follow these steps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Primera vez con la traducción de manga? Sigue estos pasos."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初めてマンガ翻訳を使う場合は、次の手順で設定してください。"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prekladáte mangu prvýkrát? Postupujte podľa týchto krokov."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پہلی بار مانگا ترجمہ استعمال کر رہے ہیں؟ یہ مراحل اپنائیں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一次用漫画翻译？按下面几步设置即可。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一次用漫畫翻譯？照下面幾步設定即可。"
+          }
+        }
+      }
+    },
+    "setting.manga.tutorial.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo usar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い方"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ako používať"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعمال کا طریقہ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用教程"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用教學"
+          }
+        }
+      }
+    },
+    "setting.manga.unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected option unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选项目不可用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選項目無法使用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La opción seleccionada no está disponible"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتخب اختیار دستیاب نہیں"
+          }
+        }
+      }
+    },
+    "setting.manga.websites.domain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domain or website URL"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dominio o URL del sitio"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ڈومین یا ویب سائٹ کا پتہ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "域名或网址"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網域或網址"
+          }
+        }
+      }
+    },
+    "setting.manga.websites.empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No domains added"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay dominios añadidos"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کوئی ڈومین شامل نہیں ہے"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有添加域名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未新增網域"
+          }
+        }
+      }
+    },
+    "setting.manga.websites.enabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Manga Translation Button Automatically"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar automáticamente el botón de traducción de manga"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا ترجمے کا بٹن خودکار طور پر دکھائیں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动显示漫画翻译按钮"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動顯示漫畫翻譯按鈕"
+          }
+        }
+      }
+    },
+    "setting.manga.websites.footer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The button appears on reading pages in Chrome / Edge for listed domains and their subdomains. You can add the current website from the YMtranslate menu bar menu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El botón aparece en las páginas de lectura de Chrome / Edge en los dominios de la lista y sus subdominios. Puedes añadir el sitio actual desde el menú de YMtranslate en la barra de menús."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ بٹن Chrome / Edge میں فہرست کے ڈومین اور ان کے ذیلی ڈومین کے مطالعے کے صفحات پر ظاہر ہوتا ہے۔ موجودہ ویب سائٹ YMtranslate کے مینیو بار مینیو سے شامل کر سکتے ہیں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Chrome / Edge 打开列表中网站的漫画阅读页时显示按钮，包含子域名。也可以从菜单栏的 YMtranslate 菜单添加当前网站。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Chrome / Edge 開啟清單中網站的漫畫閱讀頁時顯示按鈕，包含子網域。也可以從選單列的 YMtranslate 選單新增目前的網站。"
+          }
+        }
+      }
+    },
+    "setting.manga.websites.remove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Domain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar dominio"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ڈومین ہٹائیں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除域名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除網域"
+          }
+        }
+      }
+    },
+    "setting.manga.websites.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manga Website Domains"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dominios de sitios de manga"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانگا ویب سائٹس کے ڈومین"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫画网站域名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫畫網站網域"
           }
         }
       }
@@ -32972,6 +36362,190 @@
           "stringUnit": {
             "state": "translated",
             "value": "不支援的服務類型"
+          }
+        }
+      }
+    },
+    "update.auto_check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检查更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動檢查更新"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを自動的に確認"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar actualizaciones automáticamente"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky kontrolovať aktualizácie"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خودکار طور پر اپ ڈیٹس چیک کریں"
+          }
+        }
+      }
+    },
+    "update.auto_check.subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once a day, reads the latest release on GitHub. Nothing about you or your queries is sent."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天从 GitHub 读取一次最新版本信息，不发送任何个人或查询数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天從 GitHub 讀取一次最新版本資訊，不傳送任何個人或查詢資料。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 日 1 回 GitHub の最新リリース情報を読み込みます。個人情報や検索内容は送信しません。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una vez al día lee la última versión en GitHub. No se envía nada sobre ti ni tus consultas."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raz denne načíta najnovšie vydanie z GitHubu. Nič o vás ani vašich dopytoch sa neodosiela."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دن میں ایک بار GitHub سے تازہ ترین ریلیز پڑھتا ہے۔ آپ یا آپ کی تلاش کے بارے میں کچھ نہیں بھیجا جاتا۔"
+          }
+        }
+      }
+    },
+    "update.check_now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを確認"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar actualizaciones"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolovať aktualizácie"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپ ڈیٹس چیک کریں"
+          }
+        }
+      }
+    },
+    "update.check_now_menu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを確認…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar actualizaciones…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolovať aktualizácie…"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپ ڈیٹس چیک کریں…"
           }
         }
       }

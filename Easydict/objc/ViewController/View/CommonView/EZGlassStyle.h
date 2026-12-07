@@ -54,6 +54,12 @@ typedef NS_ENUM(NSInteger, EZGlassChipTone) {
 /// Readable foreground color matching the given chip tone for the current appearance.
 + (NSColor *)chipTextColorForTone:(EZGlassChipTone)tone isDarkMode:(BOOL)isDarkMode;
 
+/// Base paper color for a Manga Ink window.
++ (NSColor *)windowPaperColorForDarkMode:(BOOL)isDarkMode;
+
+/// Crisp hard offset shadow color for Manga Ink comic cards and pills.
++ (NSColor *)mangaHardShadowColorForDarkMode:(BOOL)isDarkMode;
+
 /// One spring spin of the view around its center, for a symmetric icon such as the swap arrows.
 + (void)animateSpin:(NSView *)view;
 

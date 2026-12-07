@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import Defaults
 import SwiftUI
 
 // MARK: - SettingSidebar
@@ -15,6 +16,7 @@ struct SettingSidebar: View {
     // MARK: Internal
 
     let selection: SettingPage
+    let revealRevision: Int?
     /// Off while shortcuts can be recorded, so ⌘F stays available to the recorder.
     var allowsSearchShortcut = true
     let onSelect: (SettingPage) -> ()
@@ -46,6 +48,18 @@ struct SettingSidebar: View {
             }
         }
         .background {
+            if appTheme == .mangaInk {
+                MangaInkPalette.sidebarBackground(for: colorScheme)
+                    .ignoresSafeArea()
+                    .overlay(alignment: .trailing) {
+                        Rectangle()
+                            .fill(MangaInkPalette.border(for: colorScheme).opacity(0.28))
+                            .frame(width: 1.5)
+                            .ignoresSafeArea()
+                    }
+            }
+        }
+        .background {
             if allowsSearchShortcut {
                 Button("setting.search.placeholder") {
                     focusRequest += 1
@@ -66,18 +80,26 @@ struct SettingSidebar: View {
     @State private var matches: [SettingSearchIndex.Match] = []
     @State private var index = SettingSearchIndex()
     @State private var focusRequest = 0
+    @Environment(\.colorScheme) private var colorScheme
+
+    @Default(.appTheme) private var appTheme
 
     /// Pure SwiftUI sidebar list driven directly by `selection` so AppKit's NSOutlineView
     /// can never hold a second selection state that desyncs from the detail column on rapid clicks.
     private var pageList: some View {
         ScrollViewReader { proxy in
-            ScrollView {
+            ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(SettingPageGroup.sidebar) { group in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(group.titleKey)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.secondary)
+                                .font(.system(
+                                    size: 11,
+                                    weight: appTheme == .mangaInk ? .bold : .semibold,
+                                    design: appTheme == .mangaInk ? .rounded : .default
+                                ))
+                                .foregroundStyle(appTheme == .mangaInk ? MangaInkPalette
+                                    .secondaryInk(for: colorScheme) : Color.secondary)
                                 .padding(.horizontal, 10)
                                 .padding(.bottom, 2)
 
@@ -93,11 +115,18 @@ struct SettingSidebar: View {
                 .padding(.horizontal, 10)
                 .padding(.top, 4)
                 .padding(.bottom, 12)
+                .mangaSettingsScroller(
+                    enabled: appTheme == .mangaInk,
+                    colorScheme: colorScheme,
+                    backdrop: MangaInkPalette.sidebarBackground(for: colorScheme)
+                )
             }
-            .onChange(of: selection) { newPage in
-                withAnimation(.easeInOut(duration: 0.16)) {
-                    proxy.scrollTo(newPage, anchor: .center)
-                }
+            .task(id: revealRevision) {
+                guard revealRevision != nil else { return }
+                // Search replaces its results with this list. Wait for the rows to be laid out.
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                proxy.scrollTo(selection)
             }
         }
     }
@@ -107,7 +136,7 @@ struct SettingSidebar: View {
             SettingEmptyState(glyph: .search, tint: .slate, title: "setting.search.empty")
             Spacer()
         } else {
-            ScrollView {
+            ScrollView(.vertical, showsIndicators: false) {
                 LazyVStack(spacing: 2) {
                     ForEach(matches) { match in
                         SettingSearchResultRow(match: match) {
@@ -117,6 +146,11 @@ struct SettingSidebar: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
+                .mangaSettingsScroller(
+                    enabled: appTheme == .mangaInk,
+                    colorScheme: colorScheme,
+                    backdrop: MangaInkPalette.sidebarBackground(for: colorScheme)
+                )
             }
         }
     }
@@ -180,14 +214,23 @@ private struct SettingSidebarRow: View {
     let action: () -> ()
 
     var body: some View {
+        let isMangaInk = appTheme == .mangaInk
         Button(action: action) {
             HStack(spacing: 8) {
                 SettingIconTile(glyph: page.glyph, tint: page.tint, size: 23)
                     .scaleEffect(isSelected ? 1.08 : 1)
                     .animation(SettingMotion.bounce, value: isSelected)
                 Text(page.titleKey)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .font(.system(
+                        size: 13,
+                        weight: isSelected ? (isMangaInk ? .bold : .semibold) : (isMangaInk ? .medium : .regular),
+                        design: isMangaInk ? .rounded : .default
+                    ))
+                    .foregroundStyle(
+                        isSelected
+                            ? (isMangaInk ? MangaInkPalette.invertedInk(for: colorScheme) : Color.white)
+                            : (isMangaInk ? MangaInkPalette.ink(for: colorScheme) : Color.primary)
+                    )
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
@@ -195,16 +238,44 @@ private struct SettingSidebarRow: View {
             .padding(.vertical, 5)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(
-                        isSelected
-                            ? Color.accentColor
-                            : (isHovered ? Color.primary.opacity(0.06) : Color.clear)
-                    )
+                let shape = RoundedRectangle(cornerRadius: isMangaInk ? 8 : 7, style: .continuous)
+                if isMangaInk {
+                    ZStack {
+                        if isSelected {
+                            shape
+                                .fill(MangaInkPalette.accent(for: colorScheme))
+                                .offset(x: 2.5, y: 2.5)
+                        }
+                        shape
+                            .fill(
+                                isSelected
+                                    ? MangaInkPalette.ink(for: colorScheme)
+                                    : (isHovered ? MangaInkPalette.cardPaper(for: colorScheme) : Color.clear)
+                            )
+                    }
+                } else {
+                    shape
+                        .fill(
+                            isSelected
+                                ? Color.accentColor
+                                : (isHovered ? Color.primary.opacity(0.06) : Color.clear)
+                        )
+                }
+            }
+            .overlay {
+                if isMangaInk, isSelected || isHovered {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(
+                            MangaInkPalette.border(for: colorScheme),
+                            lineWidth: isSelected ? 1.5 : 1.25
+                        )
+                        .allowsHitTesting(false)
+                }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
             isHovered = hovering
         }
@@ -213,6 +284,9 @@ private struct SettingSidebarRow: View {
     // MARK: Private
 
     @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    @Default(.appTheme) private var appTheme
 }
 
 // MARK: - SettingSearchResultRow
@@ -243,8 +317,23 @@ private struct SettingSearchResultRow: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
             .background {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.primary.opacity(isHovered ? 0.08 : 0))
+                let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+                if appTheme == .mangaInk {
+                    ZStack {
+                        if isHovered {
+                            shape
+                                .fill(MangaInkPalette.hardShadow(for: colorScheme))
+                                .offset(x: 2, y: 2)
+                            shape
+                                .fill(MangaInkPalette.cardPaper(for: colorScheme))
+                            shape
+                                .strokeBorder(MangaInkPalette.border(for: colorScheme), lineWidth: 1.25)
+                        }
+                    }
+                } else {
+                    shape
+                        .fill(Color.primary.opacity(isHovered ? 0.08 : 0))
+                }
             }
             .contentShape(Rectangle())
         }
@@ -257,4 +346,7 @@ private struct SettingSearchResultRow: View {
     // MARK: Private
 
     @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    @Default(.appTheme) private var appTheme
 }

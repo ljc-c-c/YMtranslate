@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.log
+# Icons and the Arm64 Visual C++ runtime used by electron-builder (the root ignores build/).
+!build/

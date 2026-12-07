@@ -13,6 +13,7 @@
 
 @property (nonatomic, strong) NSTextField *textField;
 @property (nonatomic, strong) NSImageView *imageView;
+@property (nonatomic, strong) NSImageView *badgeView;
 
 @end
 
@@ -42,7 +43,9 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
         [self addSubview:imageView];
         imageView.image = [EZGlassStyle symbolImage:@"chevron.down" pointSize:8 weight:NSFontWeightBold];
         imageView.imageScaling = NSImageScaleProportionallyDown;
-        imageView.contentTintColor = NSColor.secondaryLabelColor;
+        [imageView executeOnAppearanceChange:^(NSImageView *view, BOOL isDarkMode) {
+            view.contentTintColor = [EZGlassStyle iconTintColor:isDarkMode];
+        }];
     }];
     
     self.textField = [NSTextField mm_make:^(NSTextField *_Nonnull textField) {
@@ -59,6 +62,12 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
         } dark:^(NSTextField *label) {
             label.textColor = [NSColor ez_resultTextDarkColor];
         }];
+    }];
+
+    // Language badge after the name, the same tile as in the settings language pickers.
+    self.badgeView = [NSImageView mm_make:^(NSImageView *_Nonnull imageView) {
+        [self addSubview:imageView];
+        imageView.imageScaling = NSImageScaleProportionallyUpOrDown;
     }];
 }
 
@@ -80,15 +89,24 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
         CGFloat leftOffset = 3;
         padding += leftOffset;
         make.left.equalTo(self.imageView.mas_right).offset(leftOffset);
-        
-        CGFloat rightOffset = 3;
-        padding += rightOffset;
-        make.right.equalTo(self).offset(-rightOffset);
         make.centerY.equalTo(self);
         make.width.mas_equalTo(textFieldWidth);
     }];
-    
-    CGFloat width = padding + imageViewWidth + textFieldWidth;
+
+    CGSize badgeSize = CGSizeMake(18, 16);
+    [self.badgeView mas_remakeConstraints:^(MASConstraintMaker *make) {
+        CGFloat leftOffset = 3;
+        padding += leftOffset;
+        make.left.equalTo(self.textField.mas_right).offset(leftOffset);
+
+        CGFloat rightOffset = 6;
+        padding += rightOffset;
+        make.right.equalTo(self).offset(-rightOffset);
+        make.centerY.equalTo(self);
+        make.size.mas_equalTo(badgeSize);
+    }];
+
+    CGFloat width = padding + imageViewWidth + textFieldWidth + badgeSize.width;
     _buttonWidth = width;
     
     [self mas_updateConstraints:^(MASConstraintMaker *make) {
@@ -107,7 +125,6 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
     NSMutableArray<EZPopupMenuItem *> *items = [NSMutableArray arrayWithCapacity:languages.count];
     for (EZLanguage language in languages) {
         NSString *languageName = [languageManager showingLanguageName:language];
-        NSString *languageFlag = [languageManager languageFlagEmoji:language];
 
         if ([language isEqualToString:EZLanguageAuto]) {
             if (EZI18nHelper.shared.isSimplifiedChineseLocalize && self.autoChineseSelectedTitle.length) {
@@ -115,9 +132,10 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
             }
         }
 
-        NSString *languageNameWithFlag = [NSString stringWithFormat:@"%@ %@", languageFlag, languageName];
-        [items addObject:[[EZPopupMenuItem alloc] initWithTitle:languageNameWithFlag
-                                                         checked:[language isEqualToString:self.selectedLanguage]]];
+        EZPopupMenuItem *item = [[EZPopupMenuItem alloc] initWithTitle:languageName
+                                                               checked:[language isEqualToString:self.selectedLanguage]];
+        item.image = [languageManager languageBadgeImage:language];
+        [items addObject:item];
     }
     mm_weakify(self);
     [EZPopupMenu showItems:items fromView:self onSelect:^(NSInteger index) {
@@ -139,7 +157,7 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
     EZLanguageManager *languageManager = EZLanguageManager.shared;
     if (selectedLanguage && [languageManager languageModelFromLanguage:selectedLanguage]) {
         NSString *languageName = [languageManager showingLanguageName:selectedLanguage];
-        NSString *languageFlag = [languageManager languageFlagEmoji:selectedLanguage];
+        EZLanguage badgeLanguage = selectedLanguage;
         
         NSString *toolTip = nil;
         
@@ -147,15 +165,14 @@ DefineMethodMMMake_m(EZSelectLanguageButton);
             if (EZI18nHelper.shared.isSimplifiedChineseLocalize && self.autoChineseSelectedTitle.length) {
                 languageName = self.autoChineseSelectedTitle;
             }
-            languageFlag = [languageManager languageFlagEmoji:self.autoSelectedLanguage];
+            badgeLanguage = self.autoSelectedLanguage;
             
             if (![self.autoSelectedLanguage isEqualToString:EZLanguageAuto]) {
                 toolTip = [languageManager showingLanguageName:self.autoSelectedLanguage];
             }
         }
-        NSString *languageNameWithFlag = [NSString stringWithFormat:@"%@ %@", languageName, languageFlag];
-        
-        self.textField.stringValue = languageNameWithFlag;
+        self.textField.stringValue = languageName;
+        self.badgeView.image = [languageManager languageBadgeImage:badgeLanguage];
         self.toolTip = toolTip;
 
         [self setNeedsUpdateConstraints:YES];

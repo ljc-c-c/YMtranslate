@@ -7,6 +7,8 @@
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-black?logo=apple" alt="macOS 13+">
     <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-555" alt="Apple Silicon">
+    <img src="https://img.shields.io/badge/iOS-17%2B-black?logo=apple" alt="iOS 17+">
+    <img src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows" alt="Windows 10/11">
   </p>
   <p>English &nbsp;|&nbsp; <a href="./README_ZH.md">中文</a></p>
 </div>
@@ -22,6 +24,31 @@ and see results from several dictionaries, translators and AI services at once, 
 Youdao in the screenshots above.
 
 ## ✨ Highlights
+
+### Manga web translation (new in 1.4.0)
+
+Reading MangaDex or another manga site in Chrome, YMtranslate translates the speech bubbles and puts the text back in place:
+
+- **Bubbles found on your Mac**: Comic Text Detector finds the lettering and BubblePop the balloon shapes; the chosen OCR (General,
+  Manga or Apple) reads each one and your translation service translates it. The translation is laid out to the balloon's outline,
+  over the original lettering painted out with the page's own background.
+- **Translate after page turn + pages ahead**: the next page is translated as you turn to it, and the following pages are
+  translated in advance, so they are ready when you get there.
+- **Fast**: bubbles of a page go out in grouped requests, several at once, optionally shared with a second "parallel" service.
+- **Fixable**: retranslate a single bubble, adjust its box, or draw boxes by hand for text the detector missed.
+- Pick the OCR, translation service and prompt in **Settings → Manga Translation**, and list the sites that show the toolbar
+  automatically. Chrome needs **View → Developer → Allow JavaScript from Apple Events** the first time.
+
+### iPhone / iPad app (new in 1.4.0)
+
+The same manga translation on your phone: the app opens MangaDex in its own browser and uses the same detectors, OCR models,
+translation services and prompts as the Mac app, with every model running on the device.
+
+- Full screen like MangaDex added to the Home Screen; a Safari-style bar appears when you scroll back up or long-press, and hides
+  itself again.
+- Tap a translated bubble for Show original / Retranslate / Adjust box; taps elsewhere turn the page as usual.
+- Bilibili Translate works out of the box with no key; add any OpenAI-compatible API, with its key kept in the Keychain.
+- See Installation below; the source is in [`iOS/`](./iOS).
 
 ### Offline OCR models that read better than the system OCR
 
@@ -68,6 +95,21 @@ Click **OCR: Manga ▾** at the bottom of the translation window to switch betwe
 
 Requires macOS 13.0 or later; release builds are Apple Silicon only.
 
+The app checks for updates automatically (turn it off in **Settings → General**), or choose **Check for Updates…** in the menu bar.
+
+### Windows
+
+Download `YMtranslate-x.y.z-x64.exe` (Intel/AMD) or `YMtranslate-x.y.z-arm64.exe` (Snapdragon and other Arm devices) from
+[Releases](https://github.com/ljc-c-c/YMtranslate/releases) and install it; a portable `.zip` is also available. Runs on Windows 10/11;
+the installed version updates itself. Manga web translation uses the bundled extension in Chrome or Edge; see
+**Settings → Manga Translation → How to use**.
+
+### iPhone / iPad
+
+Download `YMtranslate-iOS-x.y.z-unsigned.ipa` from [Releases](https://github.com/ljc-c-c/YMtranslate/releases). It is unsigned: sign it with your
+own Apple ID when installing, for example with Sideloadly or AltStore. Apps signed with a free Apple ID must be re-signed after
+7 days. Runs on iPhone and iPad with iOS 17 or later.
+
 ## ⌨️ Usage
 
 | Action | Default shortcut | Description |
@@ -93,6 +135,23 @@ but local OCR models are unavailable.
 The script signs with the first valid Apple Development certificate in your keychain and falls back to ad-hoc signing. To sign
 with your own team in Xcode, create an untracked `Easydict.local.xcconfig` containing `DEVELOPMENT_TEAM = <your team ID>`.
 
+The iOS app lives in [`iOS/`](./iOS):
+
+```bash
+cd iOS
+scripts/bootstrap.sh       # fetch ONNX Runtime and the OCR models, copy the detectors, generate the project with xcodegen
+scripts/build-ipa.sh       # build the unsigned build/YMtranslate-x.y.z.ipa
+```
+
+The Windows app (Electron) lives in [`windows/`](./windows); see its README:
+
+```bash
+cd windows
+npm install
+npm start                  # run in development
+npm run dist               # build the x64 installer; npm run dist:arm64 for Arm
+```
+
 More guides are in [`docs/user-docs`](./docs/user-docs/en/GUIDE.md). They come from Easydict; "Easydict" there means this app, and
 the URL scheme is now `ymtranslate://`.
 
@@ -108,7 +167,10 @@ license and copyright notices and publish your modified source under the same li
 - Screenshot capture is based on [Capture-Screen-For-Multi-Screens-On-Mac](https://github.com/isee15/Capture-Screen-For-Multi-Screens-On-Mac)
   by [isee15](https://github.com/isee15).
 - Mouse selection was inspired by [PopClip](https://pilotmoon.com/popclip/).
-- Local OCR models are downloaded in the app, not bundled: general mode uses [PaddleOCR PP-OCRv5](https://github.com/PaddlePaddle/PaddleOCR)
+- Manga web translation finds text with [Comic Text Detector](https://github.com/dmMaze/comic-text-detector) (GPL-3.0) and
+  balloons with BubblePop (Apache-2.0); both models ship with the app, with their notices in
+  [`Easydict/Swift/Feature/MangaDex/`](./Easydict/Swift/Feature/MangaDex).
+- The Mac app downloads its local OCR models in the app rather than bundling them (the iOS package includes the same models): general mode uses [PaddleOCR PP-OCRv5](https://github.com/PaddlePaddle/PaddleOCR)
   (Apache-2.0), manga mode uses manga-ocr-charspot-small (**CC BY-NC-SA 4.0, non-commercial use only**). Inference runs on
   [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT); see [`ThirdPartyLicenses/onnxruntime`](./ThirdPartyLicenses/onnxruntime).
 - Other third-party licenses are listed in the app under About → Acknowledgements.

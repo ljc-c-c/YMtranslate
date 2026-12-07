@@ -15,7 +15,8 @@
 #   2. Renames the app to YMtranslate (CFBundleName and CFBundleDisplayName, incl. localizations).
 #      Safe because String+EncryptAES.swift now pins its key to "Easydict" instead of CFBundleName.
 #   3. Own bundle ID / URL scheme (com.ymtranslate.app, ymtranslate://), so it does not clash
-#      with the official Easydict. The app has no auto-update, crash reporting or analytics.
+#      with the official Easydict. Updates come from YMtranslate's own GitHub releases (Sparkle,
+#      EdDSA-signed appcast); there is no crash reporting or analytics.
 #   4. Strips debug symbols and drops Intel code (Apple Silicon only): ~280 MB -> ~80 MB.
 #   5. Moves the previous /Applications/YMtranslate.app to the Trash and installs the new one.
 set -euo pipefail
@@ -205,9 +206,9 @@ fi
 touch "$DEST" "$DEST/Contents" "$DEST/Contents/Info.plist"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST"
 
-# Clean up settings of the removed crash reporting, analytics and update features.
-for key in EZConfiguration_kAllowCrashLogKey EZConfiguration_kAllowAnalyticsKey EZConfiguration_kIncludeBetaUpdatesKey \
-  SUEnableAutomaticChecks SUAutomaticallyUpdate SUHasLaunchedBefore SULastCheckTime SUUpdateGroupIdentifier; do
+# Clean up settings of the removed crash reporting and analytics features. Sparkle's own keys
+# (SUEnableAutomaticChecks, SULastCheckTime, ...) belong to the in-app updater again and stay.
+for key in EZConfiguration_kAllowCrashLogKey EZConfiguration_kAllowAnalyticsKey EZConfiguration_kIncludeBetaUpdatesKey; do
   defaults delete "$BUNDLE_ID" "$key" >/dev/null 2>&1 || true
 done
 

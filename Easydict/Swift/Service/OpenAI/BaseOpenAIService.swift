@@ -185,7 +185,7 @@ public class BaseOpenAIService: StreamService {
     func openAIChatQuery(messages: [OpenAIChatMessage]) -> ChatQuery {
         ChatQuery(
             messages: messages,
-            model: model,
+            model: translationRequestModel,
             reasoningEffort: reasoningEffort
         )
     }

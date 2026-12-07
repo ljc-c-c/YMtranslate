@@ -98,7 +98,7 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
     CGFloat margin = EZHorizontalCellSpacing_10;
     CGFloat topOffset = EZTitlebarHeight_28 - self.buttonWidth;
     
-    [self.pinButton mas_makeConstraints:^(MASConstraintMaker *make) {
+    [self.pinButton mas_remakeConstraints:^(MASConstraintMaker *make) {
         make.width.height.mas_equalTo(self.buttonWidth);
         make.left.inset(margin);
         make.top.equalTo(self).offset(topOffset);

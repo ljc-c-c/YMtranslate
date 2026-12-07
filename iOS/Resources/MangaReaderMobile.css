@@ -1,0 +1,502 @@
+/*
+ * iPhone / iPad styling for the reader UI drawn by MangaDexReader.js (shared with the Mac app).
+ * Warm Claude-inspired paper/charcoal surfaces with a single solid terracotta accent, native Apple
+ * HIG hairlines and critically-damped motion — zero blue-purple gradients or harsh bounce.
+ *
+ * Every control stays: translate / restore, progress, pages ready ahead, OCR model, translation
+ * model, auto translate after page turn, add region and cancel.
+ */
+
+/* A long press on the page does not trigger the browser image save callout. */
+html.ym-ios img { -webkit-touch-callout: none; }
+
+/* ---------- Design tokens ---------- */
+html.ym-ios #ym-reader-tools, html.ym-ios .ym-model-menu, html.ym-ios .ym-reader-notice,
+html.ym-ios .ym-region-action, html.ym-ios .ym-region-view {
+    --g-bg: rgba(250, 249, 245, .90);
+    --g-solid: #ffffff;
+    --g-line: rgba(20, 20, 19, .10);
+    --g-text: #141413;
+    --g-sub: #5e5c56;
+    --g-fill: rgba(20, 20, 19, .065);
+    --g-fill-strong: rgba(20, 20, 19, .13);
+    --g-accent: #c96442;
+    --g-accent-active: #b55535;
+    --g-accent-soft: rgba(201, 100, 66, .12);
+    --g-shadow: 0 10px 28px rgba(20, 20, 19, .12), 0 2px 6px rgba(20, 20, 19, .05);
+    --g-ease: cubic-bezier(.22, 1, .36, 1);
+    font-family: -apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+    html.ym-ios #ym-reader-tools:not([data-appearance="light"]),
+    html.ym-ios .ym-model-menu:not([data-appearance="light"]),
+    html.ym-ios .ym-reader-notice:not([data-appearance="light"]),
+    html.ym-ios .ym-region-action, html.ym-ios .ym-region-view {
+        --g-bg: rgba(36, 35, 32, .90);
+        --g-solid: #2d2c28;
+        --g-line: rgba(244, 243, 238, .11);
+        --g-text: #f4f3ee;
+        --g-sub: #a8a59d;
+        --g-fill: rgba(244, 243, 238, .10);
+        --g-fill-strong: rgba(244, 243, 238, .18);
+        --g-accent: #d97757;
+        --g-accent-active: #c46648;
+        --g-accent-soft: rgba(217, 119, 87, .18);
+        --g-shadow: 0 12px 30px rgba(0, 0, 0, .42), 0 2px 8px rgba(0, 0, 0, .24);
+    }
+}
+html.ym-ios #ym-reader-tools[data-appearance="dark"], html.ym-ios .ym-model-menu[data-appearance="dark"],
+html.ym-ios .ym-reader-notice[data-appearance="dark"] {
+    --g-bg: rgba(36, 35, 32, .90);
+    --g-solid: #2d2c28;
+    --g-line: rgba(244, 243, 238, .11);
+    --g-text: #f4f3ee;
+    --g-sub: #a8a59d;
+    --g-fill: rgba(244, 243, 238, .10);
+    --g-fill-strong: rgba(244, 243, 238, .18);
+    --g-accent: #d97757;
+    --g-accent-active: #c46648;
+    --g-accent-soft: rgba(217, 119, 87, .18);
+    --g-shadow: 0 12px 30px rgba(0, 0, 0, .42), 0 2px 8px rgba(0, 0, 0, .24);
+}
+
+/* ---------- Dock: the open card ---------- */
+html.ym-ios #ym-reader-tools {
+    top: auto !important; left: 12px !important; right: 12px !important;
+    bottom: calc(10px + var(--ym-safe-bottom, 0px)) !important;
+    inset: auto 12px calc(10px + var(--ym-safe-bottom, 0px)) 12px !important;
+    width: auto !important; max-width: none !important; margin: 0 !important;
+    flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important;
+    gap: 8px !important; padding: 20px 12px 12px !important;
+    color: var(--g-text) !important;
+    background: var(--g-bg) !important;
+    -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px);
+    border: .5px solid var(--g-line) !important; border-radius: 20px !important;
+    box-shadow: var(--g-shadow) !important;
+    cursor: default !important; overflow: visible !important;
+    transform-origin: 50% 100%;
+    animation: ym-ios-open .28s var(--g-ease) both !important;
+    transition: box-shadow .22s ease, background-color .22s ease !important;
+}
+html.ym-ios #ym-reader-tools[data-peek], html.ym-ios #ym-reader-tools[data-edge] { transform: none; }
+html.ym-ios #ym-reader-tools::before { display: none !important; }
+html.ym-ios #ym-reader-tools[data-phase="working"],
+html.ym-ios #ym-reader-tools[data-phase="drawing"] {
+    box-shadow: var(--g-shadow), 0 0 0 1px var(--g-accent) !important;
+}
+
+/* No dragging, edge docking or auto-hide strip on a phone. */
+html.ym-ios #ym-reader-tools .ym-drag-grip,
+html.ym-ios #ym-reader-tools .ym-edge-tab,
+html.ym-ios .ym-dock-snap-hint { display: none !important; }
+html.ym-ios #ym-reader-tools > :not(.ym-edge-tab) { opacity: 1 !important; pointer-events: auto !important; }
+
+/* The grabber handle on top folds the card. */
+html.ym-ios #ym-reader-tools button.ym-ios-toggle {
+    position: absolute !important; top: 0; left: 50%; transform: translateX(-50%) !important;
+    width: 88px !important; height: 20px !important; padding: 0 !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 0 10px 10px !important; box-shadow: none !important;
+    background: transparent !important; color: var(--g-sub) !important;
+}
+html.ym-ios #ym-reader-tools button.ym-ios-toggle::before {
+    content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--g-fill-strong);
+    transition: background-color .18s ease;
+}
+html.ym-ios #ym-reader-tools button.ym-ios-toggle:active::before { background: var(--g-sub); }
+html.ym-ios #ym-reader-tools button.ym-ios-toggle svg { display: none !important; }
+html.ym-ios #ym-reader-tools .ym-ios-badge { display: none; }
+html.ym-ios #ym-reader-tools button.ym-ios-dock-handle { display: none !important; }
+
+/* Status and pages ahead. */
+html.ym-ios #ym-reader-tools .ym-detail {
+    flex: 1 1 100% !important; min-width: 0 !important;
+    display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px !important;
+    padding: 0 4px !important; animation: ym-ios-fade .22s var(--g-ease) both !important;
+}
+html.ym-ios #ym-reader-tools .ym-status { display: contents !important; }
+html.ym-ios #ym-reader-tools .ym-status > span:first-child {
+    font: 600 13px/1.25 -apple-system, "PingFang SC", sans-serif !important; letter-spacing: 0 !important;
+    color: var(--g-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.ym-ios #ym-reader-tools .ym-count {
+    font: 600 13px/1.25 -apple-system, sans-serif !important; font-variant-numeric: tabular-nums;
+    -webkit-text-stroke: 0 !important; color: var(--g-accent) !important;
+}
+html.ym-ios #ym-reader-tools .ym-count.ym-bump,
+html.ym-ios #ym-reader-tools .ym-ahead-count.ym-bump { animation: none !important; }
+html.ym-ios #ym-reader-tools .ym-meter, html.ym-ios #ym-reader-tools .ym-ahead-track {
+    grid-column: 1 / -1; height: 4px !important; border: 0 !important; border-radius: 99px !important;
+    background: var(--g-fill) !important; overflow: hidden !important;
+}
+html.ym-ios #ym-reader-tools .ym-bar {
+    border-radius: 99px !important; background: var(--g-accent) !important; background-size: auto !important;
+    animation: none !important; transition: width .35s var(--g-ease) !important; position: relative;
+}
+html.ym-ios #ym-reader-tools .ym-bar::after { display: none !important; }
+html.ym-ios #ym-reader-tools .ym-waiting .ym-bar {
+    width: 32% !important; animation: ym-ios-indeterminate 1.2s var(--g-ease) infinite !important;
+}
+html.ym-ios #ym-reader-tools .ym-ahead {
+    flex: 1 1 100% !important; display: grid !important; gap: 6px !important;
+    padding: 0 4px 2px !important; border: 0 !important; animation: ym-ios-fade .22s var(--g-ease) both !important;
+}
+html.ym-ios #ym-reader-tools .ym-ahead-status {
+    font: 500 12px/1.2 -apple-system, "PingFang SC", sans-serif !important; color: var(--g-sub) !important;
+}
+html.ym-ios #ym-reader-tools .ym-ahead-count {
+    font: 600 12px/1.2 -apple-system, sans-serif !important; color: var(--g-accent) !important;
+}
+html.ym-ios #ym-reader-tools .ym-ahead-track::before {
+    background: var(--g-accent) !important; animation: none !important; border-radius: 99px;
+}
+html.ym-ios #ym-reader-tools .ym-ahead-track[data-waiting] {
+    background: var(--g-fill) !important; animation: none !important; position: relative;
+}
+html.ym-ios #ym-reader-tools .ym-ahead-track[data-waiting]::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 32%; border-radius: 99px;
+    background: var(--g-accent); opacity: .65; animation: ym-ios-sweep 1.2s var(--g-ease) infinite;
+}
+
+/* ---------- Buttons ---------- */
+html.ym-ios #ym-reader-tools button {
+    height: 38px !important; padding: 0 14px !important; gap: 6px !important;
+    font: 600 14px/1 -apple-system, "PingFang SC", sans-serif !important; letter-spacing: 0 !important;
+    color: var(--g-text) !important; background: var(--g-fill) !important;
+    border: 0 !important; border-radius: 11px !important; box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .18s var(--g-ease), background-color .16s ease, opacity .16s ease, color .16s ease !important;
+}
+html.ym-ios #ym-reader-tools button:not(:disabled):hover { transform: none !important; box-shadow: none !important; }
+html.ym-ios #ym-reader-tools button:not(:disabled):active {
+    transform: scale(.96) !important; background: var(--g-fill-strong) !important;
+}
+html.ym-ios #ym-reader-tools button:disabled { opacity: .42; }
+html.ym-ios #ym-reader-tools button svg { width: 16px !important; height: 16px !important; stroke-width: 2 !important; }
+html.ym-ios #ym-reader-tools button:focus-visible { outline: 2px solid var(--g-accent) !important; outline-offset: 2px !important; }
+
+/* Main button: translate / restore (solid warm terracotta). */
+html.ym-ios #ymtranslate-reader-button {
+    color: #fff !important; background: var(--g-accent) !important;
+    box-shadow: none !important;
+    padding: 0 16px 0 14px !important;
+}
+html.ym-ios #ymtranslate-reader-button:not(:disabled):hover { box-shadow: none !important; }
+html.ym-ios #ymtranslate-reader-button:not(:disabled):active {
+    background: var(--g-accent-active) !important;
+    box-shadow: none !important;
+}
+html.ym-ios #ymtranslate-reader-button[data-mode="restore"] {
+    color: var(--g-text) !important; background: var(--g-solid) !important;
+    box-shadow: 0 0 0 .5px var(--g-line), 0 1px 4px rgba(0, 0, 0, .06) !important;
+}
+
+/* Model pickers: clean stone chips with a chevron. */
+html.ym-ios #ym-reader-tools .ym-model-actions {
+    flex: 0 0 auto !important; display: flex !important; gap: 6px !important; padding: 0 !important; border: 0 !important;
+}
+html.ym-ios #ym-reader-tools .ym-model-actions button {
+    padding: 0 10px 0 12px !important; font-size: 13px !important; white-space: nowrap !important;
+}
+html.ym-ios #ym-reader-tools .ym-model-actions button::after {
+    width: 6px !important; height: 6px !important; margin-top: -3px; border-width: 0 1.5px 1.5px 0 !important;
+    opacity: .55;
+}
+html.ym-ios #ym-reader-tools .ym-model-actions button[aria-expanded="true"] {
+    color: #fff !important; background: var(--g-accent) !important;
+}
+
+/* Actions row. */
+html.ym-ios #ym-reader-tools .ym-actions {
+    flex: 1 1 auto !important; min-width: 0 !important; gap: 6px !important; justify-content: flex-end !important;
+}
+html.ym-ios #ym-reader-tools .ym-actions .ym-add,
+html.ym-ios #ym-reader-tools .ym-actions .ym-close { width: 38px !important; padding: 0 !important; border-radius: 50% !important; }
+html.ym-ios #ym-reader-tools .ym-cancel[data-mode="stop"] { color: #c93b34 !important; }
+
+/* Auto translate after page turn: native iOS switch. */
+html.ym-ios #ym-reader-tools .ym-auto-turn {
+    gap: 7px !important; min-height: 38px !important; padding: 0 2px !important; margin-inline-end: auto !important;
+    font: 500 12px/1.15 -apple-system, "PingFang SC", sans-serif !important; color: var(--g-sub) !important;
+}
+html.ym-ios #ym-reader-tools .ym-auto-turn span { white-space: normal !important; max-width: 3.4em; }
+html.ym-ios #ym-reader-tools .ym-auto-turn input {
+    -webkit-appearance: none !important; appearance: none !important; flex: none;
+    position: relative; width: 42px !important; height: 26px !important; margin: 0 !important;
+    border-radius: 99px; background: var(--g-fill-strong); cursor: pointer;
+    transition: background-color .22s ease;
+}
+html.ym-ios #ym-reader-tools .ym-auto-turn input::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+    transition: transform .22s var(--g-ease);
+}
+html.ym-ios #ym-reader-tools .ym-auto-turn input:checked { background: var(--g-accent); }
+html.ym-ios #ym-reader-tools .ym-auto-turn input:checked::after { transform: translateX(16px); }
+
+/* ---------- Folded: freely draggable capsule + edge auto-hide tab ---------- */
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] {
+    left: var(--ym-pill-x, auto) !important;
+    right: auto !important;
+    top: var(--ym-pill-y, auto) !important;
+    bottom: auto !important;
+    inset: var(--ym-pill-y, auto) auto auto var(--ym-pill-x, auto) !important;
+    width: auto !important; flex-wrap: nowrap !important; gap: 4px !important;
+    padding: 4px !important; border-radius: 99px !important;
+    touch-action: none !important;
+    -webkit-user-select: none !important; user-select: none !important;
+    animation: ym-ios-fold .24s var(--g-ease) both !important;
+    transition: left .28s var(--g-ease), right .28s var(--g-ease), top .28s var(--g-ease),
+                transform .24s var(--g-ease), opacity .22s ease, border-radius .24s ease,
+                box-shadow .2s ease !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-dragging="true"] {
+    transition: transform .15s var(--g-ease), box-shadow .18s ease !important;
+    transform: scale(1.04) !important;
+    box-shadow: 0 16px 36px rgba(20, 20, 19, .20), 0 4px 10px rgba(20, 20, 19, .08) !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-snap-preview] {
+    opacity: .84 !important;
+    transform: scale(.96) !important;
+    box-shadow: var(--g-shadow), 0 0 0 1.5px var(--g-accent) !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-nudge="true"] {
+    animation: ym-ios-edge-nudge 1.8s var(--g-ease) 0.15s 2 !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] > .ym-detail,
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] > .ym-ahead,
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] > .ym-model-actions,
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] .ym-actions > :not(#ymtranslate-reader-button) { display: none !important; }
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] .ym-actions { flex: 0 0 auto !important; }
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] #ymtranslate-reader-button {
+    width: 38px !important; height: 38px !important; padding: 0 !important; border-radius: 50% !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] #ymtranslate-reader-button > span:last-child { display: none !important; }
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] button.ym-ios-toggle {
+    position: static !important; transform: none !important;
+    width: auto !important; min-width: 38px; height: 38px !important; padding: 0 10px 0 8px !important;
+    border-radius: 99px !important; gap: 4px !important; color: var(--g-text) !important;
+    font: 600 13px/1 -apple-system, sans-serif !important; font-variant-numeric: tabular-nums;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] button.ym-ios-toggle::before { display: none; }
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] button.ym-ios-toggle svg {
+    display: block !important; width: 17px !important; height: 17px !important;
+    fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"] .ym-ios-badge:not([hidden]) {
+    display: inline; color: var(--g-accent); animation: ym-ios-fade .2s ease both;
+}
+
+/* ---------- Edge-docked (auto-hidden) sleek side tab ---------- */
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-docked] {
+    padding: 0 !important; gap: 0 !important;
+    width: 24px !important; height: 54px !important;
+    justify-content: center !important; align-items: center !important;
+    opacity: .92 !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-docked="right"] {
+    left: auto !important; right: 0 !important;
+    inset: var(--ym-pill-y, 70%) 0 auto auto !important;
+    border-radius: 13px 0 0 13px !important;
+    border-right: 0 !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-docked="left"] {
+    left: 0 !important; right: auto !important;
+    inset: var(--ym-pill-y, 70%) auto auto 0 !important;
+    border-radius: 0 13px 13px 0 !important;
+    border-left: 0 !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-docked] > :not(.ym-ios-dock-handle) {
+    display: none !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-docked] button.ym-ios-dock-handle {
+    display: flex !important; flex-direction: column !important; align-items: center !important;
+    justify-content: center !important; gap: 3px !important;
+    width: 24px !important; height: 54px !important; padding: 0 !important;
+    background: transparent !important; border-radius: inherit !important;
+    color: var(--g-sub) !important;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-docked] button.ym-ios-dock-handle svg {
+    width: 14px !important; height: 14px !important;
+    fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-docked="left"] button.ym-ios-dock-handle svg {
+    transform: rotate(180deg);
+}
+html.ym-ios #ym-reader-tools[data-ym-collapsed="true"][data-ym-docked] .ym-ios-dock-dot:not([hidden]) {
+    display: block !important; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--g-accent);
+}
+
+/* ---------- Drag onboarding tooltip & magnetic edge snap indicators ---------- */
+html.ym-ios #ym-ios-drag-hint,
+html.ym-ios #ym-ios-snap-hint {
+    position: fixed !important; z-index: 2147483645 !important; pointer-events: none !important;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px; border-radius: 99px;
+    color: #141413; background: rgba(250, 249, 245, .94);
+    -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px);
+    border: .5px solid rgba(20, 20, 19, .12);
+    box-shadow: 0 8px 22px rgba(20, 20, 19, .14), 0 2px 5px rgba(20, 20, 19, .06);
+    font: 600 12px/1.2 -apple-system, "SF Pro Text", "PingFang SC", sans-serif !important;
+    white-space: nowrap;
+    animation: ym-ios-hint-in .26s cubic-bezier(.22, 1, .36, 1) both;
+}
+html.ym-ios #ym-ios-drag-hint { right: 12px; }
+html.ym-ios #ym-ios-drag-hint.ym-out { animation: ym-ios-hint-out .2s ease forwards; }
+html.ym-ios #ym-ios-drag-hint svg {
+    width: 14px; height: 14px; flex: none;
+    fill: none; stroke: #c96442; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+    animation: ym-ios-arrow-nudge 1.8s cubic-bezier(.22, 1, .36, 1) 0.15s 2;
+}
+html.ym-ios #ym-ios-snap-hint[data-side="right"] { right: 14px; left: auto; }
+html.ym-ios #ym-ios-snap-hint[data-side="left"] { left: 14px; right: auto; }
+html.ym-ios #ym-ios-snap-hint[hidden], html.ym-ios #ym-ios-edge-guide[hidden] { display: none !important; }
+
+html.ym-ios #ym-ios-edge-guide {
+    position: fixed !important; z-index: 2147483644 !important; pointer-events: none !important;
+    width: 5px; height: 88px; border-radius: 99px;
+    background: #c96442;
+    box-shadow: 0 0 12px rgba(201, 100, 66, .35);
+    animation: ym-ios-fade .18s cubic-bezier(.22, 1, .36, 1) both;
+}
+html.ym-ios #ym-ios-edge-guide[data-side="right"] { right: 3px; left: auto; }
+html.ym-ios #ym-ios-edge-guide[data-side="left"] { left: 3px; right: auto; }
+
+@media (prefers-color-scheme: dark) {
+    html.ym-ios #ym-ios-drag-hint,
+    html.ym-ios #ym-ios-snap-hint {
+        color: #f4f3ee; background: rgba(36, 35, 32, .94);
+        border-color: rgba(244, 243, 238, .13);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, .42);
+    }
+    html.ym-ios #ym-ios-drag-hint svg { stroke: #d97757; }
+    html.ym-ios #ym-ios-edge-guide { background: #d97757; }
+}
+
+/* ---------- Model menu ---------- */
+html.ym-ios .ym-model-menu {
+    padding: 6px !important; min-width: 210px !important;
+    color: var(--g-text) !important; background: var(--g-bg) !important;
+    -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px);
+    border: .5px solid var(--g-line) !important; border-radius: 16px !important; box-shadow: var(--g-shadow) !important;
+    animation: ym-ios-menu .22s var(--g-ease) both !important;
+}
+html.ym-ios .ym-model-menu.ym-out { animation: ym-ios-menu-out .14s ease-in forwards !important; }
+html.ym-ios .ym-model-menu .ym-menu-item, html.ym-ios .ym-model-menu .ym-menu-heading {
+    min-height: 40px !important; padding: 8px 12px 8px 10px !important; border-radius: 10px !important;
+    font: 500 15px/1.3 -apple-system, "PingFang SC", sans-serif !important;
+}
+html.ym-ios .ym-model-menu .ym-menu-heading {
+    min-height: 28px !important; padding: 10px 12px 4px !important;
+    font: 600 12px/1.2 -apple-system, "PingFang SC", sans-serif !important; color: var(--g-sub) !important; letter-spacing: 0 !important;
+}
+html.ym-ios .ym-model-menu .ym-menu-item:hover, html.ym-ios .ym-model-menu .ym-menu-item:focus-visible {
+    color: var(--g-text) !important; background: transparent !important;
+}
+html.ym-ios .ym-model-menu .ym-menu-item:active { background: var(--g-fill) !important; transform: scale(.985) !important; }
+html.ym-ios .ym-model-menu .ym-menu-check { width: 20px !important; height: 20px !important; border: 1.5px solid var(--g-fill-strong) !important; }
+html.ym-ios .ym-model-menu .ym-menu-item[aria-checked="true"] .ym-menu-check {
+    border-color: transparent !important; background: var(--g-accent) !important;
+}
+html.ym-ios .ym-model-menu .ym-menu-item[aria-checked="true"] .ym-menu-check::after { left: 6px !important; top: 2.5px !important; width: 4px !important; height: 8px !important; }
+html.ym-ios .ym-model-menu .ym-menu-item:hover .ym-menu-check { border-color: var(--g-fill-strong) !important; }
+html.ym-ios .ym-model-menu .ym-menu-rule { border-top: .5px solid var(--g-line) !important; margin: 4px 8px !important; }
+
+/* ---------- Notice ---------- */
+html.ym-ios .ym-reader-notice {
+    top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+    padding: 10px 16px 10px 12px !important; gap: 8px !important;
+    color: var(--g-text) !important; background: var(--g-bg) !important;
+    -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px);
+    border: .5px solid var(--g-line) !important; border-radius: 99px !important; box-shadow: var(--g-shadow) !important;
+    font: 500 13px/1.35 -apple-system, "PingFang SC", sans-serif !important;
+    animation: ym-ios-drop .28s var(--g-ease) both !important;
+}
+html.ym-ios .ym-reader-notice::before { background: var(--g-accent) !important; box-shadow: none !important; width: 7px; height: 7px; }
+html.ym-ios .ym-reader-notice.ym-out { animation: ym-ios-lift .2s ease forwards !important; }
+
+/* ---------- Buttons on a translated bubble ---------- */
+html.ym-ios .ym-reader-region:not([data-ym-pressed]) .ym-region-action,
+html.ym-ios .ym-reader-region:not([data-ym-pressed]) .ym-region-view { opacity: 0 !important; pointer-events: none !important; }
+html.ym-ios .ym-reader-region[data-ym-pressed] .ym-region-action {
+    opacity: 1 !important; pointer-events: auto !important; animation: ym-ios-pop .2s var(--g-ease) both;
+}
+html.ym-ios .ym-reader-region[data-ym-pressed] .ym-region-view {
+    opacity: 1 !important; pointer-events: auto !important; animation: ym-ios-pop-center .2s var(--g-ease) both;
+}
+html.ym-ios .ym-reader-preview, html.ym-ios .ym-reader-region { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.ym-ios .ym-region-actions { gap: 6px !important; }
+html.ym-ios .ym-region-action {
+    width: 32px !important; height: 32px !important; border: 0 !important; border-radius: 50% !important;
+    color: var(--g-text) !important; background: var(--g-bg) !important;
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .14), 0 0 0 .5px var(--g-line) !important;
+    transition: opacity .16s ease, transform .18s var(--g-ease) !important;
+}
+html.ym-ios .ym-region-action:active { transform: scale(.93); }
+html.ym-ios .ym-region-view {
+    padding: 7px 14px !important; border: 0 !important; border-radius: 99px !important;
+    color: var(--g-text) !important; background: var(--g-bg) !important;
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .14), 0 0 0 .5px var(--g-line) !important;
+    font: 600 13px/1.2 -apple-system, "PingFang SC", sans-serif !important;
+}
+
+/* ---------- iPad and wide windows: a centered card ---------- */
+@media (min-width: 700px) {
+    html.ym-ios #ym-reader-tools:not([data-ym-collapsed="true"]) {
+        left: 0 !important; right: 0 !important; inset: auto 0 calc(14px + var(--ym-safe-bottom, 0px)) 0 !important;
+        width: 620px !important; margin: 0 auto !important; transform-origin: 50% 100%;
+    }
+    html.ym-ios #ym-reader-tools .ym-auto-turn { font-size: 13px !important; }
+    html.ym-ios #ym-reader-tools .ym-auto-turn span { max-width: none; white-space: nowrap !important; }
+}
+
+/* Small phones (iPhone SE): tighter chips so one row still fits. */
+@media (max-width: 380px) {
+    html.ym-ios #ym-reader-tools button { height: 36px !important; padding: 0 11px !important; font-size: 13px !important; }
+    html.ym-ios #ym-reader-tools .ym-model-actions button { padding: 0 8px 0 10px !important; font-size: 12px !important; }
+    html.ym-ios #ym-reader-tools .ym-actions .ym-add { width: 36px !important; }
+}
+
+/* ---------- Motion (natural critically-damped easing, no blur or overshoot) ---------- */
+@keyframes ym-ios-open {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes ym-ios-fold {
+    from { opacity: 0; transform: scale(.92); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes ym-ios-pop { from { opacity: 0; transform: scale(.92); } }
+@keyframes ym-ios-pop-center { from { opacity: 0; transform: translate(-50%, -50%) scale(.94); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes ym-ios-fade { from { opacity: 0; transform: translateY(3px); } }
+@keyframes ym-ios-indeterminate { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
+@keyframes ym-ios-sweep { from { left: -32%; } to { left: 100%; } }
+@keyframes ym-ios-menu {
+    from { opacity: 0; transform: scale(.96) translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes ym-ios-menu-out { to { opacity: 0; transform: scale(.97) translateY(4px); } }
+@keyframes ym-ios-drop { from { opacity: 0; transform: translate(-50%, -10px); } }
+@keyframes ym-ios-lift { to { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes ym-ios-edge-nudge {
+    0%, 100% { transform: translateX(0); }
+    35% { transform: translateX(12px); }
+    55% { transform: translateX(12px); }
+}
+@keyframes ym-ios-arrow-nudge {
+    0%, 100% { transform: translateX(0); }
+    40% { transform: translateX(4px); }
+}
+@keyframes ym-ios-hint-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes ym-ios-hint-out {
+    to { opacity: 0; transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    html.ym-ios #ym-reader-tools, html.ym-ios .ym-model-menu, html.ym-ios .ym-reader-notice { animation-duration: .01s !important; }
+}

@@ -71,6 +71,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (NSString *)showingLanguageNameWithFlag:(EZLanguage)language;
 
+/// The language's badge, the same tile the settings language pickers show.
+- (NSImage *)languageBadgeImage:(EZLanguage)language;
+
 /// Get language Chinese name, Chinese -> 中文, English -> 英语.
 - (NSString *)languageChineseName:(EZLanguage)language;
 

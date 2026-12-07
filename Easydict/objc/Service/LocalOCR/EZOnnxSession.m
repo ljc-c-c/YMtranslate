@@ -111,6 +111,12 @@ static OrtRunOptions *EZOnnxCreateRunOptions(void) {
 }
 
 - (nullable instancetype)initWithModelPath:(NSString *)modelPath error:(NSError **)error {
+    return [self initWithModelPath:modelPath coreMLCachePath:nil error:error];
+}
+
+- (nullable instancetype)initWithModelPath:(NSString *)modelPath
+                         coreMLCachePath:(nullable NSString *)coreMLCachePath
+                                    error:(NSError **)error {
     if (![EZOnnxSession loadRuntime:error]) {
         return nil;
     }
@@ -124,7 +130,20 @@ static OrtRunOptions *EZOnnxCreateRunOptions(void) {
         EZOnnxCheck(gOrtApi->SetIntraOpNumThreads(options, (int)threads), NULL);
         EZOnnxCheck(gOrtApi->SetInterOpNumThreads(options, 1), NULL);
         EZOnnxCheck(gOrtApi->SetSessionGraphOptimizationLevel(options, ORT_ENABLE_ALL), NULL);
-        OrtStatus *status = gOrtApi->CreateSession(gOrtEnv, modelPath.fileSystemRepresentation, options, &_session);
+        OrtStatus *status = NULL;
+        if (coreMLCachePath) {
+            OrtSessionOptions *accelerated = NULL;
+            if (EZOnnxCheck(gOrtApi->CloneSessionOptions(options, &accelerated), NULL)) {
+                const char *keys[] = {"MLComputeUnits", "ModelFormat", "RequireStaticInputShapes", "ModelCacheDirectory"};
+                const char *values[] = {"ALL", "MLProgram", "1", coreMLCachePath.fileSystemRepresentation};
+                if (EZOnnxCheck(gOrtApi->SessionOptionsAppendExecutionProvider(accelerated, "CoreML", keys, values, 4), NULL)) {
+                    status = gOrtApi->CreateSession(gOrtEnv, modelPath.fileSystemRepresentation, accelerated, &_session);
+                    EZOnnxCheck(status, NULL);
+                }
+                gOrtApi->ReleaseSessionOptions(accelerated);
+            }
+        }
+        status = _session ? NULL : gOrtApi->CreateSession(gOrtEnv, modelPath.fileSystemRepresentation, options, &_session);
         gOrtApi->ReleaseSessionOptions(options);
         if (!EZOnnxCheck(status, error)) {
             return nil;
@@ -255,6 +274,9 @@ static OrtRunOptions *EZOnnxCreateRunOptions(void) {
         case ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT:
         case ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32:
             elementSize = 4;
+            break;
+        case ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT16:
+            elementSize = 2;
             break;
         case ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64:
             elementSize = 8;

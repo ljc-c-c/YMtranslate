@@ -6,7 +6,11 @@
 //  Copyright © 2024 izual. All rights reserved.
 //
 
+import Combine
 import Foundation
+import Sparkle
+
+// MARK: - GlobalContext
 
 @objcMembers
 class GlobalContext: NSObject {
@@ -68,4 +72,58 @@ class GlobalContext: NSObject {
      be retained elsewhere.
      */
     private var services: [StreamService] = []
+}
+
+// MARK: - AppUpdater
+
+/// In-app updates through Sparkle 2, reading the appcast attached to the latest GitHub release of
+/// YMtranslate. Updates are verified with the EdDSA key in `SUPublicEDKey`. Builds without a feed
+/// (Debug) never start the updater.
+@objcMembers
+final class AppUpdater: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
+    // MARK: Lifecycle
+
+    private override init() {
+        let hasFeed = (Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String)?.isEmpty == false
+        self.isAvailable = hasFeed
+        super.init()
+        self.controller = SPUStandardUpdaterController(
+            startingUpdater: hasFeed, updaterDelegate: nil, userDriverDelegate: self
+        )
+        self.canCheckObservation = controller.updater.publisher(for: \.canCheckForUpdates)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] value in self?.canCheckForUpdates = value }
+    }
+
+    // MARK: Internal
+
+    static let shared = AppUpdater()
+
+    /// False in builds without an update feed.
+    let isAvailable: Bool
+
+    @Published private(set) var canCheckForUpdates = false
+
+    /// The "自动检查更新" switch; Sparkle stores it in its own defaults.
+    var automaticallyChecksForUpdates: Bool {
+        get { controller.updater.automaticallyChecksForUpdates }
+        set {
+            objectWillChange.send()
+            controller.updater.automaticallyChecksForUpdates = newValue
+        }
+    }
+
+    /// A menu bar app shows scheduled update alerts gently instead of jumping in front.
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func checkForUpdates() {
+        guard isAvailable else { return }
+        NSApplication.shared.activateApp()
+        controller.checkForUpdates(nil)
+    }
+
+    // MARK: Private
+
+    private var controller: SPUStandardUpdaterController!
+    private var canCheckObservation: AnyCancellable?
 }

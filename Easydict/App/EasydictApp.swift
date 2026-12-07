@@ -142,7 +142,10 @@ struct EasydictApp: App {
 
     @MainActor
     private static func performPostLaunchTasks() {
+        // Starts Sparkle's scheduled checks (daily, if "自动检查更新" is on).
+        _ = AppUpdater.shared
         GitHubCopilotModelStore.shared.startAutomaticRefresh()
+        MangaDexTranslation.shared.readerPreferencesDidChange()
     }
 
     /// Persist queued writes synchronously; an asynchronous task may not run before exit.

@@ -24,8 +24,6 @@
 		6310E34D02902B666FF79C46 /* AboutSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D954E0D25DDD7B90293874EC /* AboutSettingsPage.swift */; };
 		2646C35FDF31C4AABB2DBB4C /* ShortcutScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5419F48D030A7C9F819FBADC /* ShortcutScope.swift */; };
 		FED51756CCCDCD7078628246 /* KeycapRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE951CF6E0BAFA1EF48D0F09 /* KeycapRecordView.swift */; };
-		A1B2C3D4E5F60718293A4B02 /* MouseRecognitionInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* MouseRecognitionInspector.swift */; };
-		A1B2C3D4E5F60718293A4B04 /* MouseRecognitionWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B03 /* MouseRecognitionWindow.swift */; };
 		DB1301AB6ADD55F524181C84 /* PluginsSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0489F36453195983170B5CAF /* PluginsSettingsPage.swift */; };
 		23BA1777F5F78FEAE35BDB85 /* BobPluginPrelude.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E2312CB6336A21A5CB112F /* BobPluginPrelude.swift */; };
 		E5584D7AE96B0D7CD2875754 /* BobPluginRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B081591C9C3E0127C9D091D /* BobPluginRuntime.swift */; };
@@ -49,6 +47,7 @@
 		03008B3F29444B0A0062B821 /* NSView+EZAnimatedHidden.m in Sources */ = {isa = PBXBuildFile; fileRef = 03008B3E29444B0A0062B821 /* NSView+EZAnimatedHidden.m */; };
 		03022F1C2B35DEBA00B63209 /* Hue in Frameworks */ = {isa = PBXBuildFile; productRef = 03022F1B2B35DEBA00B63209 /* Hue */; };
 		03022F222B36D1A400B63209 /* SnapKit in Frameworks */ = {isa = PBXBuildFile; productRef = 03022F212B36D1A400B63209 /* SnapKit */; };
+		03A8308D2B405F8E00112834 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 03A8308C2B405F8E00112834 /* Sparkle */; };
 		0305E7432E1D2B3E000A23A0 /* NSImage+Test.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0305E7412E1D2B3E000A23A0 /* NSImage+Test.swift */; };
 		030732CC2F24862A0001382A /* OCRTextProcessingChineseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 030732C92F24862A0001382A /* OCRTextProcessingChineseTests.swift */; };
 		030732CD2F24862A0001382A /* OCRTestSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 030732C02F24862A0001382A /* OCRTestSample.swift */; };
@@ -719,6 +718,22 @@
 		F955D7120AD72EFC6429A79A /* CodexComponentStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCB3E639236DC6875625F110 /* CodexComponentStoreTests.swift */; };
 		FA0D2894537C47E1AF63D495 /* QueryServiceFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9448196CAA4B98A453AA5C /* QueryServiceFactory.swift */; };
 		FBA62739BEA249C9BC0DFBA3 /* ClaudeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F35C93D0925433FA0AD6066 /* ClaudeService.swift */; };
+		AB1205DECA11000000000005 /* MangaBubbleDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000002 /* MangaBubbleDetector.swift */; };
+		AB1205DECA11000000000013 /* MangaTextDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000012 /* MangaTextDetector.swift */; };
+		AB1205DECA11000000000091 /* MangaTextEraser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000090 /* MangaTextEraser.swift */; };
+		AB1205DECA11000000000006 /* MangaDexTranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000003 /* MangaDexTranslation.swift */; };
+		AB1205DECA11000000000015 /* MangaReaderTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000014 /* MangaReaderTab.swift */; };
+		AB1205DECA11000000000017 /* MangaDexChapterPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000016 /* MangaDexChapterPages.swift */; };
+		AB1205DECA1100000000F1F1 /* MangaReaderTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000F1F0 /* MangaReaderTypes.swift */; };
+		AB1205DECA11000000000007 /* MangaDexReader.js in Resources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000004 /* MangaDexReader.js */; };
+		AB1205DECA1100000000000B /* BubblePop.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000008 /* BubblePop.swift */; };
+		AB1205DECA11000000000019 /* ComicTextDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000018 /* ComicTextDetector.swift */; };
+		AB1205DECA1100000000000C /* BubblePop.onnx in Resources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000009 /* BubblePop.onnx */; };
+		AB1205DECA1100000000001B /* ComicTextDetector.onnx in Resources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000001A /* ComicTextDetector.onnx */; };
+		AB1205DECA1100000000000D /* BubblePop-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000000A /* BubblePop-LICENSE.txt */; };
+		AB1205DECA1100000000001D /* ComicTextDetector-NOTICE.txt in Resources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000001C /* ComicTextDetector-NOTICE.txt */; };
+		AB1205DECA11000000000010 /* MangaTranslationPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000000E /* MangaTranslationPreferences.swift */; };
+		AB1205DECA11000000000011 /* MangaTranslationSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000000F /* MangaTranslationSettingsPage.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -761,8 +776,6 @@
 		D954E0D25DDD7B90293874EC /* AboutSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsPage.swift; sourceTree = "<group>"; };
 		5419F48D030A7C9F819FBADC /* ShortcutScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutScope.swift; sourceTree = "<group>"; };
 		CE951CF6E0BAFA1EF48D0F09 /* KeycapRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeycapRecordView.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B01 /* MouseRecognitionInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouseRecognitionInspector.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B03 /* MouseRecognitionWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouseRecognitionWindow.swift; sourceTree = "<group>"; };
 		0489F36453195983170B5CAF /* PluginsSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginsSettingsPage.swift; sourceTree = "<group>"; };
 		A3E2312CB6336A21A5CB112F /* BobPluginPrelude.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobPluginPrelude.swift; sourceTree = "<group>"; };
 		4B081591C9C3E0127C9D091D /* BobPluginRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobPluginRuntime.swift; sourceTree = "<group>"; };
@@ -1566,6 +1579,22 @@
 		FBAB49A71BBA4870A9C4FF0C /* GitHubCopilotModelCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubCopilotModelCache.swift; sourceTree = "<group>"; };
 		FDA48718FC17AD76132B1F8F /* StreamService+OCRTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamService+OCRTranslation.swift"; sourceTree = "<group>"; };
 		FED70C029AC2438A8EBE25F1 /* AppPathManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPathManager.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000002 /* MangaBubbleDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaBubbleDetector.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000012 /* MangaTextDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaTextDetector.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000090 /* MangaTextEraser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaTextEraser.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000003 /* MangaDexTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaDexTranslation.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000014 /* MangaReaderTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaReaderTab.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000016 /* MangaDexChapterPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaDexChapterPages.swift; sourceTree = "<group>"; };
+		AB1205DECA1100000000F1F0 /* MangaReaderTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaReaderTypes.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000004 /* MangaDexReader.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = MangaDexReader.js; sourceTree = "<group>"; };
+		AB1205DECA11000000000008 /* BubblePop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BubblePop.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000018 /* ComicTextDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComicTextDetector.swift; sourceTree = "<group>"; };
+		AB1205DECA11000000000009 /* BubblePop.onnx */ = {isa = PBXFileReference; lastKnownFileType = file; path = BubblePop.onnx; sourceTree = "<group>"; };
+		AB1205DECA1100000000001A /* ComicTextDetector.onnx */ = {isa = PBXFileReference; lastKnownFileType = file; path = ComicTextDetector.onnx; sourceTree = "<group>"; };
+		AB1205DECA1100000000000A /* BubblePop-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = BubblePop-LICENSE.txt; sourceTree = "<group>"; };
+		AB1205DECA1100000000001C /* ComicTextDetector-NOTICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = ComicTextDetector-NOTICE.txt; sourceTree = "<group>"; };
+		AB1205DECA1100000000000E /* MangaTranslationPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaTranslationPreferences.swift; sourceTree = "<group>"; };
+		AB1205DECA1100000000000F /* MangaTranslationSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaTranslationSettingsPage.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1591,6 +1620,7 @@
 				038EA1AD2B41282F008A6DD1 /* MJExtension in Frameworks */,
 				C4BE8E1C2C72E61B00F53204 /* LaunchAtLogin in Frameworks */,
 				03022F222B36D1A400B63209 /* SnapKit in Frameworks */,
+				03A8308D2B405F8E00112834 /* Sparkle in Frameworks */,
 				0322D74C2EDC1C72005E67D8 /* OmenTextField in Frameworks */,
 				0364EC8A2C208EB50036B61B /* KeySender in Frameworks */,
 				B87AC7E36367075BA5D13234 /* Pods_Easydict.framework in Frameworks */,
@@ -1726,6 +1756,7 @@
 				984FBD2092CC2B241BA445F7 /* QuerySettingsPage.swift */,
 				268BB0DCE047B0F2D59CAE03 /* SelectionSettingsPage.swift */,
 				8FEFC6342616938B0FB7B1C5 /* OCRSettingsPage.swift */,
+				AB1205DECA1100000000000F /* MangaTranslationSettingsPage.swift */,
 				6AD145BA890455DBD1FB9B9F /* WindowSettingsPage.swift */,
 				8AC12ED101540CCCA362C187 /* VocabularySettingsPage.swift */,
 				D954E0D25DDD7B90293874EC /* AboutSettingsPage.swift */,
@@ -3837,8 +3868,6 @@
 				9627F9362B59956800B1E999 /* KeyHolderWrapper.swift */,
 				9643D9452B71D103000FBEA6 /* KeyHolderRowView.swift */,
 				CE951CF6E0BAFA1EF48D0F09 /* KeycapRecordView.swift */,
-				A1B2C3D4E5F60718293A4B01 /* MouseRecognitionInspector.swift */,
-				A1B2C3D4E5F60718293A4B03 /* MouseRecognitionWindow.swift */,
 				9643D9492B71EABE000FBEA6 /* KeyHolderAlterView.swift */,
 				0333D4C42E5C784600CD4613 /* ShortcutModifier.swift */,
 			);
@@ -3858,6 +3887,7 @@
 		967712EB2B5B93E200105E0F /* Feature */ = {
 			isa = PBXGroup;
 			children = (
+				AB1205DECA11000000000001 /* MangaDex */,
 				D37E7EC090ED1E4A5EC603F9 /* OCR */,
 				25A312845648C0A4838748E9 /* Plugin */,
 				4F7620119307F0C869BE79F8 /* LocalOCR */,
@@ -4149,6 +4179,28 @@
 			path = v4;
 			sourceTree = "<group>";
 		};
+		AB1205DECA11000000000001 /* MangaDex */ = {
+			isa = PBXGroup;
+			children = (
+				AB1205DECA11000000000002 /* MangaBubbleDetector.swift */,
+				AB1205DECA1100000000000E /* MangaTranslationPreferences.swift */,
+				AB1205DECA11000000000012 /* MangaTextDetector.swift */,
+				AB1205DECA11000000000090 /* MangaTextEraser.swift */,
+				AB1205DECA11000000000003 /* MangaDexTranslation.swift */,
+				AB1205DECA11000000000014 /* MangaReaderTab.swift */,
+				AB1205DECA11000000000016 /* MangaDexChapterPages.swift */,
+				AB1205DECA1100000000F1F0 /* MangaReaderTypes.swift */,
+				AB1205DECA11000000000004 /* MangaDexReader.js */,
+				AB1205DECA1100000000000A /* BubblePop-LICENSE.txt */,
+				AB1205DECA1100000000001C /* ComicTextDetector-NOTICE.txt */,
+				AB1205DECA11000000000009 /* BubblePop.onnx */,
+				AB1205DECA1100000000001A /* ComicTextDetector.onnx */,
+				AB1205DECA11000000000008 /* BubblePop.swift */,
+				AB1205DECA11000000000018 /* ComicTextDetector.swift */,
+			);
+			path = MangaDex;
+			sourceTree = "<group>";
+		};
 		D37E7EC090ED1E4A5EC603F9 /* OCR */ = {
 			isa = PBXGroup;
 			children = (
@@ -4370,6 +4422,7 @@
 				03FD68BA2B1DC59600FD388E /* CryptoSwift */,
 				03022F1B2B35DEBA00B63209 /* Hue */,
 				03022F212B36D1A400B63209 /* SnapKit */,
+				03A8308C2B405F8E00112834 /* Sparkle */,
 				038030942B4106800009230C /* CocoaLumberjack */,
 				038030962B4106800009230C /* CocoaLumberjackSwift */,
 				038EA1A92B41169C008A6DD1 /* ZipArchive */,
@@ -4433,6 +4486,7 @@
 				03FD68B92B1DC59600FD388E /* XCRemoteSwiftPackageReference "CryptoSwift" */,
 				03022F1A2B35DEBA00B63209 /* XCRemoteSwiftPackageReference "Hue" */,
 				03022F202B36D1A300B63209 /* XCRemoteSwiftPackageReference "SnapKit" */,
+				03A8308B2B405F8E00112834 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				038030932B4106800009230C /* XCRemoteSwiftPackageReference "CocoaLumberjack" */,
 				038EA1A82B41169C008A6DD1 /* XCRemoteSwiftPackageReference "ZipArchive" */,
 				038EA1AB2B41282F008A6DD1 /* XCRemoteSwiftPackageReference "MJExtension" */,
@@ -4561,6 +4615,11 @@
 				030D612E2CD9BBC3000DF298 /* Package.resolved in Resources */,
 				03B022F029231FA6001C7E63 /* google-translate-sign.js in Resources */,
 				4D4D6D6F0000000000000002 /* MDictEntryScript.js in Resources */,
+				AB1205DECA11000000000007 /* MangaDexReader.js in Resources */,
+				AB1205DECA1100000000000D /* BubblePop-LICENSE.txt in Resources */,
+				AB1205DECA1100000000001D /* ComicTextDetector-NOTICE.txt in Resources */,
+				AB1205DECA1100000000000C /* BubblePop.onnx in Resources */,
+				AB1205DECA1100000000001B /* ComicTextDetector.onnx in Resources */,
 				4D4D6D6F0000000000000003 /* MDictStyleScript.js in Resources */,
 				4D4D6D6F0000000000000004 /* darkreader.min.js in Resources */,
 				4D4D6D6F0000000000000005 /* DarkReader-LICENSE.txt in Resources */,
@@ -4885,19 +4944,28 @@
 				0F39C79D5A274EBC8DCEC093 /* QuerySettingsPage.swift in Sources */,
 				F16346A7E2407AD9670D6445 /* SelectionSettingsPage.swift in Sources */,
 				33C636F6CF189E748D29189E /* OCRSettingsPage.swift in Sources */,
+				AB1205DECA11000000000011 /* MangaTranslationSettingsPage.swift in Sources */,
 				2E19A4DCCD7B955D400F95F7 /* WindowSettingsPage.swift in Sources */,
 				AA79FB0167BA51C4851406C2 /* VocabularySettingsPage.swift in Sources */,
 				6310E34D02902B666FF79C46 /* AboutSettingsPage.swift in Sources */,
 				2646C35FDF31C4AABB2DBB4C /* ShortcutScope.swift in Sources */,
 				FED51756CCCDCD7078628246 /* KeycapRecordView.swift in Sources */,
-				A1B2C3D4E5F60718293A4B02 /* MouseRecognitionInspector.swift in Sources */,
-				A1B2C3D4E5F60718293A4B04 /* MouseRecognitionWindow.swift in Sources */,
 				03CF5E642C39B2310058F9DB /* OllamaModel.swift in Sources */,
 				035E37E72A0953120061DFAF /* EZToast.m in Sources */,
 				033C6DC42ED9D6D700AC39FC /* DeepLService+Translate.swift in Sources */,
 				03DB07162F0C2CDD00D2C68C /* DetectManager.swift in Sources */,
 				B5F79F2B083D66197051E6F5 /* StreamService+OCRTranslation.swift in Sources */,
 				4CE156F4D62D3AC1286FF41A /* OCRTranslationRequest.swift in Sources */,
+				AB1205DECA11000000000005 /* MangaBubbleDetector.swift in Sources */,
+				AB1205DECA11000000000010 /* MangaTranslationPreferences.swift in Sources */,
+				AB1205DECA1100000000000B /* BubblePop.swift in Sources */,
+				AB1205DECA11000000000019 /* ComicTextDetector.swift in Sources */,
+				AB1205DECA11000000000013 /* MangaTextDetector.swift in Sources */,
+				AB1205DECA11000000000091 /* MangaTextEraser.swift in Sources */,
+				AB1205DECA11000000000006 /* MangaDexTranslation.swift in Sources */,
+				AB1205DECA11000000000015 /* MangaReaderTab.swift in Sources */,
+				AB1205DECA11000000000017 /* MangaDexChapterPages.swift in Sources */,
+				AB1205DECA1100000000F1F1 /* MangaReaderTypes.swift in Sources */,
 				8690C51A141D8E9B5ADF4E72 /* OCRTranslationProgress.swift in Sources */,
 				23BA1777F5F78FEAE35BDB85 /* BobPluginPrelude.swift in Sources */,
 				E5584D7AE96B0D7CD2875754 /* BobPluginRuntime.swift in Sources */,
@@ -5545,7 +5613,7 @@
 				CODE_SIGN_STYLE = $CODE_SIGN_STYLE;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 73;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)";
@@ -5564,7 +5632,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ymtranslate.app.debug;
 				PRODUCT_MODULE_NAME = Easydict;
 				PRODUCT_NAME = "Easydict-debug";
@@ -5593,7 +5661,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 73;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
@@ -5613,7 +5681,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ymtranslate.app;
 				PRODUCT_MODULE_NAME = Easydict;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -5666,6 +5734,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 5.0.1;
+			};
+		};
+		03A8308B2B405F8E00112834 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.9.2;
 			};
 		};
 		03022F202B36D1A300B63209 /* XCRemoteSwiftPackageReference "SnapKit" */ = {
@@ -5859,6 +5935,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 03022F1A2B35DEBA00B63209 /* XCRemoteSwiftPackageReference "Hue" */;
 			productName = Hue;
+		};
+		03A8308C2B405F8E00112834 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 03A8308B2B405F8E00112834 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 		03022F212B36D1A400B63209 /* SnapKit */ = {
 			isa = XCSwiftPackageProductDependency;

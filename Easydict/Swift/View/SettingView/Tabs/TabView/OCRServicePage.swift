@@ -3,6 +3,7 @@
 //
 
 import Defaults
+import SFSafeSymbols
 import SwiftUI
 
 // MARK: - OCRServicePage
@@ -20,20 +21,35 @@ struct OCRServicePage: View {
                     badge: String(localized: "service_page.badge.offline"),
                     isSelected: ocrServiceID == ServiceType.apple.rawValue
                 ) {
-                    ocrServiceID = ServiceType.apple.rawValue
+                    OCRModeSwitcher.select(ServiceType.apple.rawValue, in: nil)
                 }
 
-                ForEach(serviceIDs, id: \.self) { identifier in
-                    if let metadata = QueryServiceFactory.shared.metadata(withTypeId: identifier) {
+                ForEach(services) { service in
+                    HStack(spacing: 12) {
                         ServiceChoiceRow(
-                            icon: Self.icon(for: metadata),
-                            title: metadata.title,
-                            badge: Self.badge(for: metadata),
-                            isSelected: ocrServiceID == identifier
+                            icon: Self.icon(for: service.metadata),
+                            title: service.metadata.title,
+                            badge: Self.badge(for: service.metadata),
+                            isSelected: ocrServiceID == service.id
                         ) {
-                            ocrServiceID = identifier
+                            OCRModeSwitcher.select(service.id, in: nil)
+                        }
+                        if service.metadata.serviceType == .customOpenAI {
+                            Button {
+                                visionEditor = .edit(service.id)
+                            } label: {
+                                Label("service_page.ocr.vision.edit", systemSymbol: .pencil)
+                                    .labelStyle(.iconOnly)
+                            }
+                            .buttonStyle(.borderless)
+                            .help(String(localized: "service_page.ocr.vision.edit"))
                         }
                     }
+                }
+                Button {
+                    visionEditor = .add
+                } label: {
+                    Label("service_page.ocr.add_vision", systemSymbol: .plusCircle)
                 }
             } header: {
                 Text("service_page.ocr.header")
@@ -67,7 +83,7 @@ struct OCRServicePage: View {
             }
 
             Section {
-                ForEach([ServiceType.apple.rawValue] + serviceIDs, id: \.self) { identifier in
+                ForEach([ServiceType.apple.rawValue] + services.map(\.id), id: \.self) { identifier in
                     SwitcherCheckboxRow(
                         title: OCRModeSwitcher.shortTitle(for: identifier),
                         isChecked: switcherIDs.contains(identifier),
@@ -87,11 +103,6 @@ struct OCRServicePage: View {
 
             Section {
                 Button {
-                    showVisionSheet = true
-                } label: {
-                    Label("service_page.ocr.add_vision", systemImage: "plus.circle")
-                }
-                Button {
                     BobPluginInstallFlow.chooseAndInstall()
                 } label: {
                     Label("plugin.install", systemImage: "puzzlepiece.extension")
@@ -104,30 +115,27 @@ struct OCRServicePage: View {
         .scrollContentBackground(.hidden)
         .onAppear {
             refresh()
-            // A removed service falls back to the built-in offline OCR.
-            if ocrServiceID != ServiceType.apple.rawValue, !serviceIDs.contains(ocrServiceID) {
-                ocrServiceID = ServiceType.apple.rawValue
+            if ocrServiceID != ServiceType.apple.rawValue,
+               !services.contains(where: { $0.id == ocrServiceID }) {
+                OCRModeSwitcher.select(ServiceType.apple.rawValue, in: nil)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .bobPluginsDidChange)) { _ in refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .ocrModesDidChange)) { _ in refresh() }
-        .onChange(of: ocrServiceID) { newValue in
-            TranslationPromptModeStore.syncWithOCRServiceChange(to: newValue)
-            NotificationCenter.default.post(name: .ocrModesDidChange, object: nil)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .serviceHasUpdated)) { _ in refresh() }
-        .sheet(isPresented: $showVisionSheet) {
-            AddVisionModelSheet { identifier in
-                refresh()
-                ocrServiceID = identifier
-            }
+        .sheet(item: $visionEditor) { selection in
+            OCRVisionModelSheet(selection: selection)
         }
     }
 
     // MARK: Private
 
-    @State private var serviceIDs: [String] = []
-    @State private var showVisionSheet = false
+    private struct ServiceOption: Identifiable {
+        let id: String
+        let metadata: QueryServiceMetadata
+    }
+
+    @State private var services: [ServiceOption] = []
+    @State private var visionEditor: OCRVisionSelection?
 
     @Default(.ocrServiceID) private var ocrServiceID
     @Default(.ocrSwitcherServiceIDs) private var switcherIDs
@@ -149,7 +157,10 @@ struct OCRServicePage: View {
     }
 
     private func refresh() {
-        serviceIDs = DetectManager.ocrServiceIDs
+        services = DetectManager.ocrServiceIDs.compactMap { identifier in
+            QueryServiceFactory.shared.metadata(withTypeId: identifier)
+                .map { ServiceOption(id: identifier, metadata: $0) }
+        }
     }
 
     private func toggleSwitcher(_ identifier: String) {
@@ -295,20 +306,55 @@ private struct SwitcherCheckboxRow: View {
     }
 }
 
-// MARK: - AddVisionModelSheet
+// MARK: - OCRVisionSelection
 
-/// Adds an OpenAI-compatible vision model (e.g. SiliconFlow Qwen-VL) as a custom OpenAI service
-/// that is only used for OCR: it joins the service lists switched off for translation.
-private struct AddVisionModelSheet: View {
+private enum OCRVisionSelection: Identifiable {
+    case add
+    case edit(String)
+
     // MARK: Internal
 
-    let onAdded: (String) -> ()
+    var id: String {
+        switch self {
+        case .add: ""
+        case let .edit(identifier): identifier
+        }
+    }
+}
+
+// MARK: - OCRVisionModelSheet
+
+/// Configures an OpenAI-compatible vision model registered exclusively for OCR.
+private struct OCRVisionModelSheet: View {
+    // MARK: Lifecycle
+
+    init(selection: OCRVisionSelection) {
+        let service = CustomOpenAIService()
+        self.selection = selection
+        switch selection {
+        case .add:
+            service.uuid = UUID().uuidString
+        case let .edit(identifier):
+            service.uuid = ServiceIdentifier(identifier).uuid
+        }
+        self.service = service
+        _name = State(initialValue: Defaults[service.nameKey])
+        _endpoint = State(initialValue: Defaults[service.endpointKey])
+        _apiKey = State(initialValue: Defaults[service.apiKeyKey])
+        _model = State(initialValue: Defaults[service.modelKey])
+    }
+
+    // MARK: Internal
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Form {
                 Section {
-                    TextField("service_page.ocr.vision.name", text: $name)
+                    TextField(
+                        "service_page.ocr.vision.name",
+                        text: $name,
+                        prompt: Text("service_page.ocr.vision.default_name")
+                    )
                     TextField(
                         "service_page.tts.endpoint",
                         text: $endpoint,
@@ -321,7 +367,7 @@ private struct AddVisionModelSheet: View {
                         prompt: Text(verbatim: "Qwen/Qwen2.5-VL-72B-Instruct")
                     )
                 } header: {
-                    Text("service_page.ocr.add_vision")
+                    Text(isNew ? "service_page.ocr.add_vision" : "service_page.ocr.vision.edit")
                 } footer: {
                     Text("service_page.ocr.vision.hint")
                         .font(.footnote)
@@ -332,48 +378,89 @@ private struct AddVisionModelSheet: View {
             .formStyle(.grouped)
 
             HStack {
+                if !isNew {
+                    Button("common.delete", role: .destructive) {
+                        showDeleteConfirmation = true
+                    }
+                }
                 Spacer()
                 Button(String(localized: "ocr_history.cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(String(localized: "service_page.add.confirm")) {
-                    Task { await add() }
+                Button(isNew ? "service_page.add.confirm" : "service_page.ocr.vision.save") {
+                    save()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(endpoint.trimmingCharacters(in: .whitespaces).isEmpty || model
-                    .trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(!canSave)
             }
             .padding([.horizontal, .bottom], 20)
         }
         .frame(width: 520)
+        .alert("service_page.ocr.vision.delete_confirm", isPresented: $showDeleteConfirmation) {
+            Button("common.delete", role: .destructive) { delete() }
+            Button("ocr_history.cancel", role: .cancel) {}
+        }
     }
 
     // MARK: Private
 
     @Environment(\.dismiss) private var dismiss
-    @State private var name = String(localized: "service_page.ocr.vision.default_name")
-    @State private var endpoint = "https://api.siliconflow.cn/v1/chat/completions"
-    @State private var apiKey = ""
-    @State private var model = "Qwen/Qwen2.5-VL-72B-Instruct"
+    @State private var name: String
+    @State private var endpoint: String
+    @State private var apiKey: String
+    @State private var model: String
+    @State private var showDeleteConfirmation = false
 
-    @MainActor
-    private func add() async {
-        let service = CustomOpenAIService()
-        service.uuid = UUID().uuidString
-        Defaults[service.nameKey] = name.trimmingCharacters(in: .whitespaces)
-        Defaults[service.endpointKey] = endpoint.trimmingCharacters(in: .whitespaces)
-        Defaults[service.apiKeyKey] = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedModel = model.trimmingCharacters(in: .whitespaces)
-        service.supportedModels = trimmedModel
-        Defaults[service.modelKey] = trimmedModel
+    private let selection: OCRVisionSelection
+    private let service: CustomOpenAIService
 
+    private var isNew: Bool {
+        if case .add = selection { return true }
+        return false
+    }
+
+    private var canSave: Bool {
+        guard let url = URLComponents(string: endpoint.trim()),
+              let scheme = url.scheme?.lowercased(), ["https", "http"].contains(scheme),
+              let host = url.host, !host.isEmpty else { return false }
+        let modelID = model.trim()
+        return !modelID.isEmpty && !modelID.contains(",")
+    }
+
+    private func save() {
+        guard canSave else { return }
         let identifier = service.serviceTypeWithUniqueIdentifier()
-        for windowType in [EZWindowType.fixed, .main, .mini] {
-            guard await LocalStorage.shared().addServiceType(identifier, windowType: windowType) else { continue }
-            // OCR only: keep it out of translation results; it can be switched on later.
-            LocalStorage.shared().setServiceEnabled(false, serviceTypeId: identifier, windowType: windowType)
-            NotificationCenter.default.postServiceUpdateNotification(windowType: windowType)
+        guard isNew || Defaults[.customOCRServiceIDs].contains(identifier) else { return }
+        let displayName = name.trim()
+        Defaults[service.nameKey] = displayName.isEmpty
+            ? String(localized: "service_page.ocr.vision.default_name")
+            : displayName
+        Defaults[service.endpointKey] = endpoint.trim()
+        Defaults[service.apiKeyKey] = apiKey.trim()
+        service.supportedModels = model.trim()
+        service.model = model.trim()
+
+        if isNew {
+            Defaults[.customOCRServiceIDs].append(identifier)
+            OCRModeSwitcher.select(identifier, in: nil)
+        } else {
+            NotificationCenter.default.post(name: .ocrModesDidChange, object: nil)
         }
-        onAdded(identifier)
+        dismiss()
+    }
+
+    private func delete() {
+        let identifier = service.serviceTypeWithUniqueIdentifier()
+        guard Defaults[.customOCRServiceIDs].contains(identifier) else { return }
+        Defaults[.customOCRServiceIDs].removeAll { $0 == identifier }
+        OCRModeSwitcher.remove(identifier)
+        if Defaults[.mangaOCRServiceID] == identifier {
+            Defaults[.mangaOCRServiceID] = ""
+        }
+        Defaults.reset(
+            service.nameKey, service.endpointKey, service.apiKeyKey,
+            service.supportedModelsKey, service.validModelsKey, service.modelKey
+        )
+        NotificationCenter.default.post(name: .ocrModesDidChange, object: nil)
         dismiss()
     }
 }

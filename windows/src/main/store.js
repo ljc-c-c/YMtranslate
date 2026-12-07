@@ -1,0 +1,344 @@
+// Settings and local data, kept as JSON files in the user data folder.
+// Keys mirror the Mac app's Defaults keys so both versions read the same way.
+const { app } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const { EventEmitter } = require('events');
+
+// Same default list as the Mac app (LocalStorage.defaultServiceTypeIDs), plus Google and Bing.
+// Bilibili translation (keyless, Index-Translate) first, then the Mac app's defaults plus Google and Bing.
+const DEFAULT_SERVICES = ['BilibiliTranslate', 'Youdao', 'DeepL', 'BuiltInAI', 'Google', 'Bing'];
+
+const defaults = {
+  // General
+  firstLanguage: 'Simplified-Chinese',
+  secondLanguage: 'English',
+  languageDetectOptimize: 'none', // none | baidu | google
+  uiLanguage: 'zh', // zh | en
+  appearance: 'system', // system | light | dark
+  appTheme: 'standard', // standard | mangaInk
+  enableMarkdownRendering: true,
+  fontSizeIndex: 1, // 0..4 → 0.9 .. 1.4
+  launchAtStartup: false,
+  autoCheckUpdates: true,
+  skippedUpdateVersion: '',
+  hideMenuBarIcon: false,
+  menuBarIcon: 'rounded',
+
+  // Query
+  autoQuerySelectedText: true,
+  autoQueryOCRText: true,
+  autoQueryPastedText: false,
+  autoQueryWhenTextChanged: false,
+  autoPlayAudio: false,
+  clearInput: false,
+  keepPrevResultWhenEmpty: true,
+  selectQueryTextWhenWindowActivate: false,
+  autoCopySelectedText: false,
+  autoCopyOCRText: false,
+  autoCopyFirstTranslatedText: false,
+  replaceNewlineWithSpace: false,
+  englishPronunciation: 'us',
+  preferYoudaoTTSForEnglishWord: true,
+  automaticallyRemoveCodeCommentSymbols: true,
+  automaticWordSegmentation: true,
+
+  // Selection
+  autoShowQueryIcon: true,
+  clickQuery: false,
+  queryIconExcludedLanguage: 'Simplified-Chinese',
+  queryIconMinTextLength: 0,
+  enableForceGetSelectedText: true,
+  preferUIAutomation: true,
+  enableCompatibilityReplace: false,
+  autoSelectAllTextFieldText: false,
+
+  // OCR
+  enableYoudaoOCR: true,
+  showOCRMenuItems: true,
+  isScreenshotTipLayerHidden: false,
+  enableOCRTextNormalization: true,
+  ocrService: 'localGeneral', // localGeneral | localManga | windows | youdao | CustomOCR#id | BobPlugin#id
+  // OpenAI-compatible vision models added for OCR only: { id, name, endpoint, apiKey, model }.
+  customOCRProfiles: [],
+  ocrHistoryLimit: 100,
+  ocrLanguage: 'auto',
+  ocrSwitcherServiceIDs: [],
+  previousPromptModeBeforeMangaOCR: 'default',
+
+  // Window
+  mouseSelectTranslateWindowType: 'mini', // mini | fixed | main
+  shortcutSelectTranslateWindowType: 'fixed',
+  fixedWindowPosition: 'right', // right | mouse | center | former
+  miniWindowPosition: 'mouse', // mouse | center | former
+  ocrWindowFollowsMouse: true,
+  pinWindowWhenDisplayed: false,
+  pinnedWindowFadesOnHover: true,
+  hideMainWindow: true,
+  showGoogleQuickLink: true,
+  showEudicQuickLink: true,
+  showBingDictQuickLink: true,
+  showQuickActionButton: true,
+  maxWindowHeightPercentage: 0.8,
+
+  // Privacy / advanced
+  localAutoSave: true,
+  enableBetaFeature: false,
+  enableHTTPServer: false,
+  httpPort: 8080,
+
+  // Vocabulary
+  enableVocabularyNotebook: false,
+  vocabularyNotebookPath: '',
+  enableAnki: false,
+  ankiEndpoint: 'http://127.0.0.1:8765',
+  ankiDeck: 'YMtranslate',
+  ankiModel: 'Basic',
+  ankiFrontField: 'Front',
+  ankiBackField: 'Back',
+  ankiFieldMappings: [],
+  ankiPreviewService: 'Youdao',
+
+  // Manga
+  manga: {
+    enabled: false,
+    ocrID: 'general',
+    serviceID: 'BilibiliTranslate',
+    secondaryID: '',
+    concurrency: 3,
+    prefetchPages: 2,
+    autoTurn: false,
+    readerModel: '',
+    promptID: 'manga',
+    domains: [],
+  },
+
+  // TTS
+  ttsService: 'system', // system | youdao | bing | google
+  ttsVoice: '',
+  ttsRate: 1,
+  customTTSProfiles: [],
+
+  // Window configuration (setting.service.window_configuration), per query window.
+  windowConfig: {
+    mini: { showInput: true, showLangBar: true },
+    fixed: { showInput: true, showLangBar: true },
+    main: { showInput: true, showLangBar: true },
+  },
+
+  // Services per window (ordered); each entry is { id, enabled }.
+  services: {
+    // Only Bilibili translation is on by default; the others are listed so they can be turned on.
+    mini: DEFAULT_SERVICES.map((id) => ({ id, enabled: id === 'BilibiliTranslate' })),
+    fixed: DEFAULT_SERVICES.map((id) => ({ id, enabled: id === 'BilibiliTranslate' })),
+    main: DEFAULT_SERVICES.map((id) => ({ id, enabled: id === 'BilibiliTranslate' })),
+  },
+  // Per-service options: apiKey, endpoint, model, models, name, translationMode, ...
+  serviceSettings: {},
+
+  // Shortcuts (Electron accelerator strings). Option on Mac becomes Alt here.
+  shortcuts: {
+    inputTranslate: 'Alt+A',
+    snipTranslate: 'Alt+S',
+    selectTranslate: 'Alt+D',
+    showMiniWindow: 'Alt+F',
+    silentScreenshotOCR: 'Alt+Shift+S',
+    mangaTranslation: '',
+    pasteboardTranslate: '',
+    toggleAutoSelectText: '',
+    translateAndReplace: '',
+    polishAndReplace: '',
+    screenshotOCR: '',
+    pasteboardOCR: '',
+    showOCRWindow: '',
+    focus: 'Ctrl+I',
+    clearInput: 'Ctrl+K',
+    clearAll: 'Ctrl+Shift+K',
+    copy: 'Ctrl+Shift+C',
+    copyFirstResult: 'Ctrl+Shift+J',
+    play: 'Ctrl+S',
+    retry: 'Ctrl+R',
+    toggle: 'Ctrl+T',
+    pin: 'Ctrl+P',
+    hide: 'Ctrl+Y',
+    increaseFontSize: 'Ctrl+=',
+    decreaseFontSize: 'Ctrl+-',
+    google: 'Ctrl+Enter',
+    eudic: 'Ctrl+Shift+Enter',
+    bingDict: '',
+  },
+
+  disabledApps: [], // [{ name, exe }]
+  promptModes: {},
+  activePromptModes: {},
+  installedPlugins: [], // managed by plugins.js
+
+  // Window memory
+  windowFrames: {},
+};
+
+function deepMerge(base, extra) {
+  if (Array.isArray(base) || typeof base !== 'object' || base === null) return extra === undefined ? base : extra;
+  const out = { ...base };
+  for (const [k, v] of Object.entries(extra || {})) {
+    out[k] = k in base && typeof base[k] === 'object' && !Array.isArray(base[k]) && base[k] !== null ? deepMerge(base[k], v) : v;
+  }
+  return out;
+}
+
+class JsonFile {
+  constructor(file, fallback) {
+    this.file = file;
+    this.fallback = fallback;
+    this.timer = null;
+    try {
+      this.data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      this.data = structuredClone(fallback);
+    }
+  }
+
+  save() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), 150);
+  }
+
+  flush() {
+    clearTimeout(this.timer);
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const tmp = `${this.file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+    fs.renameSync(tmp, this.file);
+  }
+}
+
+class Store extends EventEmitter {
+  constructor() {
+    super();
+    const dir = app.getPath('userData');
+    this.dir = dir;
+    this.settingsFile = new JsonFile(path.join(dir, 'settings.json'), {});
+    this.settings = deepMerge(defaults, this.settingsFile.data);
+    this.migrate();
+    this.history = new JsonFile(path.join(dir, 'history.json'), []);
+    this.ocrHistory = new JsonFile(path.join(dir, 'ocr-history.json'), []);
+    this.favorites = new JsonFile(path.join(dir, 'favorites.json'), []);
+  }
+
+  // One-time upgrades of saved settings. Earlier builds saved a service list without Bilibili
+  // translation; put it first (enabled) in every window, and make it the manga service if that
+  // was still the old default.
+  migrate() {
+    const done = new Set(this.settings.migrations || []);
+    if (!done.has('bilibili-default')) {
+      const services = { ...this.settings.services };
+      for (const w of ['mini', 'fixed', 'main']) {
+        const list = (services[w] || []).filter((e) => e.id !== 'BilibiliTranslate');
+        services[w] = [{ id: 'BilibiliTranslate', enabled: true }, ...list];
+      }
+      this.settings.services = services;
+      if (this.settings.manga?.serviceID === 'Google') this.settings.manga = { ...this.settings.manga, serviceID: 'BilibiliTranslate' };
+      done.add('bilibili-default');
+    }
+    // 1.5.0: only Bilibili translation on by default. A window whose list is still the old
+    // all-on default is switched over; lists the user changed are left alone.
+    if (!done.has('bilibili-only')) {
+      const services = { ...this.settings.services };
+      for (const w of ['mini', 'fixed', 'main']) {
+        const list = services[w] || [];
+        const untouched = list.length === DEFAULT_SERVICES.length
+          && list.every((e, i) => e.id === DEFAULT_SERVICES[i] && e.enabled);
+        if (untouched) services[w] = list.map((e) => ({ ...e, enabled: e.id === 'BilibiliTranslate' }));
+      }
+      this.settings.services = services;
+      if (!this.settings.manga?.serviceID) this.settings.manga = { ...this.settings.manga, serviceID: 'BilibiliTranslate' };
+      done.add('bilibili-only');
+    }
+    // 1.5.0: "AI 视觉模型" borrowed a translation service; OCR now has its own vision models,
+    // as on the Mac. Anything still pointing at the old entry goes back to the local model.
+    if (!done.has('custom-ocr')) {
+      if (this.settings.ocrService === 'aiVision') this.settings.ocrService = 'localGeneral';
+      if (this.settings.manga?.ocrID === 'aiVision') this.settings.manga = { ...this.settings.manga, ocrID: 'general' };
+      this.settings.ocrSwitcherServiceIDs = (this.settings.ocrSwitcherServiceIDs || []).filter((id) => id !== 'aiVision');
+      delete this.settings.ocrVisionService;
+      done.add('custom-ocr');
+    }
+    if ((this.settings.migrations || []).length !== done.size) {
+      this.settings.migrations = [...done];
+      this.settingsFile.data = this.settings;
+      this.settingsFile.save();
+    }
+  }
+
+  get(key) {
+    return key ? this.settings[key] : this.settings;
+  }
+
+  set(key, value) {
+    const old = this.settings[key];
+    this.settings[key] = value;
+    this.settingsFile.data = this.settings;
+    this.settingsFile.save();
+    if (JSON.stringify(old) !== JSON.stringify(value)) this.emit('change', key, value, old);
+  }
+
+  patch(values) {
+    for (const [k, v] of Object.entries(values)) this.set(k, v);
+  }
+
+  reset(key) {
+    this.set(key, structuredClone(defaults[key]));
+  }
+
+  serviceSettings(id) {
+    return this.settings.serviceSettings[id] || {};
+  }
+
+  setServiceSettings(id, values) {
+    const all = { ...this.settings.serviceSettings, [id]: { ...this.serviceSettings(id), ...values } };
+    this.set('serviceSettings', all);
+  }
+
+  addHistory(record) {
+    if (!this.settings.localAutoSave) return;
+    const list = this.history.data.filter((r) => r.text !== record.text);
+    list.unshift({ ...record, time: Date.now() });
+    this.history.data = list.slice(0, 500);
+    this.history.save();
+    this.emit('history');
+  }
+
+  clearHistory() {
+    this.history.data = [];
+    this.history.save();
+    this.emit('history');
+  }
+
+  toggleFavorite(record) {
+    const idx = this.favorites.data.findIndex((r) => r.text === record.text);
+    if (idx >= 0) this.favorites.data.splice(idx, 1);
+    else this.favorites.data.unshift({ ...record, time: Date.now() });
+    this.favorites.save();
+    this.emit('favorites');
+    return idx < 0;
+  }
+
+  removeFavorite(text) {
+    this.favorites.data = this.favorites.data.filter((r) => r.text !== text);
+    this.favorites.save();
+    this.emit('favorites');
+  }
+
+  isFavorite(text) {
+    return this.favorites.data.some((r) => r.text === text);
+  }
+
+  flush() {
+    this.settingsFile.flush();
+    this.history.flush();
+    this.ocrHistory.flush();
+    this.favorites.flush();
+  }
+}
+
+module.exports = { Store, defaults, DEFAULT_SERVICES };

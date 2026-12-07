@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>YMtranslate</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; display: grid; place-items: center; font: 500 13px "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+    .t { display: none; align-items: center; gap: 9px; padding: 9px 16px 9px 10px; border-radius: 999px; color: #1d1d1f; background: rgba(250, 250, 252, 0.95); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1), 0 5px 12px rgba(0, 0, 0, 0.16); }
+    .t.show { display: flex; animation: in 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+    html.dark .t { color: #f2f2f7; background: rgba(50, 49, 53, 0.95); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 5px 12px rgba(0, 0, 0, 0.4); }
+    html.manga .t { color: #121212; background: #fffdf6; border: 1.8px solid #121212; box-shadow: 3.5px 3.5px 0 #121212; }
+    html.manga.dark .t { color: #f0eae0; background: #201f1c; border-color: rgba(229, 222, 201, 0.78); box-shadow: 3.5px 3.5px 0 #060606; }
+    .ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 900; background: linear-gradient(135deg, #46B0FF, #0A74F0); }
+    @keyframes in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body>
+  <div class="t" id="t"><span class="ic">✓</span><span id="m"></span></div>
+  <script src="toast.js"></script>
+</body>
+</html>

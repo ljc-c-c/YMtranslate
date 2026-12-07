@@ -107,9 +107,30 @@ struct SettingView: View {
         window.level = NSWindow.Level(rawValue: targetLevel)
     }
 
+    @MainActor
+    private static func applyWindowChrome(_ window: NSWindow) {
+        window.styleMask.insert([.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView])
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.titlebarSeparatorStyle = .none
+        window.isMovableByWindowBackground = true
+        window.toolbar?.isVisible = false
+        // Keep the traffic lights: hiding the window toolbar must not take the window buttons with it.
+        for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let button = window.standardWindowButton(kind) else { continue }
+            button.isHidden = false
+            button.isEnabled = true
+            button.superview?.isHidden = false
+            button.superview?.superview?.isHidden = false
+        }
+    }
+
     private func windowDidShow() {
         if !isContentMounted {
             isContentMounted = true
+        }
+        if let window {
+            Self.applyWindowChrome(window)
         }
         AppActivationPolicy.setSettingsWindowShown(true)
     }
@@ -128,15 +149,21 @@ struct SettingView: View {
     private func configureWindow() {
         guard let window else { return }
         Self.settingsWindow = window
-        window.styleMask.insert(.resizable)
+        Self.applyWindowChrome(window)
         if window.frame.width < defaultWindowSize.width || window.frame.height < defaultWindowSize.height {
             let frame = window.frame
             let newOrigin = CGPoint(x: frame.minX, y: frame.maxY - defaultWindowSize.height)
             window.setFrame(NSRect(origin: newOrigin, size: defaultWindowSize), display: true)
         }
         Self.bringForward(window)
-        // Opening the window should not hand the keyboard to the search field.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+        // Re-apply after NavigationSplitView finishes attaching its chrome and clear search focus.
+        DispatchQueue.main.async { [weak window] in
+            guard let window else { return }
+            Self.applyWindowChrome(window)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak window] in
+            guard let window else { return }
+            Self.applyWindowChrome(window)
             if window.isKeyWindow {
                 window.makeFirstResponder(nil)
             }
@@ -154,11 +181,9 @@ private struct SettingContentView: View {
         NavigationSplitView {
             SettingSidebar(
                 selection: route.page,
+                revealRevision: route.revealsSelection ? route.revision : nil,
                 allowsSearchShortcut: route.page != .shortcut,
-                onSelect: { page in
-                    guard route.page != page else { return }
-                    route = SettingRoute(page: page, revision: route.revision)
-                },
+                onSelect: select,
                 onPick: open
             )
             .frame(minWidth: 216, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
@@ -166,7 +191,7 @@ private struct SettingContentView: View {
             .removingSidebarToggle()
         } detail: {
             detail
-                .id(route.identity)
+                .id(route.revision)
                 // Constant size bounds: if a column's limits follow its animating content,
                 // AppKit's constraint passes can loop until the window throws.
                 .frame(
@@ -174,17 +199,21 @@ private struct SettingContentView: View {
                     minHeight: 480, idealHeight: 660, maxHeight: .infinity
                 )
                 .environment(\.settingFocus, route.focus)
-                .navigationTitle(NSLocalizedString(route.page.titleCatalogKey, comment: ""))
+                .environment(\.settingAnimatesEntrance, route.animatesEntrance)
                 .overlay(alignment: .bottom) {
                     SettingToastOverlay(center: feedback)
                 }
         }
+        .scrollIndicators(.hidden)
+        // Only the toolbar's background is hidden: hiding the whole window toolbar also removes
+        // the traffic lights on macOS 15+.
+        .toolbarBackground(.hidden, for: .windowToolbar)
         .environment(\.settingFeedback, feedback)
     }
 
     // MARK: Private
 
-    @State private var route = SettingRoute()
+    @State private var route = SettingRoute(animatesEntrance: true)
     /// Held without observation: only the toast overlay re-renders when a message appears.
     @State private var feedback = SettingFeedbackCenter()
 
@@ -204,8 +233,15 @@ private struct SettingContentView: View {
             SelectionSettingsPage()
         case .ocr:
             OCRSettingsPage {
-                route = SettingRoute(page: .service, servicePage: .ocr, revision: route.revision)
+                route = SettingRoute(
+                    page: .service,
+                    servicePage: .ocr,
+                    revision: route.revision + 1,
+                    revealsSelection: true
+                )
             }
+        case .mangaTranslation:
+            MangaTranslationSettingsPage()
         case .window:
             WindowSettingsPage()
         case .favorites:
@@ -223,6 +259,14 @@ private struct SettingContentView: View {
         }
     }
 
+    private func select(_ page: SettingPage) {
+        // Let the click finish before replacing a detail view that may own AppKit controls.
+        DispatchQueue.main.async {
+            guard page != route.page else { return }
+            route = SettingRoute(page: page, revision: route.revision)
+        }
+    }
+
     /// Jumps to a search result and highlights its row for a moment.
     private func open(_ entry: SettingSearchEntry) {
         let revision = route.revision + 1
@@ -231,7 +275,8 @@ private struct SettingContentView: View {
             servicePage: entry.servicePage,
             shortcutScope: entry.shortcutScope,
             focus: entry.isPage ? nil : entry.glyph,
-            revision: revision
+            revision: revision,
+            revealsSelection: true
         )
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
             if route.revision == revision {

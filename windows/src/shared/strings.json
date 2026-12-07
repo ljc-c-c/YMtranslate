@@ -1,0 +1,3710 @@
+{
+"%lld": {
+"zh": "{0}",
+"en": "{0}"
+},
+"Alignment Error": {
+"zh": "Alignment Error",
+"en": "Alignment Error"
+},
+"Apple": {
+"zh": "苹果",
+"en": "Apple"
+},
+"Baidu": {
+"zh": "百度",
+"en": "Baidu"
+},
+"Buffer Too Small": {
+"zh": "Buffer Too Small",
+"en": "Buffer Too Small"
+},
+"Decode Error": {
+"zh": "Decode Error",
+"en": "Decode Error"
+},
+"Easydict": {
+"zh": "YMtranslate",
+"en": "YMtranslate"
+},
+"Easydict 🍃": {
+"zh": "YMtranslate 🍃",
+"en": "YMtranslate 🍃"
+},
+"Export Log": {
+"zh": "导出日志",
+"en": "Export Log"
+},
+"Failed to allocate memory": {
+"zh": "Failed to allocate memory",
+"en": "Failed to allocate memory"
+},
+"Function not implemented for the current algorithm": {
+"zh": "Function not implemented for the current algorithm",
+"en": "Function not implemented for the current algorithm"
+},
+"Help": {
+"zh": "帮助",
+"en": "Help"
+},
+"Illegal parameter supplied to encryption/decryption algorithm": {
+"zh": "Illegal parameter supplied to encryption/decryption algorithm",
+"en": "Illegal parameter supplied to encryption/decryption algorithm"
+},
+"Input data did not decode or decrypt correctly": {
+"zh": "Input data did not decode or decrypt correctly",
+"en": "Input data did not decode or decrypt correctly"
+},
+"Input size to encryption algorithm was not aligned correctly": {
+"zh": "Input size to encryption algorithm was not aligned correctly",
+"en": "Input size to encryption algorithm was not aligned correctly"
+},
+"Insufficient buffer provided for specified operation": {
+"zh": "Insufficient buffer provided for specified operation",
+"en": "Insufficient buffer provided for specified operation"
+},
+"Log Directory": {
+"zh": "日志目录",
+"en": "Log Directory"
+},
+"Memory Failure": {
+"zh": "Memory Failure",
+"en": "Memory Failure"
+},
+"Parameter Error": {
+"zh": "Parameter Error",
+"en": "Parameter Error"
+},
+"Settings...": {
+"zh": "设置...",
+"en": "Settings..."
+},
+"Success": {
+"zh": "Success",
+"en": "Success"
+},
+"Unimplemented Function": {
+"zh": "Unimplemented Function",
+"en": "Unimplemented Function"
+},
+"Unknown Error": {
+"zh": "Unknown Error",
+"en": "Unknown Error"
+},
+"Youdao": {
+"zh": "有道",
+"en": "Youdao"
+},
+"add_to_favorites": {
+"zh": "添加到收藏",
+"en": "Add to favorites"
+},
+"advanced": {
+"zh": "高级",
+"en": "Advanced"
+},
+"ali_translate": {
+"zh": "阿里翻译",
+"en": "Ali Translate"
+},
+"anki.connect.add_button": {
+"zh": "添加到 Anki",
+"en": "Add to Anki"
+},
+"anki.connect.added": {
+"zh": "已添加",
+"en": "Added"
+},
+"anki.connect.disabled": {
+"zh": "Anki Connect 未启用",
+"en": "Anki Connect is disabled"
+},
+"anki.connect.duplicate_fields": {
+"zh": "映射的 Anki 字段不能重复",
+"en": "Mapped Anki fields must be different"
+},
+"anki.connect.fields_loaded": {
+"zh": "字段已读取",
+"en": "Fields loaded"
+},
+"anki.connect.incomplete_configuration": {
+"zh": "Anki 设置不完整",
+"en": "Incomplete Anki settings"
+},
+"anki.connect.insufficient_fields": {
+"zh": "笔记类型没有可用字段",
+"en": "The note type has no fields"
+},
+"anki.connect.invalid_endpoint": {
+"zh": "无效端点",
+"en": "Invalid endpoint"
+},
+"anki.connect.invalid_response": {
+"zh": "无效响应",
+"en": "Invalid response"
+},
+"anki.connect.preview_empty_word": {
+"zh": "请输入要预览的单词",
+"en": "Enter a word to preview"
+},
+"anki.connect.preview_unsupported_service": {
+"zh": "不支持的预览服务",
+"en": "Unsupported preview service"
+},
+"anki.easydict_field.definition": {
+"zh": "释义",
+"en": "Definition"
+},
+"anki.easydict_field.dictionary_html": {
+"zh": "词典 HTML",
+"en": "Dictionary HTML"
+},
+"anki.easydict_field.dictionary_text": {
+"zh": "词典文本",
+"en": "Dictionary Text"
+},
+"anki.easydict_field.etymology": {
+"zh": "词源",
+"en": "Etymology"
+},
+"anki.easydict_field.exchange": {
+"zh": "词形变化",
+"en": "Word Forms"
+},
+"anki.easydict_field.full_result": {
+"zh": "完整结果",
+"en": "Full Result"
+},
+"anki.easydict_field.phonetic": {
+"zh": "音标",
+"en": "Phonetic"
+},
+"anki.easydict_field.related": {
+"zh": "相关词",
+"en": "Related Words"
+},
+"anki.easydict_field.translation": {
+"zh": "翻译",
+"en": "Translation"
+},
+"anki.easydict_field.word": {
+"zh": "单词",
+"en": "Word"
+},
+"antonyms": {
+"zh": "反义词",
+"en": "Antonyms"
+},
+"api_error": {
+"zh": "API 错误",
+"en": "API Error"
+},
+"app_shortcut_setting": {
+"zh": "应用内快捷键",
+"en": "App Shortcut"
+},
+"appTheme_classic": {
+"zh": "经典原生",
+"en": "Classic"
+},
+"appTheme_mangaInk": {
+"zh": "漫画墨绘",
+"en": "Manga Ink"
+},
+"appearanceType_dark": {
+"zh": "深色模式",
+"en": "Dark"
+},
+"appearanceType_followSystem": {
+"zh": "跟随系统",
+"en": "Follow System"
+},
+"appearanceType_light": {
+"zh": "浅色模式",
+"en": "Light"
+},
+"apple_dictionary": {
+"zh": "苹果词典",
+"en": "Apple Dictionary"
+},
+"apple_script_error": {
+"zh": "Apple Script 错误",
+"en": "Apple Script Error"
+},
+"apple_translate": {
+"zh": "苹果翻译",
+"en": "Apple Translate"
+},
+"auto_copy_first_translated_text": {
+"zh": "自动复制第一个翻译结果",
+"en": "Auto copy first translated text"
+},
+"auto_copy_ocr_text": {
+"zh": "自动复制截图 OCR 结果",
+"en": "Auto copy OCR text after OCR"
+},
+"auto_copy_selected_text": {
+"zh": "自动复制划词文本",
+"en": "Auto copy selected text"
+},
+"auto_query_ocr_text": {
+"zh": "图片 OCR 后自动查询",
+"en": "Auto query after OCR"
+},
+"auto_query_pasted_text": {
+"zh": "粘贴后自动查询",
+"en": "Auto query after pasting text"
+},
+"auto_query_selected_text": {
+"zh": "划词后自动查询",
+"en": "Auto query after selecting text"
+},
+"auto_query_when_text_changed": {
+"zh": "输入时自动查询",
+"en": "Auto query while typing"
+},
+"baidu_translate": {
+"zh": "百度翻译",
+"en": "Baidu Translate"
+},
+"bing_translate": {
+"zh": "Bing 翻译",
+"en": "Bing Translate"
+},
+"built_in_ai": {
+"zh": "内置 AI 翻译",
+"en": "Built-In AI Translate"
+},
+"caiyun_translate": {
+"zh": "彩云小译",
+"en": "LingoCloud"
+},
+"cancel": {
+"zh": "取消",
+"en": "Cancel"
+},
+"chinese_phonetic": {
+"zh": "发音",
+"en": "Pronunciation"
+},
+"claude_translate": {
+"zh": "Claude 翻译",
+"en": "Claude Translate"
+},
+"clear_all": {
+"zh": "清空",
+"en": "Clear All"
+},
+"clear_input_when_translating": {
+"zh": "输入翻译时，清空查询内容",
+"en": "Clear input when translating"
+},
+"collocation": {
+"zh": "搭配",
+"en": "Collocation"
+},
+"common.delete": {
+"zh": "删除",
+"en": "Delete"
+},
+"common.export": {
+"zh": "导出",
+"en": "Export"
+},
+"common.query": {
+"zh": "查询",
+"en": "Query"
+},
+"content_type_mismatch_error": {
+"zh": "响应格式不匹配",
+"en": "Content-Type Mismatch"
+},
+"copy_text": {
+"zh": "拷贝文本",
+"en": "Copy Text"
+},
+"current_version %@": {
+"zh": "版本 {0}",
+"en": "Version {0}"
+},
+"custom_openai": {
+"zh": "自定义 OpenAI 翻译",
+"en": "Custom OpenAI"
+},
+"custom_tts.error.invalid_endpoint": {
+"zh": "接口地址无效，请填写以 http:// 或 https:// 开头的地址。",
+"en": "The TTS endpoint is invalid. Enter a URL starting with http:// or https://."
+},
+"custom_tts.error.no_profile": {
+"zh": "这个自定义 TTS 已不存在，请在“语音合成”页重新选择。",
+"en": "This custom TTS no longer exists. Choose another one on the Text to Speech page."
+},
+"custom_tts.name": {
+"zh": "自定义语音合成",
+"en": "Custom TTS"
+},
+"deepL_translate": {
+"zh": "DeepL 翻译",
+"en": "DeepL Translate"
+},
+"deepseek_translate": {
+"zh": "DeepSeek 翻译",
+"en": "DeepSeek Translate"
+},
+"detected": {
+"zh": "识别为",
+"en": "Detected"
+},
+"disabled_app_list": {
+"zh": "禁止名单",
+"en": "Disabled"
+},
+"disabled_title": {
+"zh": "如果 App 在“禁止名单”中，则不会触发鼠标自动划词。",
+"en": "If the App is in the \"Disabled App List\", the mouse will not trigger the automatic word retrieval."
+},
+"doubao.error.http_error": {
+"zh": "HTTP 错误：{0}",
+"en": "HTTP error: {0}"
+},
+"doubao.error.invalid_response": {
+"zh": "无效的响应",
+"en": "Invalid response"
+},
+"doubao.error.missing_api_key": {
+"zh": "缺少豆包 API Key。请从 https://www.volcengine.com/product/doubao 获取您的 API Key",
+"en": "Missing Doubao API Key. Get your API key from https://www.volcengine.com/product/doubao"
+},
+"doubao_translate": {
+"zh": "豆包翻译",
+"en": "Doubao Translate"
+},
+"error.content_type.html": {
+"zh": "端点返回了 HTML 页面",
+"en": "Endpoint returned an HTML page"
+},
+"error.content_type.html.suggestion": {
+"zh": "请检查端点 URL 是否正确，是否包含完整的 API 路径。",
+"en": "Please check that the endpoint URL is correct and includes the full API path."
+},
+"error.content_type.json": {
+"zh": "端点返回了 JSON 而非流式响应",
+"en": "Endpoint returned JSON instead of a stream"
+},
+"error.content_type.json.suggestion": {
+"zh": "请尝试在服务设置中关闭「启用流式传输」。",
+"en": "Try disabling \"Enable Streaming\" in the service settings."
+},
+"error.content_type.unknown": {
+"zh": "响应格式不符合预期",
+"en": "Unexpected response format"
+},
+"error.content_type.unknown.suggestion": {
+"zh": "该端点可能不完全兼容 OpenAI 接口，请检查端点 URL 和 API 文档。",
+"en": "The endpoint may not be fully OpenAI-compatible. Check the endpoint URL and API documentation."
+},
+"etymology": {
+"zh": "词源：",
+"en": "Etymology:"
+},
+"explain_service": {
+"zh": "这是什么",
+"en": "Explain"
+},
+"favorites.clear_confirm": {
+"zh": "确定要清空所有收藏吗？此操作无法撤销。",
+"en": "Are you sure you want to clear all favorites? This action cannot be undone."
+},
+"favorites.empty": {
+"zh": "暂无收藏",
+"en": "No favorites yet"
+},
+"favorites.export": {
+"zh": "导出收藏",
+"en": "Export Favorites"
+},
+"favorites.tab": {
+"zh": "收藏",
+"en": "Favorites"
+},
+"favorites.title": {
+"zh": "收藏夹",
+"en": "Favorites"
+},
+"fixed_window": {
+"zh": "侧悬浮窗口",
+"en": "Fixed window"
+},
+"fixed_window_position_center": {
+"zh": "屏幕中间",
+"en": "Center of screen"
+},
+"fixed_window_position_former": {
+"zh": "上次位置",
+"en": "Last position"
+},
+"fixed_window_position_mouse": {
+"zh": "鼠标位置",
+"en": "Mouse position"
+},
+"fixed_window_position_right": {
+"zh": "屏幕右侧",
+"en": "Right side of screen"
+},
+"font_size": {
+"zh": "字体大小：",
+"en": "Font Size:"
+},
+"gemini_translate": {
+"zh": "Gemini 翻译",
+"en": "Gemini Translate"
+},
+"global_shortcut_setting": {
+"zh": "全局快捷键",
+"en": "Global Shortcut"
+},
+"google_translate": {
+"zh": "Google 翻译",
+"en": "Google Translate"
+},
+"groq_translate": {
+"zh": "Groq 翻译",
+"en": "Groq Translate"
+},
+"hide": {
+"zh": "隐藏",
+"en": "Hide"
+},
+"hide_menu_bar_icon": {
+"zh": "隐藏菜单栏图标",
+"en": "Hide Menu Bar Icon"
+},
+"hide_menu_bar_icon_msg": {
+"zh": "如需恢复，请在查词窗口使用快捷键 `Cmd + ,` 打开设置页，然后取消【隐藏菜单栏图标】选项。",
+"en": "If you want to restore, open the settings page in the query window using the shortcut `Cmd + ,`  then cancel the [Hide Status Bar Icon] option."
+},
+"hints_keyboard_shortcuts_font_size": {
+"zh": "支持在翻译窗口通过快捷键 ⌘ +/- 修改字体大小",
+"en": "Font size can be changed using the ⌘ +/- shortcut in the Translation windows."
+},
+"history.clear_confirm": {
+"zh": "确定要清空所有历史记录吗？此操作无法撤销。",
+"en": "Are you sure you want to clear all history? This action cannot be undone."
+},
+"history.empty": {
+"zh": "暂无查询记录",
+"en": "No query history"
+},
+"history.export": {
+"zh": "导出历史",
+"en": "Export History"
+},
+"history.tab": {
+"zh": "历史",
+"en": "History"
+},
+"history.title": {
+"zh": "查询历史",
+"en": "Query History"
+},
+"insufficient_quota_error": {
+"zh": "额度不足",
+"en": "Insufficient quota"
+},
+"insufficient_quota_prompt": {
+"zh": "请前往服务官网注册申请个人的 API key。",
+"en": "Please go to the official service website to register and apply for a personal API key."
+},
+"keep_prev_result_when_selected_text_is_empty": {
+"zh": "划词翻译未选中文本时，保留上次结果",
+"en": "Keep previous result when selected text is empty"
+},
+"keep_result": {
+"zh": "保留结果：",
+"en": "Keep Result:"
+},
+"language_detect_optimize_baidu": {
+"zh": "使用百度语种识别进行优化",
+"en": "Use Baidu language detection for optimization"
+},
+"language_detect_optimize_google": {
+"zh": "使用 Google 语种识别进行优化",
+"en": "Use Google language detection for optimization"
+},
+"language_detect_optimize_none": {
+"zh": "仅使用系统语种识别",
+"en": "Only use System language detection"
+},
+"language_preference": {
+"zh": "显示语言",
+"en": "Display Language"
+},
+"large": {
+"zh": "大",
+"en": "Large"
+},
+"launch_at_startup": {
+"zh": "开机自启动",
+"en": "Launch at login"
+},
+"local_ocr.apple.short": {
+"zh": "系统",
+"en": "System"
+},
+"local_ocr.cancel": {
+"zh": "取消",
+"en": "Cancel"
+},
+"local_ocr.delete": {
+"zh": "删除",
+"en": "Delete"
+},
+"local_ocr.delete.confirm %@": {
+"zh": "确定删除「{0}」？",
+"en": "Delete “{0}”?"
+},
+"local_ocr.delete.message": {
+"zh": "模型文件会从磁盘删除，之后可以重新下载。",
+"en": "The model files are removed from disk. You can download it again later."
+},
+"local_ocr.download %@": {
+"zh": "下载（{0}）",
+"en": "Download ({0})"
+},
+"local_ocr.downloaded": {
+"zh": "已下载",
+"en": "Downloaded"
+},
+"local_ocr.error.checksum": {
+"zh": "下载的文件已损坏（校验失败），请重试。",
+"en": "Downloaded file is damaged (checksum mismatch). Try again."
+},
+"local_ocr.error.not_downloaded": {
+"zh": "该本地模型尚未下载，请在设置的文字识别页下载。",
+"en": "This on-device model is not downloaded. Download it in Settings › Text Recognition."
+},
+"local_ocr.general.short": {
+"zh": "通用",
+"en": "General"
+},
+"local_ocr.general.subtitle": {
+"zh": "PaddleOCR PP-OCRv5 mobile，支持中日英等多种文字，完全离线识别。Apache-2.0 许可。",
+"en": "PaddleOCR PP-OCRv5 mobile. Chinese, Japanese, English and more, fully offline. Apache-2.0."
+},
+"local_ocr.general.title": {
+"zh": "通用模式（本地）",
+"en": "General text (on-device)"
+},
+"mangadex.translation.browser_permission": {
+"zh": "请在 Chrome 的「查看 → 开发者 → 允许 Apple 事件中的 JavaScript」中启用此功能，并在 Windows 允许本应用控制 Chrome。",
+"en": "Allow Chrome → View → Developer → Allow JavaScript from Apple Events and grant Windows Automation access to Chrome."
+},
+"mangadex.translation.pretranslation_progress": {
+"zh": "已预载 {count} 页",
+"en": "Ready ahead: {count} pages"
+},
+"mangadex.translation.pretranslation_waiting": {
+"zh": "正在获取后续页面",
+"en": "Finding the next pages"
+},
+"setting.manga.secondary_service": {
+"zh": "并行模型",
+"en": "Parallel model"
+},
+"setting.manga.secondary_service_description": {
+"zh": "与主翻译服务同时分担请求，两边各用自己的并发数。翻译和预载更快，单个服务限流时也不会拖慢阅读。",
+"en": "Shares the requests with the main translation service, each with its own concurrency. Pages translate faster, and one service's rate limit no longer slows reading."
+},
+"setting.manga.secondary_none": {
+"zh": "不使用",
+"en": "None"
+},
+"mangadex.translation.auto_page_turn": {
+"zh": "翻页自动翻译",
+"en": "Translate automatically after turning the page"
+},
+"mangadex.translation.button_restore": {
+"zh": "恢复原文",
+"en": "Restore Original"
+},
+"mangadex.translation.button_translate": {
+"zh": "翻译",
+"en": "Translate"
+},
+"mangadex.translation.button_working": {
+"zh": "翻译中…",
+"en": "Translating…"
+},
+"mangadex.translation.automation_denied": {
+"zh": "请在「系统设置 → 隐私与安全性 → 自动化」中允许 YMtranslate 控制 Google Chrome。",
+"en": "Open System Settings → Privacy & Security → Automation and allow YMtranslate to control Google Chrome."
+},
+"mangadex.translation.browser_error": {
+"zh": "无法连接到 Chrome 里的当前网页。",
+"en": "Could not connect to the current webpage in Chrome."
+},
+"mangadex.translation.return_to_chrome": {
+"zh": "返回 Chrome",
+"en": "Return to Chrome"
+},
+"mangadex.translation.setup_title": {
+"zh": "开启 Chrome 漫画翻译权限",
+"en": "Set up MangaDex translation in Chrome"
+},
+"mangadex.translation.bubble_detection_failed": {
+"zh": "当前漫画页的文字定位失败。",
+"en": "Could not locate text on the current manga page."
+},
+"mangadex.translation.no_ocr_text": {
+"zh": "已定位文字区域，当前 OCR 未能读出。",
+"en": "The selected OCR could not read the detected text regions."
+},
+"mangadex.translation.ocr_failed": {
+"zh": "已找到气泡，但当前 OCR 服务识别失败。",
+"en": "The selected OCR service could not read the detected speech bubbles."
+},
+"mangadex.translation.service_failed": {
+"zh": "当前翻译服务未能翻译漫画文字，请检查 YMtranslate 的漫画翻译设置。",
+"en": "The selected translation service could not translate this text. Check the service in YMtranslate settings."
+},
+"mangadex.translation.ocr_model": {
+"zh": "OCR 模型",
+"en": "OCR model"
+},
+"mangadex.translation.ocr_unavailable": {
+"zh": "请在「漫画翻译」设置中选择可用的 OCR。",
+"en": "Choose an available OCR service in Manga Translation settings."
+},
+"mangadex.translation.translation_model": {
+"zh": "翻译模型",
+"en": "Translation model"
+},
+"mangadex.translation.translator_unavailable": {
+"zh": "请在「漫画翻译」设置中选择可用的翻译服务。",
+"en": "Choose an available service in Manga Translation settings."
+},
+"mangadex.translation.prompt_unavailable": {
+"zh": "请在「漫画翻译」设置中选择可用的提示词模式。",
+"en": "Choose an available AI prompt in Manga Translation settings."
+},
+"mangadex.translation.no_translator": {
+"zh": "请在「漫画翻译」设置中选择服务，或启用已配置的自定义 API。",
+"en": "Choose a service in Manga Translation settings or enable a configured custom API."
+},
+"mangadex.review.add": {
+"zh": "添加选框",
+"en": "Add a region"
+},
+"mangadex.review.adjust_hint": {
+"zh": "拖动框移动，拖动四角缩放",
+"en": "Drag the box to move it, or drag a corner to resize"
+},
+"mangadex.review.adjust_region": {
+"zh": "调整识别框",
+"en": "Adjust OCR box"
+},
+"mangadex.review.cancel_translation": {
+"zh": "取消翻译",
+"en": "Cancel translation"
+},
+"mangadex.review.close": {
+"zh": "关闭漫画翻译",
+"en": "Close manga translation"
+},
+"mangadex.review.confirm": {
+"zh": "翻译所选",
+"en": "Translate selection"
+},
+"mangadex.review.dock_auto_hide": {
+"zh": "移开自动隐藏",
+"en": "Auto-hide"
+},
+"mangadex.review.dock_drag_hint": {
+"zh": "拖动调整位置，贴近浏览器边缘松手可自动隐藏",
+"en": "Drag to move; drop near a browser edge to auto-hide"
+},
+"mangadex.review.dock_snap_hint": {
+"zh": "松手贴边隐藏",
+"en": "Release to hide at edge"
+},
+"mangadex.review.draw": {
+"zh": "可连续框选多个区域，画完后点「翻译选框」",
+"en": "Drag around each area, then translate the boxes"
+},
+"mangadex.review.empty": {
+"zh": "添加或选择文字框",
+"en": "Add or select a text region"
+},
+"mangadex.review.finished": {
+"zh": "翻译完成。再次使用漫画翻译可恢复原文。",
+"en": "Translation ready. Run the same command again to restore the original."
+},
+"mangadex.review.locate": {
+"zh": "定位文字",
+"en": "Find text"
+},
+"mangadex.review.recognizing": {
+"zh": "正在识别文字",
+"en": "Reading selected text"
+},
+"mangadex.review.retry_region": {
+"zh": "重新翻译这个气泡",
+"en": "Retranslate this bubble"
+},
+"mangadex.review.scanning": {
+"zh": "正在定位文字",
+"en": "Finding text on the page"
+},
+"mangadex.review.selected": {
+"zh": "已选文字框",
+"en": "Regions selected"
+},
+"mangadex.review.translating_active %lld": {
+"zh": "翻译中 · {0} 个并行",
+"en": "Translating · {0} active"
+},
+"mangadex.review.show_cached_translation": {
+"zh": "显示译文",
+"en": "Show translation"
+},
+"mangadex.review.show_original": {
+"zh": "显示原文",
+"en": "Show original"
+},
+"mangadex.review.submit_regions": {
+"zh": "翻译选框",
+"en": "Translate boxes"
+},
+"mangadex.review.toggle_region": {
+"zh": "选择或取消选择这个框",
+"en": "Select or deselect this region"
+},
+"mangadex.review.translate_region": {
+"zh": "补框翻译",
+"en": "Translate a region"
+},
+"mangadex.review.translating": {
+"zh": "正在翻译所选文字",
+"en": "Translating selection"
+},
+"mangadex.translation.menu": {
+"zh": "漫画翻译当前网页",
+"en": "Translate Manga on This Page"
+},
+"mangadex.translation.no_bubbles": {
+"zh": "当前漫画设置下没有可显示的译文。",
+"en": "No translated text could be displayed with the current manga settings."
+},
+"mangadex.translation.no_images": {
+"zh": "无法读取当前漫画页。请等图片加载完成后再试。",
+"en": "No loaded manga pages could be read. Wait for the images to load and try again."
+},
+"mangadex.translation.page_changed": {
+"zh": "翻译完成前已翻页。请在当前页重试。",
+"en": "The manga page changed before translation finished. Try again on the current page."
+},
+"mangadex.translation.partial": {
+"zh": "部分文字区域仍显示原文。",
+"en": "Some regions still show their original text."
+},
+"mangadex.translation.restored": {
+"zh": "已恢复漫画原文。",
+"en": "Original manga text restored."
+},
+"mangadex.translation.service_error": {
+"zh": "当前 OCR 或翻译服务未能处理气泡。",
+"en": "The selected OCR or translation service could not process the speech bubbles."
+},
+"mangadex.translation.working": {
+"zh": "正在识别并翻译气泡…",
+"en": "Reading and translating speech bubbles…"
+},
+"mangadex.translation.wrong_page": {
+"zh": "请先在 Chrome 中打开漫画网页。",
+"en": "Open a manga webpage in Chrome and try again."
+},
+"local_ocr.manga.language_guidance": {
+"zh": "日漫模式仅识别日文。其他语言请选择「通用模式」。",
+"en": "Japanese manga mode recognizes Japanese only. Choose General mode for other languages."
+},
+"local_ocr.manga.short": {
+"zh": "日漫（仅日文）",
+"en": "Manga (Japanese only)"
+},
+"local_ocr.manga.subtitle": {
+"zh": "manga-ocr-charspot-small，仅识别日文漫画对白，支持竖排。其他语言请选择「通用模式」。CC BY-NC-SA 4.0 许可，仅限非商业用途。",
+"en": "manga-ocr-charspot-small. Recognizes Japanese manga dialogue, including vertical text. Choose General mode for other languages. CC BY-NC-SA 4.0: non-commercial use only."
+},
+"local_ocr.manga.title": {
+"zh": "日漫模式（本地，仅限日文）",
+"en": "Japanese manga (on-device, Japanese only)"
+},
+"local_ocr.section.footer": {
+"zh": "下载后在本机离线运行，不上传图片。不用时可删除以释放磁盘空间。",
+"en": "Downloaded models run offline on this PC. Delete a model to free its disk space."
+},
+"local_ocr.section.header": {
+"zh": "本地模型",
+"en": "On-device models"
+},
+"local_ocr.switcher.current": {
+"zh": "当前",
+"en": "In use"
+},
+"local_ocr.switcher.footer": {
+"zh": "勾选两个或以上后，查询窗口输入框的「识别为」按钮旁会出现切换按钮。",
+"en": "Check two or more to show a switch button next to the detected language in the query window."
+},
+"local_ocr.switcher.header": {
+"zh": "查询窗口快速切换",
+"en": "Quick switch in the query window"
+},
+"local_ocr.switcher.label": {
+"zh": "识别：",
+"en": "OCR:"
+},
+"local_ocr.switcher.tooltip": {
+"zh": "切换文字识别模式，并重新识别截图",
+"en": "Switch the text recognition mode and recognize the screenshot again"
+},
+"main_window": {
+"zh": "主窗口",
+"en": "Main window"
+},
+"markdown.toggle.tooltip.off": {
+"zh": "切换到 Markdown 渲染",
+"en": "Switch to Markdown rendering"
+},
+"markdown.toggle.tooltip.on": {
+"zh": "切换到纯文本",
+"en": "Switch to plain text"
+},
+"menu_input_translate": {
+"zh": "输入翻译",
+"en": "Input Translate"
+},
+"menu_pasteboard_OCR": {
+"zh": "剪贴板 OCR",
+"en": "Pasteboard OCR"
+},
+"menu_pasteboard_translate": {
+"zh": "剪贴板翻译",
+"en": "Pasteboard Translate"
+},
+"menu_polish_and_replace": {
+"zh": "润色并替换",
+"en": "Polish and Replace"
+},
+"menu_screenshot_OCR": {
+"zh": "截图 OCR",
+"en": "Screenshot OCR"
+},
+"menu_screenshot_Translate": {
+"zh": "截图翻译",
+"en": "Screenshot Translate"
+},
+"menu_selectWord_Translate": {
+"zh": "划词翻译",
+"en": "Select Translate"
+},
+"menu_show_mini_window": {
+"zh": "显示迷你窗口",
+"en": "Show Mini Window"
+},
+"menu_show_ocr_window": {
+"zh": "显示 OCR 窗口",
+"en": "Show OCR Window"
+},
+"menu_silent_screenshot_OCR": {
+"zh": "静默截图 OCR",
+"en": "Silent Screenshot OCR"
+},
+"menu_translate_and_replace": {
+"zh": "翻译并替换",
+"en": "Translate and Replace"
+},
+"menubar.about": {
+"zh": "关于 YMtranslate",
+"en": "About YMtranslate"
+},
+"mini_window": {
+"zh": "迷你窗口",
+"en": "Mini window"
+},
+"minimax_translate": {
+"zh": "MiniMax 翻译",
+"en": "MiniMax Translate"
+},
+"missing_secret_key_error": {
+"zh": "缺少密钥",
+"en": "Missing secret key"
+},
+"modify_menubar_icon": {
+"zh": "菜单栏图标",
+"en": "Menu bar icon"
+},
+"mouse.recognition.button.consumer %@": {
+"zh": "鼠标功能键 ({0})",
+"en": "Mouse Media Key ({0})"
+},
+"mouse.recognition.button.hid_key %@": {
+"zh": "鼠标扩展键 ({0})",
+"en": "Mouse HID Key ({0})"
+},
+"mouse.recognition.button.left": {
+"zh": "左键",
+"en": "Left"
+},
+"mouse.recognition.button.middle": {
+"zh": "中键",
+"en": "Middle"
+},
+"mouse.recognition.button.right": {
+"zh": "右键",
+"en": "Right"
+},
+"mouse.recognition.button.side %lld": {
+"zh": "侧键 {0}",
+"en": "Side {0}"
+},
+"mouse.recognition.button.side_back": {
+"zh": "侧键 1（后退）",
+"en": "Side 1 (Back)"
+},
+"mouse.recognition.button.side_forward": {
+"zh": "侧键 2（前进）",
+"en": "Side 2 (Forward)"
+},
+"mouse.recognition.button.vendor %@": {
+"zh": "鼠标厂商键 ({0})",
+"en": "Mouse Vendor Key ({0})"
+},
+"mouse.recognition.button.wheel_left": {
+"zh": "滚轮左倾",
+"en": "Wheel Left"
+},
+"mouse.recognition.button.wheel_right": {
+"zh": "滚轮右倾",
+"en": "Wheel Right"
+},
+"mouse.recognition.clear": {
+"zh": "清空",
+"en": "Clear"
+},
+"mouse.recognition.grant_accessibility": {
+"zh": "开启辅助功能",
+"en": "Enable Accessibility"
+},
+"mouse.recognition.grant_input_monitoring": {
+"zh": "开启输入监控",
+"en": "Enable Input Monitoring"
+},
+"mouse.recognition.hardware_section": {
+"zh": "鼠标硬件信息",
+"en": "Mouse Hardware"
+},
+"mouse.recognition.input_monitoring_hint": {
+"zh": "开启「输入监控」权限后可直接读取鼠标硬件原始侧键与扩展键信号（开启后若未生效请重启应用）。",
+"en": "Enable Input Monitoring to read raw mouse side/extra buttons directly from hardware."
+},
+"mouse.recognition.manufacturer": {
+"zh": "制造商",
+"en": "Manufacturer"
+},
+"mouse.recognition.no_device": {
+"zh": "未检测到鼠标硬件",
+"en": "No mouse hardware detected"
+},
+"mouse.recognition.no_events": {
+"zh": "按下左键、右键、中键或侧键即可在此查看原始识别结果",
+"en": "Click left, right, middle, or side buttons to verify detection"
+},
+"mouse.recognition.phase.down": {
+"zh": "按下",
+"en": "Pressed"
+},
+"mouse.recognition.phase.triggered": {
+"zh": "触发",
+"en": "Triggered"
+},
+"mouse.recognition.phase.up": {
+"zh": "松开",
+"en": "Released"
+},
+"mouse.recognition.pill.side_1": {
+"zh": "侧键 1",
+"en": "Side 1"
+},
+"mouse.recognition.pill.side_2": {
+"zh": "侧键 2",
+"en": "Side 2"
+},
+"mouse.recognition.product_id": {
+"zh": "产品 ID",
+"en": "Product ID"
+},
+"mouse.recognition.product_name": {
+"zh": "产品型号",
+"en": "Product Model"
+},
+"mouse.recognition.recent_section": {
+"zh": "识别记录",
+"en": "Recent Events"
+},
+"mouse.recognition.refresh": {
+"zh": "刷新设备",
+"en": "Refresh Devices"
+},
+"mouse.recognition.status_active": {
+"zh": "实时监听中",
+"en": "Live Capture"
+},
+"mouse.recognition.status_cg_only": {
+"zh": "仅系统事件监听",
+"en": "System Capture Only"
+},
+"mouse.recognition.status_fallback": {
+"zh": "兼容模式",
+"en": "Compatibility Mode"
+},
+"mouse.recognition.status_hid_active": {
+"zh": "HID + 系统双通道监听",
+"en": "HID + System Capture"
+},
+"mouse.recognition.subtitle": {
+"zh": "实时检测鼠标硬件与按键信号",
+"en": "Inspect connected mouse hardware and verify live button signals"
+},
+"mouse.recognition.transport": {
+"zh": "连接方式",
+"en": "Connection"
+},
+"mouse.recognition.unknown": {
+"zh": "未知",
+"en": "Unknown"
+},
+"mouse.recognition.waiting": {
+"zh": "请按下任意鼠标按键进行测试…",
+"en": "Press any mouse button to test…"
+},
+"mouse.recognition.window_title": {
+"zh": "鼠标按键识别",
+"en": "Mouse Button Recognition"
+},
+"need_screen_capture_permission": {
+"zh": "需要屏幕录制权限",
+"en": "Need screen capture permission"
+},
+"niuTrans_translate": {
+"zh": "小牛翻译",
+"en": "NiuTrans"
+},
+"no_result_error": {
+"zh": "无结果",
+"en": "No result"
+},
+"no_results_found": {
+"zh": "未查询到结果",
+"en": "No results found"
+},
+"none_window": {
+"zh": "none_window",
+"en": "none_window"
+},
+"ocr_history.all_sources": {
+"zh": "全部来源",
+"en": "All Sources"
+},
+"ocr_history.app": {
+"zh": "来源应用",
+"en": "Source App"
+},
+"mangadex.websites.add_current": {
+"zh": "将当前网站加入漫画列表",
+"en": "Add Current Website to Manga List"
+},
+"mangadex.websites.added": {
+"zh": "已将当前网站加入漫画列表。",
+"en": "Website added to the manga list."
+},
+"mangadex.websites.already_added": {
+"zh": "当前网站已在漫画列表中。",
+"en": "This website is already in the manga list."
+},
+"ocr_history.cancel": {
+"zh": "取消",
+"en": "Cancel"
+},
+"ocr_history.characters": {
+"zh": "字符数",
+"en": "Characters"
+},
+"ocr_history.clear_all": {
+"zh": "清空全部记录",
+"en": "Clear All History"
+},
+"ocr_history.clear_confirm": {
+"zh": "确定清空全部 OCR 识别记录？此操作无法撤销。",
+"en": "Clear all OCR history? This cannot be undone."
+},
+"ocr_history.copied": {
+"zh": "已复制",
+"en": "Copied"
+},
+"ocr_history.copy": {
+"zh": "复制",
+"en": "Copy"
+},
+"ocr_history.delete": {
+"zh": "删除",
+"en": "Delete"
+},
+"ocr_history.empty": {
+"zh": "还没有 OCR 识别记录",
+"en": "No OCR history yet"
+},
+"ocr_history.information": {
+"zh": "信息",
+"en": "Information"
+},
+"ocr_history.keep_limit %lld": {
+"zh": "保留最近 {0} 条",
+"en": "Keep Last {0}"
+},
+"ocr_history.keep_limit_menu": {
+"zh": "保留条数",
+"en": "Number to Keep"
+},
+"ocr_history.language": {
+"zh": "语言",
+"en": "Language"
+},
+"ocr_history.method": {
+"zh": "识别方式",
+"en": "Method"
+},
+"ocr_history.more": {
+"zh": "更多",
+"en": "More"
+},
+"ocr_history.no_match": {
+"zh": "没有匹配的记录",
+"en": "No matching entries"
+},
+"ocr_history.search_placeholder": {
+"zh": "搜索识别记录…",
+"en": "Type to filter entries…"
+},
+"ocr_history.source.pasteboard_ocr": {
+"zh": "剪贴板 OCR",
+"en": "Clipboard OCR"
+},
+"ocr_history.source.screenshot_ocr": {
+"zh": "截图 OCR",
+"en": "Screenshot OCR"
+},
+"ocr_history.source.silent_ocr": {
+"zh": "静默截图 OCR",
+"en": "Silent Screenshot OCR"
+},
+"ocr_history.source.snip_translate": {
+"zh": "截图翻译",
+"en": "Screenshot Translate"
+},
+"ocr_history.time": {
+"zh": "时间",
+"en": "Time"
+},
+"ocr_history.title": {
+"zh": "OCR 识别历史",
+"en": "OCR History"
+},
+"ocr_history.today": {
+"zh": "今天",
+"en": "Today"
+},
+"ocr_history.translate_again": {
+"zh": "重新翻译",
+"en": "Translate Again"
+},
+"ocr_history.unknown_app": {
+"zh": "未知",
+"en": "Unknown"
+},
+"ocr_history.yesterday": {
+"zh": "昨天",
+"en": "Yesterday"
+},
+"ocr_result_is_empty": {
+"zh": "OCR 结果为空。\n⚠️ 请手动选择识别语言再次尝试。",
+"en": "OCR result is empty.\n⚠️ Please manually select language and try again."
+},
+"ok": {
+"zh": "确定",
+"en": "Ok"
+},
+"ollama_translate": {
+"zh": "Ollama 翻译",
+"en": "Ollama Translate"
+},
+"open_app_settings": {
+"zh": "打开应用设置",
+"en": "Open App Settings"
+},
+"open_in_apple_dictionary": {
+"zh": "在苹果词典中打开",
+"en": "Open in Apple Dictionary"
+},
+"open_in_eudic": {
+"zh": "在欧路词典中打开",
+"en": "Open in Eudic"
+},
+"open_in_google": {
+"zh": "通过 Google 搜索",
+"en": "Open in Google"
+},
+"open_system_settings": {
+"zh": "打开系统设置",
+"en": "Open System Settings"
+},
+"open_web_link": {
+"zh": "在网页中打开",
+"en": "Open Web Link"
+},
+"openai_translate": {
+"zh": "OpenAI 翻译",
+"en": "OpenAI Translate"
+},
+"parameter_error": {
+"zh": "参数错误",
+"en": "Parameter Error"
+},
+"pin": {
+"zh": "钉住窗口",
+"en": "Pin"
+},
+"placeholder": {
+"zh": "输入内容，Enter 查询，Shift + Enter 换行",
+"en": "`Enter` to query, `Shift + Enter` to newline"
+},
+"play_audio": {
+"zh": "播放音频",
+"en": "Play Audio"
+},
+"please_look": {
+"zh": "参见 👉",
+"en": "Please see 👉"
+},
+"plugin.detail.author": {
+"zh": "作者",
+"en": "Author"
+},
+"plugin.detail.category": {
+"zh": "类型",
+"en": "Type"
+},
+"plugin.detail.homepage": {
+"zh": "主页",
+"en": "Homepage"
+},
+"plugin.detail.options": {
+"zh": "配置项",
+"en": "Options"
+},
+"plugin.detail.version": {
+"zh": "版本",
+"en": "Version"
+},
+"plugin.error.entry_missing %@": {
+"zh": "插件未定义 {0}()。",
+"en": "The plugin does not define {0}()."
+},
+"plugin.error.file_missing": {
+"zh": "插件文件不存在。",
+"en": "The plugin file does not exist."
+},
+"plugin.error.info_missing": {
+"zh": "插件里找不到可读取的 info.json。",
+"en": "No readable info.json was found in the plugin."
+},
+"plugin.error.invalid_category": {
+"zh": "info.json 的 category 必须是 translate、ocr 或 tts。",
+"en": "info.json category must be translate, ocr or tts."
+},
+"plugin.error.invalid_identifier": {
+"zh": "info.json 缺少有效的 identifier。",
+"en": "info.json has no valid identifier."
+},
+"plugin.error.main_missing": {
+"zh": "插件里没有 main.js。",
+"en": "The plugin has no main.js."
+},
+"plugin.error.not_installed": {
+"zh": "插件未安装。",
+"en": "The plugin is not installed."
+},
+"plugin.error.unzip_failed": {
+"zh": "无法解压 .bobplugin 文件。",
+"en": "The .bobplugin file could not be unpacked."
+},
+"plugin.install": {
+"zh": "安装插件…",
+"en": "Install Plugin…"
+},
+"plugin.install.failed": {
+"zh": "插件安装失败",
+"en": "Could not install the plugin"
+},
+"plugin.install.hint.ocr": {
+"zh": "到“服务 › 文本识别”里选中它即可用于 OCR；配置项在“插件”页。",
+"en": "Select it under Services › Text Recognition to use it for OCR. Configure it on the Plugins page."
+},
+"plugin.install.hint.translate": {
+"zh": "已加入文本翻译服务列表，可以在“服务 › 文本翻译”里调整顺序或关闭；配置项在“插件”页。",
+"en": "It was added to the translation services; you can reorder or turn it off on the Text Translation page. Configure it on the Plugins page."
+},
+"plugin.install.hint.tts": {
+"zh": "到“服务 › 语音合成”里选中它即可用于发音；配置项在“插件”页。",
+"en": "Select it under Services › Text to Speech to use it for pronunciation. Configure it on the Plugins page."
+},
+"plugin.install.panel_message": {
+"zh": "选择 .bobplugin 文件，或解压后的插件文件夹。",
+"en": "Choose a .bobplugin file or an unpacked plugin folder."
+},
+"plugin.install.success %@": {
+"zh": "已安装「{0}」",
+"en": "Installed “{0}”"
+},
+"plugin.page.empty": {
+"zh": "还没有安装插件。",
+"en": "No plugins installed yet."
+},
+"plugin.page.footer": {
+"zh": "支持 Bob 插件格式（.bobplugin），包括翻译、文本识别、语音合成三类。把 .bobplugin 文件拖到这里，或点“安装插件…”。",
+"en": "Bob plugins (.bobplugin) for translation, text recognition and text to speech can be installed directly. Drag a .bobplugin file here or click Install Plugin."
+},
+"plugin.page.installed": {
+"zh": "已安装的插件",
+"en": "Installed Plugins"
+},
+"plugin.page.title": {
+"zh": "插件",
+"en": "Plugins"
+},
+"plugin.uninstall": {
+"zh": "卸载",
+"en": "Uninstall"
+},
+"plugin.uninstall.confirm %@": {
+"zh": "确定卸载「{0}」？它的配置和保存的数据会一并删除。",
+"en": "Uninstall “{0}”? Its settings and saved data are removed."
+},
+"plugin.validate": {
+"zh": "验证",
+"en": "Validate"
+},
+"plugin.validate.failed": {
+"zh": "验证未通过",
+"en": "Validation failed"
+},
+"plugin.validate.ok": {
+"zh": "验证通过",
+"en": "Validation passed"
+},
+"polishing_service": {
+"zh": "润色",
+"en": "Polishing"
+},
+"privacy": {
+"zh": "隐私",
+"en": "Privacy"
+},
+"privacy_statement": {
+"zh": "隐私声明",
+"en": "Privacy Statement"
+},
+"privacy_statement_content": {
+"zh": "YMtranslate 不收集崩溃日志和使用统计，也不会联网检查更新。崩溃日志只保存在本机；你查询的文字只会发送给你启用的服务。\n\nYMtranslate 是开源软件，如果你感兴趣，可以查看代码。",
+"en": "YMtranslate does not collect crash logs or usage analytics, and does not check for updates online. Crash logs are kept only on this PC. The text you look up is sent only to the services you enable.\n\nYMtranslate is open source software, if you are interested, you can check the code."
+},
+"prompt_mode.academic.title": {
+"zh": "学术",
+"en": "Academic"
+},
+"prompt_mode.action.add": {
+"zh": "新增",
+"en": "Add"
+},
+"prompt_mode.action.delete": {
+"zh": "删除模式",
+"en": "Delete Mode"
+},
+"prompt_mode.action.reset": {
+"zh": "恢复默认",
+"en": "Reset Default"
+},
+"prompt_mode.action.use_now": {
+"zh": "设为当前模式",
+"en": "Use This Mode"
+},
+"prompt_mode.custom.new_name_format": {
+"zh": "自定义 {0}",
+"en": "Custom {0}"
+},
+"prompt_mode.custom.untitled": {
+"zh": "自定义",
+"en": "Custom"
+},
+"prompt_mode.default.title": {
+"zh": "默认",
+"en": "Default"
+},
+"prompt_mode.editor.collapse": {
+"zh": "收起",
+"en": "Done"
+},
+"prompt_mode.editor.edit": {
+"zh": "编辑模式",
+"en": "Manage Modes"
+},
+"prompt_mode.field.name": {
+"zh": "模式名称",
+"en": "Name"
+},
+"prompt_mode.field.user_prompt": {
+"zh": "User Prompt（可选）",
+"en": "User Prompt (Optional)"
+},
+"prompt_mode.field.user_prompt.placeholder": {
+"zh": "留空则使用精简高速格式；支持 ${{queryFromLanguage}}、${{queryTargetLanguage}}、${{queryText}}",
+"en": "Leave empty for the fast default format; supports ${{queryFromLanguage}}, ${{queryTargetLanguage}}, ${{queryText}}"
+},
+"prompt_mode.manga.title": {
+"zh": "漫画",
+"en": "Manga"
+},
+"prompt_mode.section.footnote": {
+"zh": "所有 AI 服务共用同一套场景提示词。选择日漫 OCR 时自动使用漫画提示词，切换到其他 OCR 后恢复之前的提示词。",
+"en": "Shared across AI services. Selecting Japanese manga OCR activates the Manga prompt. Switching away restores your previous prompt."
+},
+"prompt_mode.section.title": {
+"zh": "翻译模式",
+"en": "Translation Mode"
+},
+"prompt_mode.switcher.tooltip": {
+"zh": "翻译模式",
+"en": "Translation Mode"
+},
+"pronunciation_uk": {
+"zh": "英音",
+"en": "BrE"
+},
+"pronunciation_us": {
+"zh": "美音",
+"en": "AmE"
+},
+"query.formula.edit_source": {
+"zh": "编辑 LaTeX 源码",
+"en": "Edit LaTeX Source"
+},
+"query.formula.show_preview": {
+"zh": "预览公式",
+"en": "Show Formula Preview"
+},
+"query_failed": {
+"zh": "💥 失败",
+"en": "💥 Failed"
+},
+"query_in_app": {
+"zh": "应用内查询",
+"en": "Query in App"
+},
+"quick_action": {
+"zh": "快捷动作",
+"en": "Quick action"
+},
+"quit": {
+"zh": "退出",
+"en": "Quit"
+},
+"refuse_hide_menu_bar_icon_msg": {
+"zh": "检测到当前未设置输入翻译快捷键或划词翻译快捷键！\n\n请先设置快捷键确保可以触发 YMtranslate 再隐藏菜单栏图标。",
+"en": "Now Detected that there is not set input translation shortcut key or selection translation shortcut key!\n\nSet the shortcut key to make sure you can go YMtranslate and hide the menu bar icon."
+},
+"remove_code_comment_symbols": {
+"zh": "去除代码注释符号",
+"en": "Remove code comment symbols"
+},
+"replace_newline_with_space": {
+"zh": "将换行符替换为空格",
+"en": "Replace newline with space"
+},
+"replace_text": {
+"zh": "使用译文替换",
+"en": "Replace with Translation"
+},
+"request_screen_capture_access_description": {
+"zh": "请前往 \"系统设置-隐私和安全-录屏与系统录音\" 页面，为 YMtranslate 启用权限。",
+"en": "Please go to System Settings - Privacy & Security - Screen Recording & System Audio page to enable permissions for YMtranslate."
+},
+"retry": {
+"zh": "重试",
+"en": "Retry"
+},
+"screenshot.tip.cancel_capture_desc": {
+"zh": "单击 Esc 或右键取消截图",
+"en": "Click Esc or right-click to cancel capture"
+},
+"screenshot.tip.capture_last_area_desc": {
+"zh": "单击 D 键选择上一次截图区域",
+"en": "Click D to select the last screenshot area"
+},
+"screenshot.tip.keyboard_unavailable": {
+"zh": "无法隔离键盘输入。请勿打字；拖动鼠标截图，或右键取消。请在系统设置中检查 YMtranslate 的辅助功能权限。",
+"en": "Keyboard isolation is unavailable. Avoid typing; drag to capture or right-click to cancel. Check YMtranslate’s Accessibility permission in System Settings."
+},
+"select_query_text_when_window_activate": {
+"zh": "打开窗口时自动选中查询文本",
+"en": "Select query text when window activate"
+},
+"service": {
+"zh": "服务",
+"en": "Service"
+},
+"service.bilibili_translate.name": {
+"zh": "哔哩哔哩翻译",
+"en": "Bilibili Translate"
+},
+"service.claude_code.cli_error %@": {
+"zh": "CLI 错误：{0}",
+"en": "CLI error: {0}"
+},
+"service.claude_code.cli_error.unknown": {
+"zh": "退出码非零，无 stderr 输出",
+"en": "non-zero exit, no stderr output"
+},
+"service.claude_code.debug_log.clear": {
+"zh": "清除",
+"en": "Clear"
+},
+"service.claude_code.debug_log.show_in_finder": {
+"zh": "在 Finder 中显示",
+"en": "Show in Finder"
+},
+"service.claude_code.debug_log.show_window": {
+"zh": "显示调试日志窗口",
+"en": "Show Debug Log Window"
+},
+"service.claude_code.debug_log.window_title": {
+"zh": "Claude Code 调试日志",
+"en": "Claude Code Debug Log"
+},
+"service.claude_code.effort.default": {
+"zh": "默认（沿用 CLI 默认）",
+"en": "Default (use CLI default)"
+},
+"service.claude_code.effort.high": {
+"zh": "高",
+"en": "High"
+},
+"service.claude_code.effort.low": {
+"zh": "低",
+"en": "Low"
+},
+"service.claude_code.effort.max": {
+"zh": "最大",
+"en": "Max"
+},
+"service.claude_code.effort.medium": {
+"zh": "中",
+"en": "Medium"
+},
+"service.claude_code.effort.xhigh": {
+"zh": "极高",
+"en": "Extra High"
+},
+"service.claude_code.enable_risk_alert.message": {
+"zh": "此服务使用你本机已安装并已登录的官方 Claude Code CLI，不使用 OAuth、私有 API 或代理绕行方案。Anthropic 未来可能调整 CLI 政策或账号规则。仅当你理解并接受潜在的账号或政策风险时再继续。",
+"en": "This service uses your locally installed and logged-in official Claude Code CLI. It does not use OAuth, private APIs, or proxy workarounds. Anthropic may change CLI policies or account rules in the future. Continue only if you understand and accept the potential account or policy risk."
+},
+"service.claude_code.enable_risk_alert.title": {
+"zh": "Claude Code 风险提示",
+"en": "Claude Code Risk Notice"
+},
+"service.claude_code.name": {
+"zh": "Claude Code",
+"en": "Claude Code"
+},
+"service.claude_code.not_installed": {
+"zh": "未检测到 Claude Code，请先安装",
+"en": "Claude Code not found. Please install it first."
+},
+"service.claude_code.not_logged_in": {
+"zh": "Claude Code 未登录，请运行 `claude` 完成登录",
+"en": "Claude Code is not logged in. Run `claude` to sign in."
+},
+"service.claude_code.quota_exceeded": {
+"zh": "Claude Code 用量已用尽",
+"en": "Claude Code usage limit reached."
+},
+"service.claude_code.risk_warning": {
+"zh": "此服务使用你本机的官方 Claude Code CLI，未来可用性可能发生变化，并可能带来账号或政策风险。",
+"en": "Uses your local official Claude Code CLI. Availability may change in the future and may carry account or policy risk."
+},
+"service.codex_cli.advanced": {
+"zh": "高级设置",
+"en": "Advanced settings"
+},
+"service.codex_cli.cli_error %@": {
+"zh": "CLI 错误：{0}",
+"en": "CLI error: {0}"
+},
+"service.codex_cli.cli_error.unknown": {
+"zh": "退出码非零，无 stderr 输出",
+"en": "non-zero exit, no stderr output"
+},
+"service.codex_cli.component.cancelling": {
+"zh": "正在取消下载…",
+"en": "Cancelling download…"
+},
+"service.codex_cli.component.checking": {
+"zh": "正在检查 Codex 组件…",
+"en": "Checking Codex component…"
+},
+"service.codex_cli.component.download": {
+"zh": "下载 Codex 组件",
+"en": "Download Codex component"
+},
+"service.codex_cli.component.downloading": {
+"zh": "正在下载 Codex…",
+"en": "Downloading Codex…"
+},
+"service.codex_cli.component.installing": {
+"zh": "正在校验并安装…",
+"en": "Verifying and installing…"
+},
+"service.codex_cli.component.missing": {
+"zh": "下载官方 Codex 组件后，即可使用 ChatGPT 登录。",
+"en": "Download the official Codex component to sign in with ChatGPT."
+},
+"service.codex_cli.debug_log.clear": {
+"zh": "清除",
+"en": "Clear"
+},
+"service.codex_cli.debug_log.show_in_finder": {
+"zh": "在 Finder 中显示",
+"en": "Show in Finder"
+},
+"service.codex_cli.debug_log.show_window": {
+"zh": "显示调试日志窗口",
+"en": "Show Debug Log Window"
+},
+"service.codex_cli.debug_log.window_title": {
+"zh": "Codex 调试日志",
+"en": "Codex Debug Log"
+},
+"service.codex_cli.enable_risk_alert.message": {
+"zh": "本机 CLI 模式使用你已安装并已登录的官方 Codex CLI。YMtranslate 复用该安装和登录状态，此模式不会安装托管组件或启动 ChatGPT 登录。OpenAI 未来可能调整 CLI 可用性、账户规则或政策。",
+"en": "Local CLI mode uses the official Codex CLI you have installed and signed in to. YMtranslate reuses that installation and its sign-in state; it does not install a managed component or start ChatGPT sign-in in this mode. OpenAI may change CLI availability, account rules, or policies."
+},
+"service.codex_cli.enable_risk_alert.title": {
+"zh": "Codex 风险提示",
+"en": "Codex Risk Notice"
+},
+"service.codex_cli.isolation_failed": {
+"zh": "Codex 隔离检查未通过，未发送文本或图片。",
+"en": "Codex isolation checks failed. No text or image was sent."
+},
+"service.codex_cli.local.unsupported_effort": {
+"zh": "已保存的思考程度不在 YMtranslate 的本机 CLI 兼容选项中。请在高级设置中选择“默认”或其他可用选项。原保存值未被修改。",
+"en": "The saved reasoning effort is outside YMtranslate’s local CLI compatibility options. Choose Default or another available option in advanced settings. Your saved value has not been changed."
+},
+"service.codex_cli.managed.authentication_failed": {
+"zh": "无法确认 ChatGPT 登录状态，请检查网络后重试。",
+"en": "ChatGPT sign-in status could not be confirmed. Check your connection and retry."
+},
+"service.codex_cli.managed.cancel": {
+"zh": "取消",
+"en": "Cancel"
+},
+"service.codex_cli.managed.component_invalid": {
+"zh": "Codex 组件校验失败，请在 Codex 设置中重新下载。",
+"en": "The Codex component failed verification. Download it again in Codex settings."
+},
+"service.codex_cli.managed.component_missing": {
+"zh": "Codex 组件不可用，请在 Codex 设置中下载。",
+"en": "The Codex component is unavailable. Download it in Codex settings."
+},
+"service.codex_cli.managed.description": {
+"zh": "使用 ChatGPT 账户登录，无需自行安装命令行工具。",
+"en": "Sign in with your ChatGPT account. No separate command-line installation is needed."
+},
+"service.codex_cli.managed.enable_message": {
+"zh": "ChatGPT 登录模式由 YMtranslate 按需下载官方 Codex 组件，并通过官方登录流程授权你的 ChatGPT 账户，无需自行安装 CLI。仅启用服务不会下载组件或启动登录。OpenAI 未来可能调整服务可用性、账户规则或政策。",
+"en": "ChatGPT sign-in mode lets YMtranslate download an official Codex component on demand and authorize your ChatGPT account through the official sign-in flow. You do not need to install the CLI yourself. Enabling this service alone does not download the component or sign you in. OpenAI may change availability, account rules, or policies."
+},
+"service.codex_cli.managed.external_configuration": {
+"zh": "检测到外部 Codex 设置或规则，内置登录方式在当前环境中不可用。",
+"en": "External Codex settings or rules were detected. Built-in sign-in is unavailable in this environment."
+},
+"service.codex_cli.managed.invalid_model": {
+"zh": "当前 Codex 组件不支持所选模型或推理强度，请在设置中选择支持的组合。",
+"en": "The selected model or reasoning effort is not supported by this Codex component. Choose a supported combination in settings."
+},
+"service.codex_cli.managed.invalid_response": {
+"zh": "Codex 未返回有效的完整译文，请重试。",
+"en": "Codex did not return a valid completed translation. Please try again."
+},
+"service.codex_cli.managed.keychain_unavailable": {
+"zh": "Codex 无法访问 Windows 钥匙串，请允许访问后重试；凭据不会改为明文保存。",
+"en": "Codex could not access Windows Keychain. Allow access and retry; credentials will not be saved as plain text."
+},
+"service.codex_cli.managed.login": {
+"zh": "使用 ChatGPT 登录",
+"en": "Sign in with ChatGPT"
+},
+"service.codex_cli.managed.login_required": {
+"zh": "请前往“设置 → 服务 → Codex”，登录 ChatGPT 后重试。",
+"en": "Open Settings → Services → Codex and sign in to ChatGPT, then try again."
+},
+"service.codex_cli.managed.logout": {
+"zh": "退出账户",
+"en": "Sign out"
+},
+"service.codex_cli.managed.operation.cancel_refresh": {
+"zh": "取消操作后需要确认 ChatGPT 登录状态，请在检查完成后重试翻译。",
+"en": "Translation cannot start while ChatGPT sign-in status is checked after cancellation. Try again after the check completes."
+},
+"service.codex_cli.managed.operation.login": {
+"zh": "登录 ChatGPT 期间无法开始翻译，请在登录完成后重试。",
+"en": "Translation cannot start during ChatGPT sign-in. Try again after sign-in completes."
+},
+"service.codex_cli.managed.operation.logout": {
+"zh": "退出 ChatGPT 期间无法开始翻译，请在退出完成后重新登录再试。",
+"en": "Translation cannot start during ChatGPT sign-out. Sign in again after sign-out completes, then retry."
+},
+"service.codex_cli.managed.operation.reset_settings": {
+"zh": "恢复应用设置后需要检查 ChatGPT 登录状态，请在检查完成后重试翻译。",
+"en": "ChatGPT sign-in status must be checked after restoring app settings. Try translating again after the check completes."
+},
+"service.codex_cli.managed.output_too_large": {
+"zh": "Codex 响应超过输出上限，请尝试较短的文本。",
+"en": "The Codex response exceeded the output limit. Try a shorter text."
+},
+"service.codex_cli.managed.reasoning_default": {
+"zh": "默认（使用模型设置）",
+"en": "Default (model setting)"
+},
+"service.codex_cli.managed.refresh": {
+"zh": "刷新状态",
+"en": "Refresh status"
+},
+"service.codex_cli.managed.reopen_browser": {
+"zh": "重新打开授权页面",
+"en": "Reopen sign-in page"
+},
+"service.codex_cli.managed.select_effort": {
+"zh": "请选择支持的思考程度",
+"en": "Choose a supported reasoning effort"
+},
+"service.codex_cli.managed.status.authorizing": {
+"zh": "请在浏览器中完成授权…",
+"en": "Complete sign-in in your browser…"
+},
+"service.codex_cli.managed.status.checking": {
+"zh": "正在检查登录状态…",
+"en": "Checking sign-in status…"
+},
+"service.codex_cli.managed.status.ready": {
+"zh": "已登录 · 翻译验证通过",
+"en": "Signed in · Translation verified"
+},
+"service.codex_cli.managed.status.signed_in": {
+"zh": "已登录 ChatGPT",
+"en": "Signed in with ChatGPT"
+},
+"service.codex_cli.managed.status.signed_out": {
+"zh": "尚未登录",
+"en": "Not signed in"
+},
+"service.codex_cli.managed.status.unknown": {
+"zh": "状态尚未确认",
+"en": "Status unavailable"
+},
+"service.codex_cli.managed.status.verifying": {
+"zh": "正在验证一段简短翻译…",
+"en": "Testing a short translation…"
+},
+"service.codex_cli.managed.timeout": {
+"zh": "Codex 响应超时，请重试。",
+"en": "Codex timed out. Please try again."
+},
+"service.codex_cli.managed.unsupported_selection": {
+"zh": "已保存的模型或思考程度不可用，请在高级设置中重新选择。",
+"en": "The saved model or reasoning effort is unavailable. Choose a supported option in Advanced Settings."
+},
+"service.codex_cli.mode.local": {
+"zh": "本机 Codex CLI",
+"en": "Local Codex CLI"
+},
+"service.codex_cli.mode.managed": {
+"zh": "ChatGPT 登录（内置）",
+"en": "ChatGPT sign-in (built-in)"
+},
+"service.codex_cli.mode.title": {
+"zh": "接入方式",
+"en": "Connection method"
+},
+"service.codex_cli.model_picker.image_model_unavailable": {
+"zh": "所选模型当前无法处理截图，请选择支持图片的模型。",
+"en": "The selected model is unavailable for screenshots. Choose an image-capable model."
+},
+"service.codex_cli.name": {
+"zh": "Codex",
+"en": "Codex"
+},
+"service.codex_cli.not_installed": {
+"zh": "未检测到 Codex CLI，请先安装",
+"en": "Codex CLI not found. Please install it first."
+},
+"service.codex_cli.not_logged_in": {
+"zh": "Codex 未登录，请运行 `codex login` 完成登录",
+"en": "Codex is not signed in. Run `codex login` to sign in."
+},
+"service.codex_cli.quota_exceeded": {
+"zh": "Codex 用量已用尽",
+"en": "Codex usage limit reached."
+},
+"service.codex_cli.reasoning_effort.default": {
+"zh": "默认（沿用 config.toml）",
+"en": "Default (use config.toml)"
+},
+"service.codex_cli.reasoning_effort.high": {
+"zh": "高",
+"en": "High"
+},
+"service.codex_cli.reasoning_effort.low": {
+"zh": "低",
+"en": "Low"
+},
+"service.codex_cli.reasoning_effort.max": {
+"zh": "最高",
+"en": "Maximum"
+},
+"service.codex_cli.reasoning_effort.medium": {
+"zh": "中",
+"en": "Medium"
+},
+"service.codex_cli.reasoning_effort.minimal": {
+"zh": "最小",
+"en": "Minimal"
+},
+"service.codex_cli.reasoning_effort.ultra": {
+"zh": "超高",
+"en": "Ultra"
+},
+"service.codex_cli.reasoning_effort.xhigh": {
+"zh": "极高",
+"en": "Extra High"
+},
+"service.codex_cli.risk_warning": {
+"zh": "此服务使用你本机的官方 Codex CLI，未来可用性可能发生变化，并可能带来账号或政策风险。",
+"en": "Uses your local official Codex CLI. Availability may change in the future and may carry account or policy risk."
+},
+"service.codex_cli.screenshot.encoding_failed": {
+"zh": "无法处理这张截图，请重新截取该区域。",
+"en": "Unable to prepare this screenshot. Capture the area again."
+},
+"service.codex_cli.screenshot.too_large": {
+"zh": "截图过大，请缩小截图范围后重试。",
+"en": "The screenshot is too large. Capture a smaller area and try again."
+},
+"service.configuration.ali.access_key_id.title": {
+"zh": "AccessKey ID",
+"en": "AccessKey ID"
+},
+"service.configuration.ali.access_key_secret.title": {
+"zh": "AccessKey Secret",
+"en": "AccessKey Secret"
+},
+"service.configuration.api_key.placeholder %@": {
+"zh": "{0} API Key",
+"en": "{0} API Key"
+},
+"service.configuration.api_missing.tips %@": {
+"zh": "当前正使用 Secret Key API 类型，但是某个 Secret Key 为空，请前往设置-服务-{0}，填写相关配置信息，或切换 API 类型",
+"en": "Currently using the Secret Key API type, but a certain Secret Key is empty. Please go to Settings > Service > {0}, fill in the required configuration information, or switch API types."
+},
+"service.configuration.api_picker.title": {
+"zh": "API 类型",
+"en": "API Type"
+},
+"service.configuration.apple.offline_translation.description": {
+"zh": "离线翻译需要在设备上下载语言，可通过系统设置[管理下载语言](x-apple.systempreferences:com.apple.Localization-Settings.extension?translation)。",
+"en": "Offline translation requires downloading languages on the device. Use System Settings to [manage downloaded languages](x-apple.systempreferences:com.apple.Localization-Settings.extension?translation)."
+},
+"service.configuration.apple.offline_translation.title": {
+"zh": "苹果离线翻译",
+"en": "Apple Offline Translation"
+},
+"service.configuration.baidu.app_id.title": {
+"zh": "App ID",
+"en": "App ID"
+},
+"service.configuration.baidu.secret_key.title": {
+"zh": "Secret Key",
+"en": "Secret Key"
+},
+"service.configuration.bing.cookie.title": {
+"zh": "Cookie Key（可选）",
+"en": "Cookie Key (optional)"
+},
+"service.configuration.caiyun.token.title": {
+"zh": "Token",
+"en": "Token"
+},
+"service.configuration.claude_code.effort.title": {
+"zh": "思考程度",
+"en": "Effort"
+},
+"service.configuration.claude_code.model.help": {
+"zh": "支持两种写法：\n• 别名：sonnet、opus、haiku，自动指向该系列最新模型\n• 完整模型 ID：例如 claude-opus-4-7\n不支持 opus4.7 这类简写，模型无效时翻译会报错。",
+"en": "Two formats are accepted:\n• Alias: sonnet, opus, or haiku — always resolves to the latest model of that family\n• Full model ID: e.g. claude-opus-4-7\nShorthand like opus4.7 is not recognized; an invalid model makes translation fail."
+},
+"service.configuration.claude_code.model.placeholder %@": {
+"zh": "默认 {0}，留空则使用 CLI 默认模型",
+"en": "Default: {0} — leave empty to use CLI default"
+},
+"service.configuration.claude_code.model.title": {
+"zh": "模型",
+"en": "Model"
+},
+"service.configuration.codex_cli.model.placeholder": {
+"zh": "留空则使用 config.toml 默认",
+"en": "Leave empty to use config.toml default"
+},
+"service.configuration.codex_cli.model.title": {
+"zh": "模型",
+"en": "Model"
+},
+"service.configuration.codex_cli.reasoning_effort.title": {
+"zh": "思考程度",
+"en": "Reasoning Effort"
+},
+"service.configuration.custom_openai.enable_streaming.footnote": {
+"zh": "如果端点不支持流式响应，请关闭此选项。",
+"en": "Disable if the endpoint does not support streaming responses."
+},
+"service.configuration.custom_openai.enable_streaming.title": {
+"zh": "启用流式传输",
+"en": "Enable Streaming"
+},
+"service.configuration.custom_openai.model.placeholder": {
+"zh": "模型名字，多个模型使用逗号（,）分隔",
+"en": "Model name, use commas (,) to separate multiple models."
+},
+"service.configuration.custom_openai.name.title": {
+"zh": "自定义服务名称",
+"en": "Custom Service Name"
+},
+"service.configuration.custom_openai.supported_models.title": {
+"zh": "支持的模型",
+"en": "Supported Models"
+},
+"service.configuration.deepl.auth_key.title": {
+"zh": "Auth Key",
+"en": "Auth Key"
+},
+"service.configuration.deepl.authkey_first.title": {
+"zh": "优先使用 Auth Key",
+"en": "Auth Key First"
+},
+"service.configuration.deepl.authkey_only.title": {
+"zh": "仅使用 Auth Key",
+"en": "Auth Key Only"
+},
+"service.configuration.deepl.endpoint.placeholder": {
+"zh": "https://api-free.deepl.com/v2/translate",
+"en": "https://api-free.deepl.com/v2/translate"
+},
+"service.configuration.deepl.endpoint.title": {
+"zh": "API 请求地址",
+"en": "API Endpoint"
+},
+"service.configuration.deepl.translation.title": {
+"zh": "API 使用优先级",
+"en": "API Usage Priority"
+},
+"service.configuration.deepl.web_first.title": {
+"zh": "优先使用 Web API",
+"en": "Web API first"
+},
+"service.configuration.doubao.api_key.title": {
+"zh": "API Key",
+"en": "API Key"
+},
+"service.configuration.doubao.model.title": {
+"zh": "模型",
+"en": "Model"
+},
+"service.configuration.fetch_models.deselect_all": {
+"zh": "取消全选",
+"en": "Deselect All"
+},
+"service.configuration.fetch_models.local_title": {
+"zh": "获取本地模型",
+"en": "Fetch Local Models"
+},
+"service.configuration.fetch_models.multi_select_hint": {
+"zh": "可多选多个常用模型，方便在翻译窗口直接切换。",
+"en": "Select multiple models to quick-switch in the query window."
+},
+"service.configuration.fetch_models.search": {
+"zh": "搜索模型",
+"en": "Search models"
+},
+"service.configuration.fetch_models.select_all": {
+"zh": "全选",
+"en": "Select All"
+},
+"service.configuration.fetch_models.selected_count": {
+"zh": "已选 {0} 个模型（可在翻译窗口快捷切换）",
+"en": "{0} selected (switchable in query window)"
+},
+"service.configuration.fetch_models.selected_only": {
+"zh": "仅看已选 ({0})",
+"en": "Selected ({0})"
+},
+"service.configuration.fetch_models.title": {
+"zh": "从云端获取模型",
+"en": "Fetch Models"
+},
+"service.configuration.github_copilot.effort.title": {
+"zh": "推理程度",
+"en": "Reasoning Effort"
+},
+"service.configuration.github_copilot.model.title": {
+"zh": "模型",
+"en": "Model"
+},
+"service.configuration.input.placeholder": {
+"zh": "xxxxxxxxxx",
+"en": "xxxxxxxxxx"
+},
+"service.configuration.niutrans.api_key.title": {
+"zh": "API Key",
+"en": "API Key"
+},
+"service.configuration.openai.api_key.title": {
+"zh": "API Key",
+"en": "API Key"
+},
+"service.configuration.openai.dictionary.title": {
+"zh": "查单词",
+"en": "Dictionary"
+},
+"service.configuration.openai.enable_custom_prompt.footnote": {
+"zh": "开启自定义 Prompt 时，会禁用默认的翻译、句子分析和查单词 Prompt。",
+"en": "When custom prompt is enabled, the default translation, sentence analysis, and dictionary prompt will be disabled."
+},
+"service.configuration.openai.enable_custom_prompt.title": {
+"zh": "使用自定义 Prompt",
+"en": "Enable Custom Prompt"
+},
+"service.configuration.openai.endpoint.placeholder": {
+"zh": "完整请求 URL，例如 https://api.openai.com/v1/chat/completions",
+"en": "The full request URL, for example https://api.openai.com/v1/chat/completions"
+},
+"service.configuration.openai.endpoint.title": {
+"zh": "API 请求地址",
+"en": "API Endpoint"
+},
+"service.configuration.openai.hide_think_tag_content.title": {
+"zh": "隐藏 <think> 标签内容",
+"en": "Hide <think> Tag Content"
+},
+"service.configuration.openai.model.title": {
+"zh": "使用模型",
+"en": "Use Model"
+},
+"service.configuration.openai.sentence.title": {
+"zh": "句子分析",
+"en": "Sentence"
+},
+"service.configuration.openai.system_prompt.placeholder": {
+"zh": "你是一个有用的翻译助手。",
+"en": "You are a helpful translation assistant."
+},
+"service.configuration.openai.system_prompt.title": {
+"zh": "系统 Prompt",
+"en": "System Prompt"
+},
+"service.configuration.openai.translation.title": {
+"zh": "翻译",
+"en": "Translation"
+},
+"service.configuration.openai.usage_status.title": {
+"zh": "使用状态",
+"en": "Usage Status"
+},
+"service.configuration.openai.usage_status_always_off.title": {
+"zh": "始终关闭",
+"en": "Always Off"
+},
+"service.configuration.openai.usage_status_always_on.title": {
+"zh": "始终开启 ",
+"en": "Always On"
+},
+"service.configuration.openai.usage_status_default.title": {
+"zh": "默认",
+"en": "Default"
+},
+"service.configuration.openai.user_prompt.footnote": {
+"zh": "支持以下环境变量：\n\n${{queryText}}: 查询文本\n${{queryFromLanguage}}: 查询语言\n${{queryTargetLanguage}}: 目标语言\n${{firstLanguage}}: 用户第一语言\n\n例如：Translate the following ${{queryFromLanguage}} text into ${{queryTargetLanguage}}: ${{queryText}}",
+"en": "Supports the following environment variables:\n\n${{queryText}}: Query text\n${{queryFromLanguage}}: Query language\n${{queryTargetLanguage}}: Target language\n${{firstLanguage}}: User's first language\n\nExample: Translate the following ${{queryFromLanguage}} text into ${{queryTargetLanguage}}: ${{queryText}}"
+},
+"service.configuration.openai.user_prompt.placeholder": {
+"zh": "将下面 ${{queryFromLanguage}} 的文本翻译成 ${{queryTargetLanguage}}: ${{queryText}}",
+"en": "Translate the following ${{queryFromLanguage}} text into ${{queryTargetLanguage}}: ${{queryText}}"
+},
+"service.configuration.openai.user_prompt.title": {
+"zh": "用户 Prompt",
+"en": "User Prompt"
+},
+"service.configuration.reasoning_effort.title": {
+"zh": "思考程度",
+"en": "Reasoning Effort"
+},
+"service.configuration.service_identifier.title": {
+"zh": "服务标识",
+"en": "Service Identifier"
+},
+"service.configuration.validate": {
+"zh": "验证",
+"en": "Validate"
+},
+"service.configuration.validation_fail": {
+"zh": "验证失败 💔",
+"en": "Validation failed 💔"
+},
+"service.configuration.validation_success": {
+"zh": "验证成功 🎉",
+"en": "Validation success 🎉"
+},
+"service.configuration.validation_success.streaming_disabled": {
+"zh": "该端点不支持流式传输，已自动关闭。",
+"en": "Streaming is not supported by this endpoint and has been auto-disabled."
+},
+"service.configuration.volcano.access_id.title": {
+"zh": "Access Key ID",
+"en": "Access Key ID"
+},
+"service.configuration.volcano.secret_key.title": {
+"zh": "Secret Access Key",
+"en": "Secret Access Key"
+},
+"service.deepseek.ocr.image_model_required": {
+"zh": "DeepSeek OCR 需要支持图片的 Flash 模型，请在 DeepSeek 服务设置中选择 deepseek-flash。",
+"en": "DeepSeek OCR requires an image-capable Flash model. Choose deepseek-flash in the DeepSeek service settings."
+},
+"service.github_copilot.catalog.default_model": {
+"zh": "CLI 默认模型",
+"en": "CLI default model"
+},
+"service.github_copilot.catalog.default_model_value %@": {
+"zh": "CLI 默认：{0}",
+"en": "CLI default: {0}"
+},
+"service.github_copilot.catalog.loading": {
+"zh": "正在加载模型…",
+"en": "Loading models…"
+},
+"service.github_copilot.catalog.no_models": {
+"zh": "没有匹配的模型",
+"en": "No matching models"
+},
+"service.github_copilot.catalog.refresh": {
+"zh": "刷新模型列表",
+"en": "Refresh models"
+},
+"service.github_copilot.catalog.refresh_in_settings": {
+"zh": "请在 GitHub Copilot 服务设置中更新模型列表。",
+"en": "Update the model list in GitHub Copilot service settings."
+},
+"service.github_copilot.catalog.search": {
+"zh": "搜索模型",
+"en": "Search models"
+},
+"service.github_copilot.catalog.selection_unavailable": {
+"zh": "所选模型不可用，请刷新列表或选择其他模型。",
+"en": "The selected model is unavailable. Refresh the list or select another model."
+},
+"service.github_copilot.catalog.unavailable": {
+"zh": "无法从 Copilot CLI 加载模型。请检查登录状态、网络和 CLI 版本后重试。",
+"en": "Could not load models from Copilot CLI. Check your login, connection, and CLI version, then retry."
+},
+"service.github_copilot.catalog.updated_at %@": {
+"zh": "上次更新：{0}",
+"en": "Last updated: {0}"
+},
+"service.github_copilot.cli_error.unknown": {
+"zh": "退出码非零，无 stderr 输出",
+"en": "non-zero exit, no stderr output"
+},
+"service.github_copilot.debug_log.clear": {
+"zh": "清除",
+"en": "Clear"
+},
+"service.github_copilot.debug_log.show_in_finder": {
+"zh": "在 Finder 中显示",
+"en": "Show in Finder"
+},
+"service.github_copilot.debug_log.show_window": {
+"zh": "显示调试日志窗口",
+"en": "Show Debug Log Window"
+},
+"service.github_copilot.debug_log.window_title": {
+"zh": "GitHub Copilot 调试日志",
+"en": "GitHub Copilot Debug Log"
+},
+"service.github_copilot.effort.default": {
+"zh": "默认",
+"en": "Default"
+},
+"service.github_copilot.effort.default_value %@": {
+"zh": "默认（{0}）",
+"en": "Default ({0})"
+},
+"service.github_copilot.effort.high": {
+"zh": "高",
+"en": "High"
+},
+"service.github_copilot.effort.low": {
+"zh": "低",
+"en": "Low"
+},
+"service.github_copilot.effort.max": {
+"zh": "最高",
+"en": "Max"
+},
+"service.github_copilot.effort.medium": {
+"zh": "中",
+"en": "Medium"
+},
+"service.github_copilot.effort.minimal": {
+"zh": "最低",
+"en": "Minimal"
+},
+"service.github_copilot.effort.none": {
+"zh": "无",
+"en": "None"
+},
+"service.github_copilot.effort.xhigh": {
+"zh": "极高",
+"en": "Extra High"
+},
+"service.github_copilot.enable_risk_alert.message": {
+"zh": "本服务使用你本地安装并已登录的官方 GitHub Copilot CLI，不使用 OAuth、私有 API 或代理绕过，也绝不读取或保存你的 Copilot token。GitHub 未来可能调整 CLI 政策或账户规则。请在你理解并接受潜在账户或政策风险后再继续。",
+"en": "This service uses your locally installed and logged-in official GitHub Copilot CLI. It does not use OAuth, private APIs, or proxy workarounds, and it never reads or stores your Copilot token. GitHub may change CLI policies or account rules in the future. Continue only if you understand and accept the potential account or policy risk."
+},
+"service.github_copilot.enable_risk_alert.title": {
+"zh": "GitHub Copilot 风险提示",
+"en": "GitHub Copilot Risk Notice"
+},
+"service.github_copilot.model_unavailable %@": {
+"zh": "CLI 错误：{0}\n请在 GitHub Copilot 服务设置中刷新模型列表，并选择可用的模型和推理强度。",
+"en": "CLI error: {0}\nIn GitHub Copilot service settings, refresh the model list and select an available model and reasoning level."
+},
+"service.github_copilot.name": {
+"zh": "GitHub Copilot",
+"en": "GitHub Copilot"
+},
+"service.github_copilot.not_installed": {
+"zh": "未找到 GitHub Copilot CLI，请先安装。",
+"en": "GitHub Copilot CLI not found. Please install it first."
+},
+"service.github_copilot.not_logged_in": {
+"zh": "GitHub Copilot 未登录，请运行 `copilot login` 登录。",
+"en": "GitHub Copilot is not logged in. Run `copilot login` to sign in."
+},
+"service.github_copilot.quota_exceeded": {
+"zh": "已达 GitHub Copilot 使用上限。",
+"en": "GitHub Copilot usage limit reached."
+},
+"service.github_copilot.risk_warning": {
+"zh": "使用你本地安装的官方 GitHub Copilot CLI。可用性未来可能变化，并可能带来账户或政策风险。",
+"en": "Uses your local official GitHub Copilot CLI. Availability may change in the future and may carry account or policy risk."
+},
+"service.github_copilot.unexpected_tool_use": {
+"zh": "GitHub Copilot 尝试调用工具，翻译场景不允许，已丢弃该响应。",
+"en": "GitHub Copilot attempted a tool call, which translation does not allow. The response was discarded."
+},
+"service.mdict.button.import": {
+"zh": "导入词典",
+"en": "Import Dictionary"
+},
+"service.mdict.error.import_failed": {
+"zh": "导入失败",
+"en": "Import Failed"
+},
+"service.mdict.error.no_dictionaries": {
+"zh": "未启用任何 MDict 词典，请在服务设置中导入词典。",
+"en": "No MDict dictionaries are enabled. Please import dictionaries in the service settings."
+},
+"service.mdict.hint.no_dictionaries": {
+"zh": "尚未导入任何词典，点击 + 导入 MDX 文件。",
+"en": "No dictionaries imported. Tap + to import an MDX file."
+},
+"service.mdict.name": {
+"zh": "MDict 词典",
+"en": "MDict Dictionary"
+},
+"service.mdict.section.dictionaries": {
+"zh": "词典列表",
+"en": "Dictionaries"
+},
+"service.qianfan.name": {
+"zh": "百度千帆翻译",
+"en": "Baidu Qianfan Translate"
+},
+"service.reasoning_effort.high": {
+"zh": "高",
+"en": "High"
+},
+"service.reasoning_effort.max": {
+"zh": "最大",
+"en": "Max"
+},
+"service.reasoning_effort.off": {
+"zh": "关闭",
+"en": "Off"
+},
+"service_page.add.confirm": {
+"zh": "添加",
+"en": "Add"
+},
+"service_page.add.header": {
+"zh": "添加",
+"en": "Add"
+},
+"service_page.badge.custom": {
+"zh": "自定义",
+"en": "Custom"
+},
+"service_page.badge.offline": {
+"zh": "离线",
+"en": "Offline"
+},
+"service_page.badge.online": {
+"zh": "在线",
+"en": "Online"
+},
+"service_page.badge.plugin": {
+"zh": "插件",
+"en": "Plugin"
+},
+"service_page.ocr": {
+"zh": "文本识别",
+"en": "Text Recognition"
+},
+"service_page.ocr.add_vision": {
+"zh": "添加 AI 视觉模型（兼容 OpenAI）…",
+"en": "Add AI Vision Model (OpenAI compatible)…"
+},
+"service_page.ocr.custom_hint": {
+"zh": "在这里添加文本识别专用的视觉模型，也可以安装 OCR 插件。",
+"en": "Add a vision model here for text recognition, or install an OCR plugin."
+},
+"service_page.ocr.header": {
+"zh": "文本识别服务",
+"en": "Text Recognition Service"
+},
+"service_page.ocr.vision.default_name": {
+"zh": "AI 视觉识别",
+"en": "AI Vision OCR"
+},
+"service_page.ocr.vision.delete_confirm": {
+"zh": "删除这个文本识别模型？",
+"en": "Delete this OCR vision model?"
+},
+"service_page.ocr.vision.edit": {
+"zh": "编辑文本识别模型",
+"en": "Edit OCR Vision Model"
+},
+"service_page.ocr.vision.hint": {
+"zh": "填写支持图片输入的 OpenAI 兼容接口地址和模型 ID。这份配置用于文本识别。",
+"en": "Enter the chat completions endpoint and model ID for an OpenAI-compatible service that accepts images. This configuration is used for text recognition."
+},
+"service_page.ocr.vision.name": {
+"zh": "名称",
+"en": "Name"
+},
+"service_page.ocr.vision.save": {
+"zh": "保存",
+"en": "Save"
+},
+"service.deepl.error.rate_limited": {
+"zh": "DeepL 请求受到限流（HTTP 429），请稍后重试。",
+"en": "DeepL returned HTTP 429 because requests are being rate-limited. Try again later."
+},
+"service_page.translation": {
+"zh": "文本翻译",
+"en": "Text Translation"
+},
+"service_page.tts": {
+"zh": "语音合成",
+"en": "Text to Speech"
+},
+"service_page.tts.add_custom": {
+"zh": "添加自定义 TTS（兼容 OpenAI）",
+"en": "Add Custom TTS (OpenAI compatible)"
+},
+"service_page.tts.api_key": {
+"zh": "API Key",
+"en": "API Key"
+},
+"service_page.tts.api_key_prompt": {
+"zh": "本地服务可留空",
+"en": "Can be empty for local services"
+},
+"service_page.tts.custom_header": {
+"zh": "自定义语音合成",
+"en": "Custom TTS"
+},
+"service_page.tts.custom_hint": {
+"zh": "支持任何兼容 OpenAI /v1/audio/speech 的接口，例如 OpenAI、硅基流动、openai-edge-tts、Kokoro-FastAPI。也可以只填以 /v1 结尾的基础地址。",
+"en": "Works with any OpenAI-compatible /v1/audio/speech endpoint, such as OpenAI, SiliconFlow, openai-edge-tts or Kokoro-FastAPI. A base URL ending in /v1 also works."
+},
+"service_page.tts.custom_section": {
+"zh": "自定义与插件",
+"en": "Custom & Plugins"
+},
+"service_page.tts.delete_custom": {
+"zh": "删除这个 TTS",
+"en": "Delete This TTS"
+},
+"service_page.tts.endpoint": {
+"zh": "接口地址",
+"en": "Endpoint"
+},
+"service_page.tts.header": {
+"zh": "语音合成服务",
+"en": "Text to Speech Service"
+},
+"service_page.tts.model": {
+"zh": "模型",
+"en": "Model"
+},
+"service_page.tts.plugin_hint %@": {
+"zh": "「{0}」是插件，配置项在“插件”页。",
+"en": "“{0}” is a plugin; configure it on the Plugins page."
+},
+"service_page.tts.preview": {
+"zh": "试听",
+"en": "Preview"
+},
+"service_page.tts.preview_default_text": {
+"zh": "你好，这是一段语音合成测试。",
+"en": "Hello, this is a text to speech test."
+},
+"service_page.tts.preview_ok": {
+"zh": "请求成功，正在播放",
+"en": "Request succeeded, playing"
+},
+"service_page.tts.preview_text": {
+"zh": "试听文本",
+"en": "Sample text"
+},
+"service_page.tts.profile_name %lld": {
+"zh": "自定义 TTS {0}",
+"en": "Custom TTS {0}"
+},
+"service_page.tts.speed": {
+"zh": "语速",
+"en": "Speed"
+},
+"service_page.tts.voice": {
+"zh": "音色",
+"en": "Voice"
+},
+"setting.about": {
+"zh": "关于",
+"en": "About"
+},
+"setting.about.acknowledgements": {
+"zh": "致谢",
+"en": "Acknowledgements"
+},
+"setting.about.license": {
+"zh": "许可证（GPL-3.0）",
+"en": "License (GPL-3.0)"
+},
+"setting.about.license_notice": {
+"zh": "基于 tisfeng 的 Easydict 修改，按 GPL-3.0 协议发布，不提供任何担保。",
+"en": "Based on Easydict by tisfeng. Released under the GPL-3.0 license, without any warranty."
+},
+"setting.about.tagline": {
+"zh": "查词、翻译、截图识字，一处搞定",
+"en": "Look up, translate and read screenshots in one place"
+},
+"setting.advance.anki_add_mapping": {
+"zh": "添加映射",
+"en": "Add Mapping"
+},
+"setting.advance.anki_card_settings": {
+"zh": "卡片设置",
+"en": "Card Settings"
+},
+"setting.advance.anki_connection_settings": {
+"zh": "连接设置",
+"en": "Connection Settings"
+},
+"setting.advance.anki_deck": {
+"zh": "牌组",
+"en": "Deck"
+},
+"setting.advance.anki_endpoint": {
+"zh": "端点",
+"en": "Endpoint"
+},
+"setting.advance.anki_endpoint_desc": {
+"zh": "默认 Anki Connect 地址为 http://127.0.0.1:8765",
+"en": "Default Anki Connect address is http://127.0.0.1:8765"
+},
+"setting.advance.anki_fetch_fields": {
+"zh": "从 Anki 读取字段",
+"en": "Load fields from Anki"
+},
+"setting.advance.anki_field_mapping": {
+"zh": "字段映射",
+"en": "Field Mapping"
+},
+"setting.advance.anki_field_mapping_desc": {
+"zh": "使用 {Word} 等 YMtranslate 变量组合每个 Anki 字段",
+"en": "Compose each Anki field with YMtranslate variables like {Word}"
+},
+"setting.advance.anki_insert_variable": {
+"zh": "插入 YMtranslate 变量",
+"en": "Insert YMtranslate Variable"
+},
+"setting.advance.anki_model": {
+"zh": "笔记类型",
+"en": "Note Type"
+},
+"setting.advance.anki_preview": {
+"zh": "预览",
+"en": "Preview"
+},
+"setting.advance.anki_preview_desc": {
+"zh": "查询单词并预览渲染后的 Anki 字段",
+"en": "Query a word and preview rendered Anki fields"
+},
+"setting.advance.anki_preview_empty": {
+"zh": "空",
+"en": "Empty"
+},
+"setting.advance.anki_preview_query": {
+"zh": "预览",
+"en": "Preview"
+},
+"setting.advance.anki_preview_rendered_fields": {
+"zh": "Anki 字段",
+"en": "Anki Fields"
+},
+"setting.advance.anki_preview_variables": {
+"zh": "YMtranslate 变量",
+"en": "YMtranslate Variables"
+},
+"setting.advance.anki_preview_word_prompt": {
+"zh": "单词",
+"en": "Word"
+},
+"setting.advance.anki_remove_mapping": {
+"zh": "删除映射",
+"en": "Remove Mapping"
+},
+"setting.advance.anki_template_placeholder": {
+"zh": "使用 {Word} 或 {Definition} 等变量",
+"en": "Use variables like {Word} or {Definition}"
+},
+"setting.advance.auto_select_all_text_field_text": {
+"zh": "自动选中所有文本",
+"en": "Auto Select All Text"
+},
+"setting.advance.auto_select_all_text_field_text_desc": {
+"zh": "如果当前输入框中未选中文本，在翻译并替换操作时，允许自动全选文本内容",
+"en": "If no text is currently selected in the text field, automatically select all text content during translate and replace operations"
+},
+"setting.advance.auto_show_query_icon": {
+"zh": "划词后自动显示查询图标",
+"en": "Auto show query icon after selecting text"
+},
+"setting.advance.auto_show_query_icon.condition.desc": {
+"zh": "仅当选中文本语言≠指定语言 且 字符数≥该值时显示查询图标。",
+"en": "Show the query icon only when the selected text language differs and the character count reaches this value."
+},
+"setting.advance.auto_show_query_icon.condition.language": {
+"zh": "仅当选中文本语言不是",
+"en": "Show only when selected text language is not"
+},
+"setting.advance.auto_show_query_icon.condition.min_length": {
+"zh": "最小字符长度",
+"en": "Minimum character length"
+},
+"setting.advance.automatically_remove_code_comment_symbols": {
+"zh": "查询时，自动移除文本中的代码注释符号「/*#」",
+"en": "When querying, automatically remove the code comment symbol \"/*#\" from the text."
+},
+"setting.advance.automatically_replace_newline_with_space": {
+"zh": "查询时，自动将文本中的「换行符」替换为「空格」",
+"en": "When querying, automatically replace the \"newline\" in the text with \"space\""
+},
+"setting.advance.automatically_split_words": {
+"zh": "查询时，自动将单个单词文本分词为 key_value —> key value",
+"en": "When querying, automatically split single word text into key_value —> key value"
+},
+"setting.advance.click_icon_query_info": {
+"zh": "点击划词查询图标时才查询（需隐藏主窗口）",
+"en": "Query only when clicking select query icon (when main window hidden)"
+},
+"setting.advance.default_tts_service": {
+"zh": "默认 TTS 服务",
+"en": "Default TTS Service"
+},
+"setting.advance.enable_anki_connect": {
+"zh": "启用 Anki Connect",
+"en": "Enable Anki Connect"
+},
+"setting.advance.enable_beta_feature": {
+"zh": "启用 Beta 特性",
+"en": "Enable Beta features"
+},
+"setting.advance.enable_compatibility_replace": {
+"zh": "兼容模式替换",
+"en": "Compatibility Replace"
+},
+"setting.advance.enable_compatibility_replace_desc": {
+"zh": "启用后，文本替换将使用兼容模式，在部分应用中更可靠。",
+"en": "When enabled, text replacement will use compatibility mode, which works better in certain applications."
+},
+"setting.advance.enable_force_get_selected_text": {
+"zh": "启用强制取词",
+"en": "Enable Force Get Selected Text"
+},
+"setting.advance.enable_force_get_selected_text_desc": {
+"zh": "注意，这可能会影响剪贴板内容",
+"en": "Note: This may affect the clipboard content"
+},
+"setting.advance.enable_http_server": {
+"zh": "开启 HTTP 服务器",
+"en": "Enable HTTP Server"
+},
+"setting.advance.enable_ocr_text_normalization": {
+"zh": "启用 OCR 文本格式优化",
+"en": "Enable OCR Text Format Optimization"
+},
+"setting.advance.enable_ocr_text_normalization_desc": {
+"zh": "OCR 原始识别文本格式可能有误，开启该选项后，将会对文本进行格式优化处理。",
+"en": "The original OCR recognized text format may be incorrect. Enabling this option will optimize the recognized text format."
+},
+"setting.advance.enable_remove_books_excerpt_info": {
+"zh": "取词时，移除 Books 摘录中的版权信息",
+"en": "When looking up text, remove Books excerpt copyright notice"
+},
+"setting.advance.enable_youdao_ocr": {
+"zh": "有道 OCR 识别",
+"en": "Youdao OCR recognition"
+},
+"setting.advance.enable_youdao_ocr_desc": {
+"zh": "当默认OCR识别失败时，自动使用有道OCR",
+"en": "Fallback to Youdao OCR if the default OCR fails"
+},
+"setting.advance.footer.query_text_processing_desc": {
+"zh": "注意，这不会修改原文，仅对查询内容进行处理",
+"en": "Note: This will not modify the original text, only process the query content."
+},
+"setting.advance.force_get_selected_text_options.menu_bar_action_copy_first": {
+"zh": "优先菜单栏动作复制取词",
+"en": "Menu Bar Action Copy First"
+},
+"setting.advance.force_get_selected_text_options.simulated_shortcut_copy_first": {
+"zh": "优先模拟快捷键复制取词",
+"en": "Simulated Shortcut Copy First"
+},
+"setting.advance.force_get_selected_text_type": {
+"zh": "强制取词类型",
+"en": "Force Get Selected Text Type"
+},
+"setting.advance.header.anki_connect": {
+"zh": "Anki Connect",
+"en": "Anki Connect"
+},
+"setting.advance.header.general_settings": {
+"zh": "通用设置",
+"en": "General Settings"
+},
+"setting.advance.header.http_server": {
+"zh": "HTTP 服务器",
+"en": "HTTP Server"
+},
+"setting.advance.header.ocr_settings": {
+"zh": "OCR 设置",
+"en": "OCR Settings"
+},
+"setting.advance.header.query_text_processing": {
+"zh": "查询文本处理",
+"en": "Query Text Processing"
+},
+"setting.advance.header.text_selection_and_replacement": {
+"zh": "取词与文本替换",
+"en": "Text Selection & Replacement"
+},
+"setting.advance.header.vocabulary_notebook": {
+"zh": "生词本",
+"en": "Vocabulary Notebook"
+},
+"setting.advance.hide_main_window": {
+"zh": "启动后隐藏主窗口",
+"en": "Hide main window at startup"
+},
+"setting.advance.hide_screenshot_tip_layer": {
+"zh": "隐藏截图提示",
+"en": "Hide Screenshot Tips"
+},
+"setting.advance.hide_screenshot_tip_layer_desc": {
+"zh": "开始截图时隐藏提示视图。",
+"en": "Hide the tip view when starting screenshot capture."
+},
+"setting.advance.http_port": {
+"zh": "HTTP 端口",
+"en": "HTTP Port"
+},
+"setting.advance.http_port_desc": {
+"zh": "修改端口后需要重新开启服务器",
+"en": "After modifying the port, you need to restart the server"
+},
+"setting.advance.min_classical_chinese_text_detect_length": {
+"zh": "检测古文的最小文本长度",
+"en": "Minimum length of text to detect Classical Chinese"
+},
+"setting.advance.mouse_select_query.header": {
+"zh": "鼠标划词查询",
+"en": "Mouse Select Query"
+},
+"setting.advance.ocr_service": {
+"zh": "OCR 服务",
+"en": "OCR Service"
+},
+"setting.advance.ocr_service.apple": {
+"zh": "Apple OCR",
+"en": "Apple OCR"
+},
+"setting.advance.ocr_service.description": {
+"zh": "用于截图翻译、剪贴板图片和静默截图 OCR。使用在线识别时，图片会发送给所选服务。",
+"en": "Applies to screenshot translation, clipboard images, and silent screenshot OCR. Online recognition sends images to the selected provider."
+},
+"setting.advance.pin_window_when_showing": {
+"zh": "当窗口显示时自动钉住",
+"en": "Automatically pin when the window is displayed."
+},
+"setting.advance.prefer_applescript_api": {
+"zh": "优先使用 AppleScript API",
+"en": "Prefer AppleScript API"
+},
+"setting.advance.prefer_applescript_api_desc": {
+"zh": "在浏览器中，优先使用 AppleScript API 进行取词和文本替换。开启该选项，可提升取词的准确性和成功率。",
+"en": "In browsers, prioritize AppleScript API for text selection and replacement. Enabling this option improves accuracy and success rate."
+},
+"setting.advance.prefer_youdao_tts_for_english_word": {
+"zh": "英语单词优先使用有道发音",
+"en": "Prefer Youdao TTS for English Words"
+},
+"setting.advance.prefer_youdao_tts_for_english_word_desc": {
+"zh": "关闭后，英语单词发音将使用默认 TTS 服务",
+"en": "When off, English word pronunciation uses the default TTS service"
+},
+"setting.advance.show_ocr_menu_items": {
+"zh": "显示 OCR 菜单项",
+"en": "Show OCR Menu Items"
+},
+"setting.advance.show_ocr_menu_items_desc": {
+"zh": "在菜单栏中显示 OCR 相关的菜单项（截图 OCR、剪贴板 OCR、OCR 窗口）。",
+"en": "Show OCR-related menu items (Screenshot OCR, Pasteboard OCR, OCR Window) in the menu bar."
+},
+"setting.advance.vocabulary_notebook": {
+"zh": "生词本",
+"en": "Vocabulary Notebook"
+},
+"setting.advance.vocabulary_notebook_choose_directory": {
+"zh": "选择…",
+"en": "Choose…"
+},
+"setting.advance.vocabulary_notebook_desc": {
+"zh": "将每次查询追加保存到本地 JSONL 文件，供外部回顾程序读取。",
+"en": "Append each query to a local JSONL file for external review tools."
+},
+"setting.advance.vocabulary_notebook_directory": {
+"zh": "存储目录",
+"en": "Storage Directory"
+},
+"setting.advance.vocabulary_notebook_directory_not_writable": {
+"zh": "所选目录不可写。",
+"en": "The selected directory is not writable."
+},
+"setting.advance.vocabulary_notebook_directory_placeholder": {
+"zh": "未选择",
+"en": "Not selected"
+},
+"setting.advance.window.fixed_window_position": {
+"zh": "侧悬浮窗口位置",
+"en": "Floating Window Position"
+},
+"setting.advance.window.max_height_percentage": {
+"zh": "窗口最大高度百分比",
+"en": "Window Maximum Height Percentage"
+},
+"setting.advance.window.mini_window_position": {
+"zh": "迷你窗口位置",
+"en": "Mini Window Position"
+},
+"setting.advance.window.mouse_select_translate_window_type": {
+"zh": "鼠标划词窗口类型",
+"en": "Mouse Window Type"
+},
+"setting.advance.window.ocr_window_follows_mouse": {
+"zh": "截图翻译时窗口显示在鼠标右侧",
+"en": "Show Screenshot Translate Window Next to Mouse"
+},
+"setting.advance.window.ocr_window_follows_mouse_desc": {
+"zh": "截图翻译结束后，窗口出现在松开鼠标位置的右侧（右边放不下时放到左侧）。其他翻译方式仍按“固定窗口位置”显示。",
+"en": "After a screenshot translation, the window appears right of where you released the mouse (left of it if there is no room). Other translations keep the fixed window position."
+},
+"setting.advance.window.pinned_window_fades_on_hover": {
+"zh": "置顶窗口鼠标悬停时变透明",
+"en": "Pinned Window Turns Transparent on Hover"
+},
+"setting.advance.window.pinned_window_fades_on_hover_desc": {
+"zh": "在其他应用中工作时，鼠标移到置顶窗口上它会变透明，方便看到下面的内容。点进窗口即恢复不透明。",
+"en": "While you work in another app, moving the mouse over a pinned window makes it see-through so you can read what is underneath. Click into the window to make it opaque again."
+},
+"setting.advance.window.shortcut_select_translate_window_type": {
+"zh": "快捷键划词窗口类型",
+"en": "Shortcut Window Type"
+},
+"setting.advance.window_management.header": {
+"zh": "窗口管理",
+"en": "Window Management"
+},
+"setting.advanced.card.experimental": {
+"zh": "实验功能",
+"en": "Experimental"
+},
+"setting.disabled.add_app": {
+"zh": "添加应用",
+"en": "Add App"
+},
+"setting.disabled.empty": {
+"zh": "还没有禁用任何应用",
+"en": "No apps are disabled"
+},
+"setting.disabled.import_app_error.message": {
+"zh": "无法添加应用",
+"en": "Unable to add Application"
+},
+"setting.disabled.remove_app": {
+"zh": "移除所选",
+"en": "Remove"
+},
+"setting.favorites.no_match": {
+"zh": "没有匹配的记录",
+"en": "No matching records"
+},
+"setting.favorites.search": {
+"zh": "搜索记录",
+"en": "Search records"
+},
+"setting.feedback.added": {
+"zh": "已添加",
+"en": "Added"
+},
+"setting.feedback.disabled": {
+"zh": "已关闭",
+"en": "Off"
+},
+"setting.feedback.enabled": {
+"zh": "已开启",
+"en": "On"
+},
+"setting.feedback.removed": {
+"zh": "已移除",
+"en": "Removed"
+},
+"setting.feedback.shortcut_cleared": {
+"zh": "快捷键已清除",
+"en": "Shortcut cleared"
+},
+"setting.feedback.shortcut_conflict": {
+"zh": "快捷键冲突，未保存",
+"en": "Shortcut already in use"
+},
+"setting.feedback.shortcut_saved": {
+"zh": "快捷键已保存",
+"en": "Shortcut saved"
+},
+"setting.feedback.updated": {
+"zh": "已更新",
+"en": "Updated"
+},
+"setting.general.app_setting.header": {
+"zh": "应用设置",
+"en": "App Setting"
+},
+"setting.general.appearance.light_dark_appearance": {
+"zh": "外观",
+"en": "Appearance"
+},
+"setting.general.appearance.theme": {
+"zh": "主题风格",
+"en": "Theme Style"
+},
+"setting.general.appearance.theme.subtitle": {
+"zh": "同步应用于设置、查词窗口与漫画阅读工具栏",
+"en": "Applies to Settings, Query Window, and Manga Toolbar"
+},
+"setting.general.auto_copy.header": {
+"zh": "自动复制",
+"en": "Auto Copy"
+},
+"setting.general.auto_query.header": {
+"zh": "自动查询",
+"en": "Auto Query"
+},
+"setting.general.card.interface": {
+"zh": "界面与显示",
+"en": "Interface"
+},
+"setting.general.card.system": {
+"zh": "启动与菜单栏",
+"en": "Startup & Menu Bar"
+},
+"setting.general.display.enable_markdown_rendering": {
+"zh": "启用 Markdown 渲染",
+"en": "Enable Markdown rendering"
+},
+"setting.general.display.enable_markdown_rendering.description": {
+"zh": "AI 翻译结果将以 Markdown 格式呈现标题、列表与强调。点击单个结果旁的图标可临时切换。",
+"en": "AI translation results render headings, lists, and emphasis as formatted text. Click the icon next to a result to override per card."
+},
+"setting.general.display.header": {
+"zh": "显示",
+"en": "Display"
+},
+"setting.general.font.font_size.label": {
+"zh": "字体大小",
+"en": "Font Size"
+},
+"setting.general.font.header": {
+"zh": "字体",
+"en": "Font"
+},
+"setting.general.font.preview_sample": {
+"zh": "预览：喵～ The quick brown fox 敏捷的棕色狐狸",
+"en": "Preview: The quick brown fox jumps over the lazy dog"
+},
+"setting.general.input.header": {
+"zh": "输入框",
+"en": "Input Field"
+},
+"setting.general.language": {
+"zh": "语言",
+"en": "Language"
+},
+"setting.general.language.duplicated_alert %@%@%@": {
+"zh": "第一语言不能与第二语言相同（{0}）。{1}已被替换为{2}。",
+"en": "The first language should not be the same as the second language ({0}). The {1} was replaced with {2}."
+},
+"setting.general.language.duplicated_alert.field.first": {
+"zh": "第二语言",
+"en": "first language"
+},
+"setting.general.language.duplicated_alert.field.second": {
+"zh": "第一语言",
+"en": "second language"
+},
+"setting.general.language.duplicated_alert.title": {
+"zh": "语言重复",
+"en": "Language Duplicated"
+},
+"setting.general.language.first_language": {
+"zh": "第一语言",
+"en": "First Language"
+},
+"setting.general.language.language_detect_optimize": {
+"zh": "语种识别",
+"en": "Language Detection"
+},
+"setting.general.language.second_language": {
+"zh": "第二语言",
+"en": "Second Language"
+},
+"setting.general.other.header": {
+"zh": "其他",
+"en": "Other"
+},
+"setting.general.query_language.header": {
+"zh": "查询语言",
+"en": "Query Language"
+},
+"setting.general.quick_link.header": {
+"zh": "快捷功能",
+"en": "Quick Link"
+},
+"setting.general.voice.auto_play_word_audio": {
+"zh": "查询英语单词后自动播放发音",
+"en": "Auto play pronunciation after querying English words"
+},
+"setting.general.voice.english_pronunciation": {
+"zh": "英语发音",
+"en": "English Pronunciation"
+},
+"setting.header.enabled_count %lld": {
+"zh": "已开启 {0} 项",
+"en": "{0} on"
+},
+"setting.ocr.card.interface": {
+"zh": "菜单与提示",
+"en": "Menus & Overlay"
+},
+"setting.ocr.card.recognition": {
+"zh": "识别处理",
+"en": "Recognition"
+},
+"setting.ocr.screenshot_color": {
+"zh": "截图选框颜色",
+"en": "Screenshot border colour"
+},
+"setting.ocr.screenshot_color_desc": {
+"zh": "选框边框的颜色（默认白色）。选区内为半透明灰色，深色和浅色背景上都能看清。",
+"en": "Colour of the selection border (white by default). The selected area is filled with translucent grey, so it stays visible on light and dark backgrounds."
+},
+"setting.ocr.services_link": {
+"zh": "识别服务在「服务 › 文字识别」中选择",
+"en": "Choose the recognition service in Services › Text Recognition"
+},
+"setting.manga.title": {
+"zh": "漫画翻译",
+"en": "Manga Translation"
+},
+"setting.manga.subtitle": {
+"zh": "选择漫画页使用的 OCR、翻译服务和提示词模式。",
+"en": "Choose the OCR, translation service, and prompt used on manga pages."
+},
+"setting.manga.ocr": {
+"zh": "漫画 OCR",
+"en": "Manga OCR"
+},
+"setting.manga.service": {
+"zh": "漫画翻译服务",
+"en": "Manga translation service"
+},
+"setting.manga.pretranslation_description": {
+"zh": "开启翻页自动翻译后，提前翻译可读取的后续页。长图按分段计算。",
+"en": "With automatic page translation on, translate available pages ahead. Long images count by section."
+},
+"setting.manga.pretranslation_pages": {
+"zh": "预翻译页数",
+"en": "Pages to translate ahead"
+},
+"setting.manga.prompt": {
+"zh": "AI 翻译提示词模式",
+"en": "AI translation prompt"
+},
+"setting.manga.follow_model": {
+"zh": "使用服务当前模型",
+"en": "Use service’s current model"
+},
+"setting.manga.follow_model %@": {
+"zh": "使用服务当前模型（{0}）",
+"en": "Use service’s current model ({0})"
+},
+"setting.manga.follow_ocr": {
+"zh": "使用当前 OCR",
+"en": "Use current OCR"
+},
+"setting.manga.concurrency": {
+"zh": "同时翻译数量",
+"en": "Simultaneous translations"
+},
+"setting.manga.concurrency_description": {
+"zh": "同时发出的翻译请求上限。并发过高可能触发 API 限流（429）、报错、请求排队变慢或封禁，请按服务商配额合理调整；选择 1 可逐个翻译。",
+"en": "Maximum simultaneous translation requests. Setting this too high may trigger API rate limits (429), errors, slower queuing, or temporary blocks—adjust to match your provider's quota. Choose 1 to translate one region at a time."
+},
+"setting.manga.follow_custom_api": {
+"zh": "使用当前自定义 API",
+"en": "Use current custom API"
+},
+"setting.manga.follow_prompt": {
+"zh": "跟随翻译服务设置",
+"en": "Follow service settings"
+},
+"setting.manga.unavailable": {
+"zh": "已选项目不可用",
+"en": "Selected option unavailable"
+},
+"setting.page.about.subtitle": {
+"zh": "版本、鸣谢与相关链接",
+"en": "Version, credits and links"
+},
+"setting.page.advanced.subtitle": {
+"zh": "实验功能与本地 HTTP 服务",
+"en": "Experimental features and the local HTTP server"
+},
+"setting.page.disabled_apps.subtitle": {
+"zh": "在这些应用里划词不会打扰你",
+"en": "Apps where selecting text stays quiet"
+},
+"setting.page.favorites.subtitle": {
+"zh": "回顾收藏的内容和查询历史",
+"en": "Look back at saved words and past queries"
+},
+"setting.page.general.subtitle": {
+"zh": "语言、外观、启动方式和菜单栏",
+"en": "Languages, appearance, startup and the menu bar"
+},
+"setting.page.ocr.subtitle": {
+"zh": "截图识别的处理方式与相关界面",
+"en": "Screenshot recognition and its interface"
+},
+"setting.page.plugins.subtitle": {
+"zh": "安装 Bob 格式插件，扩展更多服务",
+"en": "Install Bob-format plugins to add more services"
+},
+"setting.page.privacy.subtitle": {
+"zh": "哪些数据留在本机，哪些会被上报",
+"en": "What is stored on this PC and what is shared"
+},
+"setting.page.query.subtitle": {
+"zh": "自动查询、朗读、复制和文本预处理",
+"en": "What happens before and after each query"
+},
+"setting.page.selection.subtitle": {
+"zh": "划词图标与选中文字的读取方式",
+"en": "The query icon and how selected text is captured"
+},
+"setting.page.service.subtitle": {
+"zh": "选择翻译、文字识别和朗读使用的服务",
+"en": "Choose who translates, reads text from images and speaks"
+},
+"setting.page.shortcut.subtitle": {
+"zh": "为常用操作录制顺手的按键组合",
+"en": "Record the key combinations you reach for most"
+},
+"setting.page.vocabulary.subtitle": {
+"zh": "把生词送进 Anki 或 Markdown 单词本",
+"en": "Send new words to Anki or a Markdown notebook"
+},
+"setting.page.window.subtitle": {
+"zh": "弹出哪种窗口、出现在哪里、如何表现",
+"en": "Which window opens, where it appears and how it behaves"
+},
+"setting.plugins.drop_hint": {
+"zh": "松开即可安装插件",
+"en": "Release to install the plugin"
+},
+"setting.privacy.card.data": {
+"zh": "本地数据",
+"en": "Local Data"
+},
+"setting.privacy.local_auto_save": {
+"zh": "本地自动保存",
+"en": "Automatic Local Saving"
+},
+"setting.privacy.local_auto_save.description": {
+"zh": "将查询历史、最近一张截图和 OCR 识别原文保存在这台电脑 上。",
+"en": "Save query history, the latest screenshot, and recognized OCR text on this PC."
+},
+"setting.query.card.voice": {
+"zh": "朗读与发音",
+"en": "Pronunciation"
+},
+"setting.search.empty": {
+"zh": "没有找到相关设置",
+"en": "No matching settings"
+},
+"setting.search.placeholder": {
+"zh": "搜索设置（支持拼音）",
+"en": "Search settings"
+},
+"setting.service.add": {
+"zh": "添加服务",
+"en": "Add Service"
+},
+"setting.service.add.empty": {
+"zh": "已添加全部服务",
+"en": "All services have been added"
+},
+"setting.service.detail.no_configuration %@": {
+"zh": "{0}没有可供配置的选项",
+"en": "No configuration for {0}"
+},
+"setting.service.remove": {
+"zh": "从列表移除",
+"en": "Remove from List"
+},
+"setting.service.rename": {
+"zh": "重命名",
+"en": "Rename"
+},
+"setting.service.selected_count %lld": {
+"zh": "已选 {0} 个",
+"en": "{0} selected"
+},
+"setting.service.show_input_text_field": {
+"zh": "显示文本输入框",
+"en": "Show Input Text Field"
+},
+"setting.service.show_select_language_bar": {
+"zh": "显示语言选择栏",
+"en": "Show Select Language Bar"
+},
+"setting.service.window_configuration": {
+"zh": "窗口配置",
+"en": "Window Configuration"
+},
+"setting.sheet.disabled": {
+"zh": "未启用",
+"en": "Disabled"
+},
+"setting.sheet.done": {
+"zh": "完成",
+"en": "Done"
+},
+"setting.sheet.enabled": {
+"zh": "已启用",
+"en": "Enabled"
+},
+"setting.shortcut.bind_mouse": {
+"zh": "绑定鼠标",
+"en": "Bind Mouse"
+},
+"setting.shortcut.group.control": {
+"zh": "窗口与朗读",
+"en": "Window & Playback"
+},
+"setting.shortcut.group.editing": {
+"zh": "输入与复制",
+"en": "Input & Copy"
+},
+"setting.manga.websites.domain": {
+"zh": "域名或网址",
+"en": "Domain or website URL"
+},
+"setting.manga.websites.empty": {
+"zh": "还没有添加域名",
+"en": "No domains added"
+},
+"setting.manga.websites.enabled": {
+"zh": "自动显示漫画翻译按钮",
+"en": "Show Manga Translation Button Automatically"
+},
+"setting.manga.websites.footer": {
+"zh": "在 Chrome 打开列表中网站的漫画阅读页时显示按钮，包含子域名。也可以从菜单栏的 YMtranslate 菜单添加当前网站。",
+"en": "The button appears on reading pages in Chrome for listed domains and their subdomains. You can add the current website from the YMtranslate menu bar menu."
+},
+"setting.manga.websites.remove": {
+"zh": "移除域名",
+"en": "Remove Domain"
+},
+"setting.manga.websites.title": {
+"zh": "漫画网站域名",
+"en": "Manga Website Domains"
+},
+"setting.shortcut.group.lookup": {
+"zh": "查词与翻译",
+"en": "Look Up & Translate"
+},
+"setting.shortcut.group.ocr": {
+"zh": "文字识别",
+"en": "Text Recognition"
+},
+"setting.shortcut.group.open_in": {
+"zh": "跳转查询",
+"en": "Open Elsewhere"
+},
+"setting.shortcut.group.replace": {
+"zh": "原地替换",
+"en": "Replace in Place"
+},
+"setting.shortcut.recorder.clear": {
+"zh": "清除快捷键",
+"en": "Clear shortcut"
+},
+"setting.shortcut.recorder.double_tap": {
+"zh": "双击",
+"en": "double tap"
+},
+"setting.shortcut.recorder.placeholder": {
+"zh": "点击录制",
+"en": "Click to record"
+},
+"setting.shortcut.recorder.recording": {
+"zh": "请按下快捷键…",
+"en": "Press keys…"
+},
+"setting.shortcut.scope.global_hint": {
+"zh": "在任何应用中都生效。点击按键框后按下组合键，点 ✕ 清除。",
+"en": "These work in any app. Click a box and press the keys; ✕ clears it."
+},
+"setting.shortcut.scope.in_app": {
+"zh": "应用内",
+"en": "In App"
+},
+"setting.shortcut.scope.in_app_hint": {
+"zh": "仅在查询窗口处于激活状态时生效。",
+"en": "These work only while a query window is active."
+},
+"setting.shortcut.scope.ocr": {
+"zh": "截图识别",
+"en": "Screenshot OCR"
+},
+"setting.shortcut.scope.translate": {
+"zh": "划词翻译",
+"en": "Translate"
+},
+"setting.shortcut.summary %lld %lld": {
+"zh": "已设置 {0} / {1}",
+"en": "{0} of {1} set"
+},
+"setting.sidebar.group.basics": {
+"zh": "基础",
+"en": "Basics"
+},
+"setting.sidebar.group.content": {
+"zh": "内容与隐私",
+"en": "Content & Privacy"
+},
+"setting.sidebar.group.interaction": {
+"zh": "查询与交互",
+"en": "Query & Interaction"
+},
+"setting.sidebar.group.more": {
+"zh": "更多",
+"en": "More"
+},
+"setting.sidebar.ocr": {
+"zh": "截图与 OCR",
+"en": "Screenshot & OCR"
+},
+"setting.sidebar.query": {
+"zh": "查询",
+"en": "Query"
+},
+"setting.sidebar.selection": {
+"zh": "划词",
+"en": "Text Selection"
+},
+"setting.sidebar.vocabulary": {
+"zh": "单词本",
+"en": "Vocabulary"
+},
+"setting.sidebar.window": {
+"zh": "窗口",
+"en": "Windows"
+},
+"setting.tts_service.options.apple": {
+"zh": "苹果",
+"en": "Apple"
+},
+"setting.tts_service.options.baidu": {
+"zh": "百度",
+"en": "Baidu"
+},
+"setting.tts_service.options.bing": {
+"zh": "Bing",
+"en": "Bing"
+},
+"setting.tts_service.options.custom": {
+"zh": "自定义（兼容 OpenAI）",
+"en": "Custom (OpenAI compatible)"
+},
+"setting.tts_service.options.google": {
+"zh": "Google",
+"en": "Google"
+},
+"setting.tts_service.options.youdao": {
+"zh": "有道",
+"en": "Youdao"
+},
+"setting.window.card.behavior": {
+"zh": "窗口行为",
+"en": "Behavior"
+},
+"setting.window.card.position": {
+"zh": "出现位置",
+"en": "Position"
+},
+"setting.window.card.types": {
+"zh": "弹出窗口",
+"en": "Window Type"
+},
+"setting_general": {
+"zh": "通用",
+"en": "General"
+},
+"shortcut": {
+"zh": "快捷键",
+"en": "Shortcut"
+},
+"shortcut_auto_select_text.off": {
+"zh": "已关闭划词翻译",
+"en": "Select Translate disabled"
+},
+"shortcut_auto_select_text.on": {
+"zh": "已开启划词翻译",
+"en": "Select Translate enabled"
+},
+"shortcut_clear_all": {
+"zh": "清空所有",
+"en": "Clear All"
+},
+"shortcut_clear_input": {
+"zh": "清空查询内容",
+"en": "Clear Input"
+},
+"shortcut_confict %@": {
+"zh": "{0}",
+"en": "{0}"
+},
+"shortcut_confict_confirm": {
+"zh": "确定",
+"en": "Confirm"
+},
+"shortcut_confict_message %@": {
+"zh": "当前快捷键无法使用，因为它已被\n\"{0}\"占用",
+"en": "The current shortcut can't be used because it is already used \"{0}\""
+},
+"shortcut_confict_title %@": {
+"zh": "快捷键\"{0}\"，无法使用",
+"en": "Shortcut Confict With \"{0}\" Unable Use This"
+},
+"shortcut_copy": {
+"zh": "复制文本",
+"en": "Copy"
+},
+"shortcut_copy_first_translated_text": {
+"zh": "复制第一个翻译结果",
+"en": "Copy first translated text"
+},
+"shortcut_decrease_font": {
+"zh": "减小字体",
+"en": "Decrease Font Size"
+},
+"shortcut_focus": {
+"zh": "聚焦",
+"en": "Focus"
+},
+"shortcut_increase_font": {
+"zh": "增大字体",
+"en": "Increase Font Size"
+},
+"shortcut_play": {
+"zh": "播放单词发音",
+"en": "Play"
+},
+"shortcut_toggle_auto_select_text": {
+"zh": "开关划词翻译",
+"en": "Toggle Select Translate"
+},
+"show": {
+"zh": "显示",
+"en": "Show"
+},
+"show_apple_dictionary_quick_link": {
+"zh": "显示苹果词典快捷图标",
+"en": "Show Apple Dictionary quick link icon"
+},
+"show_eudic_quick_link": {
+"zh": "显示欧路词典快捷图标",
+"en": "Show Eudic quick link icon"
+},
+"show_google_quick_link": {
+"zh": "显示 Google 快捷图标",
+"en": "Show Google quick link icon"
+},
+"show_setting_quick_link": {
+"zh": "显示快捷设置图标",
+"en": "Show Setting quick link icon"
+},
+"small": {
+"zh": "小",
+"en": "Small"
+},
+"split_words": {
+"zh": "单词分词",
+"en": "Split words"
+},
+"start_server_error %@": {
+"zh": "💥开启本地服务器失败，port: {0}",
+"en": "💥 Failed to start local server, port: {0}"
+},
+"stop": {
+"zh": "停止",
+"en": "Stop"
+},
+"stop_play_audio": {
+"zh": "停止播放音频",
+"en": "Stop Playing Audio"
+},
+"summary_service": {
+"zh": "总结",
+"en": "Summary"
+},
+"synonyms": {
+"zh": "同义词",
+"en": "Synonyms"
+},
+"timeout_error": {
+"zh": "超时错误",
+"en": "Timeout error"
+},
+"toggle_languages": {
+"zh": "交换翻译语言",
+"en": "Toggle Languages"
+},
+"tokenhub_translate": {
+"zh": "腾讯 TokenHub 翻译",
+"en": "Tencent TokenHub"
+},
+"uk_phonetic": {
+"zh": "英",
+"en": "UK"
+},
+"unknown_error": {
+"zh": "未知错误",
+"en": "Unknown error"
+},
+"unknown_option": {
+"zh": "unknown_option",
+"en": "unknown_option"
+},
+"unpin": {
+"zh": "取消钉住",
+"en": "Unpin"
+},
+"unsupported_language_error": {
+"zh": "不支持的语言",
+"en": "Unsupported language"
+},
+"unsupported_query_type_error": {
+"zh": "不支持的查询类型",
+"en": "Unsupported query type"
+},
+"unsupported_service_type_error": {
+"zh": "不支持的服务类型",
+"en": "Unsupported service type"
+},
+"us_phonetic": {
+"zh": "美",
+"en": "US"
+},
+"vocabulary_notebook.write_failed_message": {
+"zh": "生词本写入失败，请重新选择目录。",
+"en": "Failed to write to the vocabulary notebook. Please choose a different directory."
+},
+"volcano_translate": {
+"zh": "火山翻译",
+"en": "Volcano Translate"
+},
+"youdao_dict": {
+"zh": "有道词典",
+"en": "Youdao Dictionary"
+},
+"zhipu_translate": {
+"zh": "智谱翻译",
+"en": "Zhipu Translate"
+},
+"prompt_mode.daily.title": {
+"zh": "日常",
+"en": "Daily"
+},
+"prompt_mode.concise.title": {
+"zh": "精简",
+"en": "Concise"
+},
+"prompt_mode.detailed.title": {
+"zh": "详细",
+"en": "Detailed"
+},
+"prompt_mode.polishing.title": {
+"zh": "润色风格",
+"en": "Polishing Style"
+},
+"prompt_mode.summary.title": {
+"zh": "总结风格",
+"en": "Summary Style"
+},
+"prompt_mode.explain.title": {
+"zh": "解释风格",
+"en": "Explain Style"
+},
+"prompt_mode.polishing.footnote": {
+"zh": "支持在日常、学术及自定义润色风格间切换，也可直接在结果卡片顶部快速切换。",
+"en": "Switch between Daily, Academic, or custom polishing styles here or directly in the result card."
+},
+"prompt_mode.summary.footnote": {
+"zh": "默认使用通俗易懂的日常词汇快速总结，也可编辑默认提示词或新增自定义风格。",
+"en": "Uses plain, easy-to-understand wording by default. You can edit it or add custom summary styles."
+},
+"prompt_mode.explain.footnote": {
+"zh": "支持在精简、详细等通俗易懂的解释风格间切换，也可新增自定义风格。",
+"en": "Switch between Concise and Detailed plain-language explanations, or add your own custom styles."
+},
+"prompt_mode.polishing.user_prompt.placeholder": {
+"zh": "留空则使用精简高速格式；支持 ${{queryFromLanguage}}、${{queryText}}",
+"en": "Leave empty for the fast default format; supports ${{queryFromLanguage}}, ${{queryText}}"
+},
+"prompt_mode.summary.user_prompt.placeholder": {
+"zh": "留空则使用精简高速格式；支持 ${{firstLanguage}}、${{queryText}}",
+"en": "Leave empty for the fast default format; supports ${{firstLanguage}}, ${{queryText}}"
+},
+"prompt_mode.explain.user_prompt.placeholder": {
+"zh": "留空则使用精简高速格式；支持 ${{firstLanguage}}、${{queryText}}",
+"en": "Leave empty for the fast default format; supports ${{firstLanguage}}, ${{queryText}}"
+},
+"service.configuration.ai_tool.api_source.title": {
+"zh": "API 来源",
+"en": "API Source"
+},
+"service.configuration.ai_tool.api_source.built_in": {
+"zh": "内置免费 AI",
+"en": "Built-in Free AI"
+},
+"service.configuration.ai_tool.api_source.custom": {
+"zh": "自定义 API",
+"en": "Custom API"
+},
+"service.configuration.ai_tool.import_from_existing": {
+"zh": "从已有 API 导入",
+"en": "Import Existing API"
+},
+"service.configuration.ai_tool.import_empty": {
+"zh": "暂无已配置的 OpenAI 兼容 API",
+"en": "No configured OpenAI-compatible API yet"
+},
+"service.configuration.ai_tool.imported_format": {
+"zh": "已从 {0} 导入",
+"en": "Imported from {0}"
+},
+"service.configuration.ai_tool.sync_to_all": {
+"zh": "同步到三个工具",
+"en": "Sync to All 3 Tools"
+},
+"service.configuration.ai_tool.sync_to_all.help": {
+"zh": "将当前自定义 API、Endpoint 和模型列表同步应用到润色、总结和「这是什么」",
+"en": "Apply this custom API, endpoint, and model list to Polishing, Summary, and Explain together"
+},
+"service.configuration.ai_tool.synced_all": {
+"zh": "已同步到润色、总结和这是什么",
+"en": "Synced to Polishing, Summary & Explain"
+}
+}

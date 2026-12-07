@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>YMtranslate Screenshot</title>
+  <link rel="stylesheet" href="../common/theme.css">
+  <style>
+    html, body { background: #000; cursor: crosshair; }
+    #shot { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+    #dim { position: fixed; inset: 0; pointer-events: none; }
+    #sel { position: fixed; display: none; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35); outline: 1.5px solid var(--accent); }
+    html.manga #sel { outline: 2px solid #121212; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35), 3px 3px 0 #ff4a24; }
+    #size { position: fixed; display: none; font: 600 11px var(--font); color: #fff; background: rgba(0, 0, 0, 0.65); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+    #tip { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; font: 500 13px var(--font); color: #fff; background: rgba(30, 30, 32, 0.78); backdrop-filter: blur(16px); pointer-events: none; animation: tipin 0.42s var(--spring-entrance) both; }
+    html.manga #tip { background: #fffdf6; color: #121212; border: 1.8px solid #121212; box-shadow: 3.5px 3.5px 0 #121212; }
+    @keyframes tipin { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translateX(-50%); } }
+    #mag { position: fixed; width: 120px; height: 120px; border-radius: 10px; overflow: hidden; display: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 6px 18px rgba(0, 0, 0, 0.4); pointer-events: none; image-rendering: pixelated; }
+  </style>
+</head>
+<body>
+  <canvas id="shot"></canvas>
+  <div id="sel"></div>
+  <div id="size"></div>
+  <canvas id="mag" width="120" height="120"></canvas>
+  <div id="tip"></div>
+  <script src="../../shared/languages.js"></script>
+  <script src="../../shared/i18n.js"></script>
+  <script src="../common/common.js"></script>
+  <script src="snip.js"></script>
+</body>
+</html>

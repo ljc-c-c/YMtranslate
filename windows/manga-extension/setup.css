@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+body { width: 286px; margin: 0; padding: 16px; color: light-dark(#1d1d1f, #f5f4f4); background: light-dark(#f2f2f5, #262528); }
+h1 { font-size: 16px; margin: 0 0 14px; }
+form { display: grid; gap: 8px; }
+[hidden] { display: none !important; }
+input, button { font: inherit; border: 0; border-radius: 7px; padding: 9px; }
+button { cursor: pointer; background: #0a74f0; color: white; font-weight: 600; }
+p { margin: 6px 0 0; line-height: 1.5; }

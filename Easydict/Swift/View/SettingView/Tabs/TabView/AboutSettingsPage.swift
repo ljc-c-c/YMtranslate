@@ -19,6 +19,26 @@ struct AboutSettingsPage: View {
             hero
                 .modifier(SettingEntrance(order: 1))
             SettingCard(order: 2) {
+                if updater.isAvailable {
+                    Button {
+                        updater.checkForUpdates()
+                    } label: {
+                        SettingRow(
+                            glyph: .checkUpdate,
+                            tint: .green,
+                            title: "update.check_now",
+                            subtitle: LocalizedStringKey("v\(version)")
+                        ) {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(SettingPressButtonStyle())
+                    .disabled(!updater.canCheckForUpdates)
+                    SettingDivider()
+                }
                 linkRow(
                     glyph: .statement,
                     tint: .blue,
@@ -40,6 +60,7 @@ struct AboutSettingsPage: View {
 
     // MARK: Private
 
+    @ObservedObject private var updater = AppUpdater.shared
     @State private var isWaving = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

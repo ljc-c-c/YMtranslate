@@ -60,5 +60,15 @@
 	<true/>
 	<key>NSSupportsSuddenTermination</key>
 	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/ljc-c-c/YMtranslate/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>r9iF3nRfRc4Q6sBerdl1dlI8m8SE0xySgGksWV7PKtk=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>OCR 预览</title>
+  <link rel="stylesheet" href="../common/theme.css">
+  <link rel="stylesheet" href="preview.css">
+  <script defer src="../../shared/languages.js"></script>
+  <script defer src="../../shared/i18n.js"></script>
+  <script defer src="../common/common.js"></script>
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <header>
+    <button id="pin" type="button" aria-pressed="false">♧</button>
+    <h1 id="title"></h1>
+    <div class="actions"><button id="snip" type="button"></button><button id="paste" type="button"></button></div>
+  </header>
+  <main>
+    <section class="image-pane">
+      <h2 id="image-heading"></h2>
+      <div id="picture"><div id="stage"><img id="capture" alt=""><div id="boxes"></div></div><p id="message" role="status"></p></div>
+    </section>
+    <div class="split" role="separator" aria-orientation="vertical" tabindex="0"></div>
+    <section><h2 id="regions-heading"></h2><div id="regions"></div></section>
+    <div class="split" role="separator" aria-orientation="vertical" tabindex="0"></div>
+    <section><h2 id="text-heading"></h2><pre id="text"></pre></section>
+  </main>
+</body>
+</html>

@@ -46,11 +46,7 @@ public final class DetectManager: NSObject {
 
     /// The OCR service used for text recognition (defaults to AppleService).
     public var ocrService: QueryService {
-        let identifier = Defaults[.ocrServiceID]
-        if let service = Self.selectedOCRService(identifier) {
-            return service
-        }
-        return AppleService.shared
+        Self.configuredOCRService(Defaults[.ocrServiceID]) ?? AppleService.shared
     }
 
     // MARK: - Public Methods
@@ -233,7 +229,12 @@ public final class DetectManager: NSObject {
     /// Whether `identifier` can be used for OCR now; creates at most one service.
     @nonobjc
     static func isUsableOCRService(_ identifier: String) -> Bool {
-        identifier == ServiceType.apple.rawValue || selectedOCRService(identifier) != nil
+        configuredOCRService(identifier) != nil
+    }
+
+    @nonobjc
+    static func configuredOCRService(_ identifier: String) -> QueryService? {
+        identifier == ServiceType.apple.rawValue ? AppleService.shared : selectedOCRService(identifier)
     }
 
     @nonobjc
@@ -309,15 +310,9 @@ public final class DetectManager: NSObject {
 
     // MARK: Private
 
-    private static var configuredServiceIDs: Set<String> {
-        let storage = LocalStorage.shared()
-        return Set([EZWindowType.fixed, .main, .mini].flatMap { storage.allServiceTypes($0) })
-    }
-
-    /// Services that may be chosen for OCR: configured services, installed OCR plugins and
-    /// downloaded on-device models.
+    /// Services registered for OCR, plus installed OCR plugins and downloaded models.
     private static var ocrCandidateIDs: Set<String> {
-        configuredServiceIDs
+        Set(Defaults[.customOCRServiceIDs])
             .union(BobPluginManager.shared.plugins(in: .ocr).map(\.serviceID))
             .union(LocalOCRModel.allCases.filter(\.isDownloaded).map(\.serviceID))
     }
@@ -345,7 +340,7 @@ public final class DetectManager: NSObject {
     }
 
     private static func selectedOCRService(_ identifier: String) -> QueryService? {
-        guard identifier != ServiceType.apple.rawValue, ocrCandidateIDs.contains(identifier) else { return nil }
+        guard ocrCandidateIDs.contains(identifier) else { return nil }
         return makeOCRService(identifier)
     }
 

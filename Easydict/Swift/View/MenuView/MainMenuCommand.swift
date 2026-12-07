@@ -25,6 +25,13 @@ struct EasydictMainMenu: Commands {
             } label: {
                 Text("menubar.about")
             }
+            if AppUpdater.shared.isAvailable {
+                Button {
+                    AppUpdater.shared.checkForUpdates()
+                } label: {
+                    Text("update.check_now_menu")
+                }
+            }
         }
     }
 

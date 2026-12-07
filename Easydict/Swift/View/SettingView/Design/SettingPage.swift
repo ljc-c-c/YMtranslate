@@ -18,6 +18,7 @@ enum SettingPage: String, CaseIterable, Identifiable {
     case query
     case selection
     case ocr
+    case mangaTranslation
     case window
     case favorites
     case vocabulary
@@ -40,6 +41,7 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .query: "setting.sidebar.query"
         case .selection: "setting.sidebar.selection"
         case .ocr: "setting.sidebar.ocr"
+        case .mangaTranslation: "setting.manga.title"
         case .window: "setting.sidebar.window"
         case .favorites: "favorites.tab"
         case .vocabulary: "setting.sidebar.vocabulary"
@@ -63,6 +65,7 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .query: "setting.page.query.subtitle"
         case .selection: "setting.page.selection.subtitle"
         case .ocr: "setting.page.ocr.subtitle"
+        case .mangaTranslation: "setting.manga.subtitle"
         case .window: "setting.page.window.subtitle"
         case .favorites: "setting.page.favorites.subtitle"
         case .vocabulary: "setting.page.vocabulary.subtitle"
@@ -82,6 +85,7 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .query: .pageQuery
         case .selection: .pageSelection
         case .ocr: .pageOCR
+        case .mangaTranslation: .booksInfo
         case .window: .pageWindow
         case .favorites: .pageFavorites
         case .vocabulary: .pageVocabulary
@@ -101,6 +105,7 @@ enum SettingPage: String, CaseIterable, Identifiable {
         case .query: .peach
         case .selection: .purple
         case .ocr: .green
+        case .mangaTranslation: .indigo
         case .window: .teal
         case .favorites: .amber
         case .vocabulary: .cocoa
@@ -120,7 +125,7 @@ struct SettingPageGroup: Identifiable {
         .init(
             id: "interaction",
             titleKey: "setting.sidebar.group.interaction",
-            pages: [.query, .selection, .ocr, .window]
+            pages: [.query, .selection, .ocr, .mangaTranslation, .window]
         ),
         .init(
             id: "content",
@@ -143,8 +148,8 @@ struct SettingRoute {
     var servicePage: ServiceTab.Page?
     var shortcutScope: ShortcutScope?
     var focus: SettingGlyph?
-    /// Bumped to rebuild a page that is already showing, so it can jump to a new target.
+    /// Bumped for programmatic navigation, including jumps within the current page.
     var revision = 0
-
-    var identity: String { "\(page.rawValue)-\(revision)" }
+    var revealsSelection = false
+    var animatesEntrance = false
 }

@@ -86,7 +86,7 @@ final class GitHubCopilotService: StreamService {
         cancelStream()
         let currentRunner = GitHubCopilotRunner()
         runner = currentRunner
-        let selectedModel = model
+        let selectedModel = translationRequestModel
         let selectedEffort = Defaults[effortKey]
 
         return AsyncThrowingStream { [weak self] continuation in

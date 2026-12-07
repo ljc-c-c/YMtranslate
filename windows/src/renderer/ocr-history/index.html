@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>OCR History</title>
+  <link rel="stylesheet" href="../common/theme.css">
+  <link rel="stylesheet" href="history.css">
+  <script defer src="../../shared/languages.js"></script>
+  <script defer src="../../shared/i18n.js"></script>
+  <script defer src="../common/common.js"></script>
+  <script defer src="history.js"></script>
+</head>
+<body>
+  <aside>
+    <div class="tools"><input id="search" type="search"><select id="filter"></select></div>
+    <div id="records" role="list"></div>
+  </aside>
+  <main>
+    <header><h1 id="title"></h1><button id="copy"></button><button id="translate"></button><button id="delete"></button><select id="limit"></select><button id="clear"></button></header>
+    <div class="detail">
+      <figure hidden><img id="image" alt=""></figure>
+      <article><div id="metadata"></div><pre id="text"></pre></article>
+    </div>
+  </main>
+</body>
+</html>

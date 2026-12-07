@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>YMtranslate</title>
+  <style>
+    html, body { margin: 0; background: transparent; overflow: hidden; }
+    button { all: unset; display: grid; place-items: center; width: 32px; height: 32px; margin: 4px; border-radius: 9px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 3px 8px rgba(0, 0, 0, 0.2); transform-origin: 30% 30%; animation: pop 0.34s cubic-bezier(0.2, 1.4, 0.4, 1) both; transition: transform 0.14s ease-out; }
+    html.dark button { background: rgba(50, 49, 53, 0.96); box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 3px 8px rgba(0, 0, 0, 0.5); }
+    html.manga button { background: #fffdf6; border: 1.6px solid #121212; box-shadow: 2.5px 2.5px 0 #121212; width: 29px; height: 29px; }
+    button:hover { transform: scale(1.1); }
+    button:active { transform: scale(0.94); }
+    img { width: 22px; height: 22px; pointer-events: none; }
+    @keyframes pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body>
+  <button id="b" title="YMtranslate"><img src="../../../assets/app-icon.png" alt=""></button>
+  <script src="pop.js"></script>
+</body>
+</html>

@@ -37,7 +37,7 @@ struct WindowConfigurationView: View {
     let windowType: EZWindowType
 
     var body: some View {
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             SettingCard(title: "setting.service.window_configuration", order: 1) {
                 SettingRow(
                     glyph: .scInputTranslate,

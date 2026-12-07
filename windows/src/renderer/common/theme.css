@@ -1,0 +1,229 @@
+/* Shared design tokens. Two themes (standard = system look, mangaInk = manga paper & ink),
+   each in light and dark. Values come from the Mac app's SettingTheme / EZGlassStyle. */
+:root {
+  --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --font-rounded: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+  --accent: #0a74f0;
+  --accent-soft: rgba(10, 116, 240, 0.14);
+  --text: #1d1d1f;
+  --text-2: rgba(60, 60, 67, 0.62);
+  --text-3: rgba(60, 60, 67, 0.4);
+  --window: #ececee;
+  --sidebar: rgba(236, 236, 240, 1);
+  --page: #f2f2f5;
+  --card: #ffffff;
+  --card-border: rgba(0, 0, 0, 0.07);
+  --card-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  --divider: rgba(60, 60, 67, 0.13);
+  --hover: rgba(0, 0, 0, 0.035);
+  --chip: rgba(0, 0, 0, 0.055);
+  --chip-hover: rgba(0, 0, 0, 0.09);
+  --control: #ffffff;
+  --control-border: rgba(0, 0, 0, 0.12);
+  --icon: rgba(60, 60, 67, 0.62);
+  --icon-hover-bg: rgba(0, 0, 0, 0.06);
+  --icon-press-bg: rgba(0, 0, 0, 0.1);
+  --switch-off: rgba(120, 120, 128, 0.2);
+  --menu-bg: rgba(246, 246, 248, 0.96);
+  --scroll-thumb: rgba(0, 0, 0, 0.22);
+  --toast-bg: rgba(250, 250, 252, 0.94);
+  --qcard: rgba(255, 255, 255, 0.72);
+  --qcard-border: rgba(0, 0, 0, 0.06);
+  --ink-border: transparent;
+  --hard-shadow: transparent;
+  --paper: #ffffff;
+  --tone: rgba(0, 0, 0, 0.06);
+  --halftone: transparent;
+  --radius-card: 14px;
+  color-scheme: light;
+}
+
+html.dark {
+  --accent: #0a84ff;
+  --accent-soft: rgba(10, 132, 255, 0.22);
+  --text: #f2f2f7;
+  --text-2: rgba(235, 235, 245, 0.6);
+  --text-3: rgba(235, 235, 245, 0.35);
+  --window: #2b2a2c;
+  --sidebar: #2a292c;
+  --page: #1f1e21;
+  --card: rgba(255, 255, 255, 0.055);
+  --card-border: rgba(255, 255, 255, 0.07);
+  --card-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  --divider: rgba(255, 255, 255, 0.1);
+  --hover: rgba(255, 255, 255, 0.04);
+  --chip: rgba(255, 255, 255, 0.09);
+  --chip-hover: rgba(255, 255, 255, 0.14);
+  --control: rgba(255, 255, 255, 0.08);
+  --control-border: rgba(255, 255, 255, 0.12);
+  --icon: rgba(235, 235, 245, 0.6);
+  --icon-hover-bg: rgba(255, 255, 255, 0.1);
+  --icon-press-bg: rgba(255, 255, 255, 0.16);
+  --switch-off: rgba(120, 120, 128, 0.36);
+  --menu-bg: rgba(44, 43, 46, 0.97);
+  --scroll-thumb: rgba(255, 255, 255, 0.25);
+  --toast-bg: rgba(50, 49, 53, 0.94);
+  --qcard: rgba(255, 255, 255, 0.06);
+  --qcard-border: rgba(255, 255, 255, 0.08);
+  --paper: #2a292c;
+  --tone: rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
+}
+
+/* Manga Ink: warm paper, sumi ink borders, hard offset shadows, vermilion accent. */
+html.manga {
+  --accent: #ff4a24;
+  --accent-soft: rgba(255, 74, 36, 0.12);
+  --manual-accent: #2a63ff;
+  --text: #121212;
+  --text-2: #544f45;
+  --text-3: rgba(84, 79, 69, 0.6);
+  --window: #f4efe2;
+  --sidebar: #ece5d5;
+  --page: #f4efe2;
+  --card: #fffdf6;
+  --paper: #fffdf6;
+  --tone: #efe9d9;
+  --card-border: #121212;
+  --ink-border: #121212;
+  --hard-shadow: #121212;
+  --divider: rgba(18, 18, 18, 0.14);
+  --hover: rgba(18, 18, 18, 0.045);
+  --halftone: rgba(18, 18, 18, 0.13);
+  --chip: #efe9d9;
+  --chip-hover: #e6ddc8;
+  --control: #fffdf6;
+  --control-border: #121212;
+  --icon: #4a453c;
+  --icon-hover-bg: #efe9d9;
+  --icon-press-bg: #e3dac6;
+  --switch-off: #efe9d9;
+  --menu-bg: #fffdf6;
+  --scroll-thumb: #544f45;
+  --toast-bg: #fffdf6;
+  --qcard: #fffdf6;
+  --qcard-border: #121212;
+}
+
+html.manga.dark {
+  --accent: #ff5a36;
+  --accent-soft: rgba(255, 90, 54, 0.16);
+  --manual-accent: #5b8cff;
+  --text: #f0eae0;
+  --text-2: #a8a092;
+  --text-3: rgba(168, 160, 146, 0.6);
+  --window: #151412;
+  --sidebar: #1b1a17;
+  --page: #151412;
+  --card: #201f1c;
+  --paper: #201f1c;
+  --tone: #2a2824;
+  --card-border: rgba(229, 222, 201, 0.78);
+  --ink-border: rgba(229, 222, 201, 0.78);
+  --hard-shadow: #060606;
+  --divider: rgba(240, 234, 224, 0.14);
+  --hover: rgba(240, 234, 224, 0.06);
+  --halftone: rgba(240, 234, 224, 0.09);
+  --chip: #2a2824;
+  --chip-hover: #38352f;
+  --control: #201f1c;
+  --icon: #b8b0a2;
+  --icon-hover-bg: #312f2a;
+  --icon-press-bg: #403c35;
+  --menu-bg: #201f1c;
+  --toast-bg: #201f1c;
+  --qcard: #201f1c;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  font-size: calc(13px * var(--ui-scale, 1));
+  color: var(--text);
+  background: var(--window);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+html.manga body { font-family: var(--font-rounded); }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: default; }
+input, textarea, select { font: inherit; color: inherit; }
+::selection { background: var(--accent-soft); }
+
+/* Thin overlay scrollbars like macOS; Manga Ink gets an inset ink rail. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: transparent; border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+*:hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); }
+html.manga ::-webkit-scrollbar-track { background: var(--tone); border: 1px solid var(--divider); border-radius: 5px; margin: 3px; }
+html.manga ::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); border: 2.5px solid transparent; }
+
+/* Glyph tiles: SVG used as an alpha mask so its duotone opacity survives any color. */
+.glyph { display: inline-block; background: currentColor; -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat; }
+
+.tile {
+  position: relative; flex: none; display: grid; place-items: center;
+  width: var(--s, 30px); height: var(--s, 30px); border-radius: calc(var(--s, 30px) * 0.3);
+  transition: transform 0.14s ease-out;
+}
+.tile > .bg, .tile > .off, .tile > .shadow { position: absolute; inset: 0; border-radius: inherit; }
+.tile > .bg { background: linear-gradient(135deg, var(--t1), var(--t2)); box-shadow: inset 0 0 0 0.8px rgba(255, 255, 255, 0.22); transition: opacity 0.34s; }
+.tile > .off { background: rgba(0, 0, 0, 0.08); opacity: 0; transition: opacity 0.34s; }
+html.dark .tile > .off { background: rgba(255, 255, 255, 0.1); }
+.tile > .shadow { display: none; }
+.tile > .glyph { position: relative; width: 68%; height: 68%; color: #fff; transition: color 0.34s; }
+.tile.inactive > .bg { opacity: 0; }
+.tile.inactive > .off { opacity: 1; }
+.tile.inactive > .glyph { color: var(--text-2); }
+html.manga .tile > .bg { box-shadow: inset 0 0 0 1.25px var(--ink-border); }
+html.manga .tile > .shadow { display: block; background: var(--hard-shadow); transform: translate(1.5px, 1.5px); transition: opacity 0.34s; }
+html.manga .tile.big > .shadow { transform: translate(3px, 3px); }
+html.manga .tile.big > .bg { box-shadow: inset 0 0 0 1.8px var(--ink-border); }
+html.manga .tile > .off { background: var(--tone); box-shadow: inset 0 0 0 1.25px rgba(18, 18, 18, 0.35); }
+html.manga .tile.inactive > .shadow { opacity: 0; }
+
+/* Spring-ish easings (generated in common.js as CSS linear() curves when supported). */
+.halftone {
+  position: absolute; pointer-events: none;
+  background-image: radial-gradient(circle, var(--halftone) 1.05px, transparent 1.25px);
+  background-size: 6px 6px;
+  -webkit-mask-image: radial-gradient(circle at top right, #000 8%, rgba(0, 0, 0, 0.45) 42%, transparent 78%);
+  mask-image: radial-gradient(circle at top right, #000 8%, rgba(0, 0, 0, 0.45) 42%, transparent 78%);
+}
+html:not(.manga) .halftone { display: none; }
+
+/* Animated popup menu (replaces native menus, like the Mac app's EZPopupMenu). */
+.ym-menu {
+  position: fixed; z-index: 1000; min-width: 160px; max-height: 360px; overflow-y: auto; padding: 5px;
+  background: var(--menu-bg); border-radius: 10px;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 10px 30px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(20px);
+  transform-origin: var(--origin, top left);
+  animation: ym-menu-in 0.2s var(--spring-menu, cubic-bezier(0.2, 0.9, 0.3, 1.15)) both;
+  font-size: 13px;
+}
+html.dark .ym-menu { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 10px 30px rgba(0, 0, 0, 0.45); }
+html.manga .ym-menu { border: 1.6px solid var(--ink-border); box-shadow: 3px 3px 0 var(--hard-shadow); border-radius: 10px; }
+.ym-menu.closing { animation: ym-menu-out 0.14s ease-in both; }
+.ym-menu .item { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 8px; border-radius: 6px; white-space: nowrap; }
+.ym-menu .item .check { width: 14px; text-align: center; font-size: 11px; color: var(--accent); flex: none; }
+.ym-menu .item .badge { flex: none; }
+.ym-menu .item .hint { margin-left: auto; padding-left: 18px; color: var(--text-3); font-size: 11.5px; }
+.ym-menu .item.active, .ym-menu .item:hover { background: var(--accent); color: #fff; }
+.ym-menu .item.active .check, .ym-menu .item:hover .check, .ym-menu .item:hover .hint { color: #fff; }
+html.manga .ym-menu .item.active, html.manga .ym-menu .item:hover { background: var(--text); color: var(--paper); }
+.ym-menu .item.flash { animation: ym-flash 0.22s steps(2) 1; }
+.ym-menu .sep { height: 1px; margin: 4px 6px; background: var(--divider); }
+.ym-menu .header { padding: 4px 10px 2px; font-size: 11px; color: var(--text-3); font-weight: 600; }
+@keyframes ym-menu-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes ym-menu-out { to { opacity: 0; transform: scale(0.96); } }
+@keyframes ym-flash { 50% { background: transparent; color: var(--text); } }
+
+/* Language badge (rounded square with a short code), as in LanguageBadge.swift. */
+.lang-badge { display: inline-grid; place-items: center; min-width: 22px; height: 18px; padding: 0 3px; border-radius: 5px; font-size: 10.5px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #46b0ff, #0a74f0); letter-spacing: -0.2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

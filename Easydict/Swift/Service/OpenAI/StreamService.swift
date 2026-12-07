@@ -268,6 +268,14 @@ public class StreamService: QueryService {
 
     var hideThinkTagContent: Bool = true
 
+    /// Allows a multi-part translation to keep the prompt selected when it began.
+    @nonobjc var translationPromptModeOverride: TranslationPromptMode?
+
+    /// Per-instance model used by manga workers. Provider and OCR settings stay independent.
+    @nonobjc var translationModelOverride: String?
+
+    var translationRequestModel: String { translationModelOverride ?? model }
+
     /// Compared only in memory; credentials must never be logged or persisted in request records.
     @nonobjc
     var ocrTranslationConfiguration: [String] {
@@ -597,7 +605,8 @@ public class StreamService: QueryService {
     /// Base on chat query, convert prompt dict to LLM service prompt model.
     /// If enableCustomPrompt is true, we will use custom prompt, otherwise use system prompt.
     func chatMessageDicts(_ chatQuery: ChatQueryParam) -> [ChatMessage] {
-        if enableCustomPrompt {
+        let hasTranslationOverride = chatQuery.queryType == .translation && translationPromptModeOverride != nil
+        if enableCustomPrompt, !hasTranslationOverride {
             var chatMessages: [ChatMessage] = []
             let systemPrompt = replaceCustomPromptWithVariable(systemPrompt)
             var userPrompt = replaceCustomPromptWithVariable(userPrompt)

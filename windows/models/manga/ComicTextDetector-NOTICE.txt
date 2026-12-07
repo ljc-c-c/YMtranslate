@@ -1,0 +1,9 @@
+Comic Text Detector (CTD), originally developed by dmMaze and contributors.
+Source and license: https://github.com/dmMaze/comic-text-detector
+Original ONNX weights: https://github.com/zyddnys/manga-image-translator/releases/tag/beta-0.2.1
+File: comictextdetector.pt.onnx
+Original SHA-256: 1a86ace74961413cbd650002e7bb4dcec4980ffa21b2f19b86933372071d718f
+
+YMtranslate packages only the text-block output. The original input ("images"),
+output ("blk"), and its graph and weights were retained using onnx.utils.extract_model.
+The upstream repository is distributed under GNU General Public License v3.0.

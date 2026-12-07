@@ -61,7 +61,7 @@ enum ShortcutScope: String, CaseIterable, Identifiable {
                     titleKey: "setting.shortcut.group.lookup",
                     tint: .blue,
                     actions: [
-                        .selectTranslate, .inputTranslate, .snipTranslate, .pasteboardTranslate,
+                        .selectTranslate, .inputTranslate, .snipTranslate, .mangaTranslation, .pasteboardTranslate,
                         .showMiniWindow, .toggleAutoSelectText,
                     ]
                 ),
@@ -121,6 +121,7 @@ extension ShortcutAction {
         switch self {
         case .inputTranslate: .scInputTranslate
         case .snipTranslate: .scSnipTranslate
+        case .mangaTranslation: .booksInfo
         case .selectTranslate: .scSelectTranslate
         case .toggleAutoSelectText: .queryIcon
         case .showMiniWindow: .scMiniWindow

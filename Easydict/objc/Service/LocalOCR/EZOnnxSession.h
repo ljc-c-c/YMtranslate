@@ -6,12 +6,13 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// ONNX tensor element types used by the local OCR models (values match ONNXTensorElementDataType).
+/// Local model tensor element types (values match ONNXTensorElementDataType).
 typedef NS_ENUM(NSInteger, EZOnnxElementType) {
     EZOnnxElementTypeFloat = 1,
     EZOnnxElementTypeUInt8 = 2,
     EZOnnxElementTypeInt32 = 6,
     EZOnnxElementTypeInt64 = 7,
+    EZOnnxElementTypeFloat16 = 10,
 };
 
 /// One output tensor copied out of ONNX Runtime.
@@ -24,7 +25,7 @@ typedef NS_ENUM(NSInteger, EZOnnxElementType) {
 
 @end
 
-/// A CPU inference session on top of ONNX Runtime's C API. The runtime library
+/// An inference session on top of ONNX Runtime's C API. The runtime library
 /// (libonnxruntime.dylib, bundled in Contents/Frameworks) is loaded on first use, so the app still
 /// launches where it cannot be loaded (it requires macOS 14).
 @interface EZOnnxSession : NSObject
@@ -36,6 +37,11 @@ typedef NS_ENUM(NSInteger, EZOnnxElementType) {
 + (BOOL)loadRuntime:(NSError **)error;
 
 - (nullable instancetype)initWithModelPath:(NSString *)modelPath error:(NSError **)error;
+
+/// Tries Core ML with a compiled-model cache, then falls back to CPU.
+- (nullable instancetype)initWithModelPath:(NSString *)modelPath
+                         coreMLCachePath:(nullable NSString *)coreMLCachePath
+                                    error:(NSError **)error;
 
 @property (nonatomic, copy, readonly) NSArray<NSString *> *inputNames;
 @property (nonatomic, copy, readonly) NSArray<NSString *> *outputNames;

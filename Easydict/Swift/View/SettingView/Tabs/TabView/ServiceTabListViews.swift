@@ -272,7 +272,7 @@ private struct AddServiceSheet: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 18) {
                         ForEach(requirementGroups) { group in
                             VStack(alignment: .leading, spacing: 8) {
