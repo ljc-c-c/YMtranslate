@@ -10,7 +10,16 @@
   }
 
   const win = {
-    'ocr.service.windows': { zh: 'Windows 文字识别', en: 'Windows OCR' },
+    // Mac wording that does not hold on Windows.
+    'hints_keyboard_shortcuts_font_size': { zh: '支持在翻译窗口通过快捷键 Ctrl +/- 修改字体大小', en: 'Font size can be changed with Ctrl +/- in the translation windows.' },
+    'setting.advance.show_ocr_menu_items_desc': { zh: '在托盘菜单中显示 OCR 相关的菜单项（截图 OCR、剪贴板 OCR、OCR 窗口）。', en: 'Show OCR items in the tray menu (Screenshot OCR, Clipboard OCR, OCR window).' },
+    'setting.advance.click_icon_query_info': { zh: '点击划词查询图标时才查询', en: 'Query only when the query icon is clicked' },
+    'disabled_title': { zh: '在“禁止名单”中的应用里划词，不会弹出查询图标。', en: 'Selecting text in these apps does not show the query icon.' },
+    'win.disabled.empty_hint': { zh: '点上方「添加应用」，选择不想弹出划词图标的应用。', en: 'Click Add app above to choose apps where the query icon should not appear.' },
+    'win.page.favorites': { zh: '收藏与历史', en: 'Favorites & History' },
+    'service.configuration.title': { zh: '服务配置', en: 'Configuration' },
+    'setting.general.card.system': { zh: '启动与托盘', en: 'Startup & Tray' },
+    'setting.page.general.subtitle': { zh: '语言、外观、启动方式和托盘图标', en: 'Languages, appearance, startup and the tray icon' },
     'win.ocr.preview.title': { zh: '文字识别预览', en: 'OCR Preview' },
     'win.ocr.preview.image': { zh: '原图与识别框', en: 'Image and bounding boxes' },
     'win.ocr.preview.regions': { zh: '识别区域', en: 'Recognized regions' },
@@ -57,7 +66,7 @@
     'win.tray.tooltip': { zh: 'YMtranslate 🍃', en: 'YMtranslate 🍃' },
     'win.startup': { zh: '开机自启动', en: 'Launch at login' },
     'win.tray.hide': { zh: '隐藏托盘图标', en: 'Hide tray icon' },
-    'win.tray.icon': { zh: '托盘图标', en: 'Tray icon' },
+    'win.tray.hide.subtitle': { zh: '隐藏后，再次打开 YMtranslate 程序即可回到设置。', en: 'To get back to Settings, open YMtranslate again.' },
     'win.ocr.lang.title': { zh: '识别语言', en: 'Recognition language' },
     'win.ocr.lang.subtitle': { zh: '需要在 Windows「设置 › 时间和语言」中安装对应语言包。', en: 'Install the language pack in Windows Settings › Time & language.' },
     'win.ocr.vision.title': { zh: '视觉模型使用的服务', en: 'Service for the vision model' },

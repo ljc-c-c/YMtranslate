@@ -1,11 +1,8 @@
-// Text recognition: local models, Windows built-in OCR (Windows.Media.Ocr), Youdao OCR, or
-// OpenAI-compatible vision models added for OCR only (the Mac app's customOCRServiceIDs).
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const { randomUUID } = require('crypto');
+// Text recognition: the bundled local models (通用 / 日漫), Youdao OCR, or OpenAI-compatible vision
+// models added for OCR only (the Mac app's customOCRServiceIDs). The Windows system OCR engine is not
+// used: it needs per-language packs and reads worse than the local 通用 model.
 const L = require('../shared/languages');
-const { windowsOCR } = require('./native');
+const { normalizeOCRText } = require('./ocr-normalize');
 const { getJSON, QueryError } = require('./services/http');
 const { YOUDAO_HEADERS } = require('./services/web');
 const services = require('./services');
@@ -15,7 +12,6 @@ const models = require('./models');
 const OCR_SERVICES = [
   { id: 'localGeneral', titleKey: 'local_ocr.general.title', shortKey: 'local_ocr.general.short', subtitleKey: 'local_ocr.general.subtitle', icon: 'Apple', glyph: 'textScan', model: 'general' },
   { id: 'localManga', titleKey: 'local_ocr.manga.title', shortKey: 'local_ocr.manga.short', subtitleKey: 'local_ocr.manga.subtitle', icon: 'Apple', glyph: 'booksInfo', model: 'manga' },
-  { id: 'windows', titleKey: 'ocr.service.windows', icon: 'Microsoft' },
   { id: 'youdao', titleKey: 'youdao_dict', icon: 'Youdao' },
 ];
 
@@ -88,47 +84,35 @@ async function localManga(png) {
 // Whether an OCR service id can be used right now (DetectManager.isUsableOCRService).
 function isUsable(id) {
   if (id === 'localManga') return models.isDownloaded('manga');
-  if (id === 'windows') return process.platform === 'win32';
   if (String(id).startsWith(CUSTOM_PREFIX)) return Boolean(profileOf(id));
   return OCR_SERVICES.some((s) => s.id === id) || String(id).startsWith('BobPlugin#');
 }
 
-async function windowsEngine(store, png) {
-  const file = path.join(os.tmpdir(), `ymtranslate-ocr-${randomUUID()}.png`);
-  fs.writeFileSync(file, png);
-  try {
-    const r = await windowsOCR(file, store.get('ocrLanguage'));
-    if (!r.text.trim()) throw new QueryError('api', '没有识别到文字');
-    return { ...r, lang: L.fromCode(r.lang)?.id || L.detect(r.text) };
-  } finally {
-    fs.rm(file, () => {});
-  }
-}
-
 // png: Buffer. Returns { text, lang, lines? }.
 async function recognize(store, png, { engine = store.get('ocrService'), allowFallback = true } = {}) {
-  const which = engine;
+  const result = await recognizeRaw(store, png, engine, allowFallback);
+  return finish(store, result);
+}
+
+// 「启用 OCR 文本格式优化」 applies to every engine.
+function finish(store, result) {
+  if (!store.get('enableOCRTextNormalization') || !result?.text) return result;
+  return { ...result, text: normalizeOCRText(result.text, result.lang) };
+}
+
+async function recognizeRaw(store, png, which, allowFallback) {
   const tryYoudao = () => youdaoOCR(png);
   try {
     if (which === 'youdao') return await tryYoudao();
     const profile = profileOf(which);
     if (profile) return await visionOCR(profile, png);
     if (which === 'localManga') return await localManga(png);
-    if (which === 'localGeneral') {
-      try {
-        return await localGeneral(png);
-      } catch (err) {
-        // Model missing or nothing read: try the system engine before the online fallback.
-        if (allowFallback && process.platform === 'win32') return await windowsEngine(store, png);
-        throw err;
-      }
-    }
-    return await windowsEngine(store, png);
+    return await localGeneral(png);
   } catch (err) {
-    // Same fallback as the Mac app: retry with Youdao OCR when the default engine fails.
+    // Same fallback as the Mac app: retry with Youdao OCR when the chosen engine fails.
     if (allowFallback && which !== 'youdao' && store.get('enableYoudaoOCR')) return tryYoudao();
     throw err;
   }
 }
 
-module.exports = { init, recognize, localGeneral, localManga, isUsable, list, profiles, profileOf, OCR_SERVICES, CUSTOM_PREFIX };
+module.exports = { init, recognize, finish, localGeneral, localManga, isUsable, list, profiles, profileOf, OCR_SERVICES, CUSTOM_PREFIX };

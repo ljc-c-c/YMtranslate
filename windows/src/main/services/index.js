@@ -1,5 +1,6 @@
 // Service registry and the query runner shared by every window.
 const L = require('../../shared/languages');
+const { detectLanguage } = require('./detect');
 const web = require('./web');
 const ai = require('./ai');
 const keyed = require('./keyed');
@@ -86,7 +87,7 @@ async function runQuery(store, t, { windowType, queryId, text, from, to, only },
 
   const first = store.get('firstLanguage');
   const second = store.get('secondLanguage');
-  const detected = from === 'auto' ? L.detect(text) : from;
+  const detected = from === 'auto' ? await detectLanguage(store, text, ctrl.signal) : from;
   const target = to === 'auto' ? L.autoTarget(detected, first, second) : to;
   emit('query:languages', { queryId, detected, target });
 
@@ -153,7 +154,7 @@ function firstConfiguredAI(store) {
 async function translateOnce(store, id, text, from = 'auto', to = 'auto', signal) {
   const service = serviceOf(id);
   if (!service) throw new QueryError('parameter', `未知服务：${id}`);
-  const detected = from === 'auto' ? L.detect(text) : from;
+  const detected = from === 'auto' ? await detectLanguage(store, text) : from;
   const target = to === 'auto' ? L.autoTarget(detected, store.get('firstLanguage'), store.get('secondLanguage')) : to;
   const settings = store.serviceSettings(id);
   let backend;

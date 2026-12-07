@@ -155,8 +155,7 @@ function createReaderService(store, t) {
   function choices(action) {
     const m = store.get('manga');
     if (action === 'selectOCR') {
-      return [['general', 'local_ocr.general.title'], ...(models.isDownloaded('manga') ? [['manga', 'local_ocr.manga.title']] : []),
-        ...(process.platform === 'win32' ? [['windows', 'ocr.service.windows']] : [])]
+      return [['general', 'local_ocr.general.title'], ...(models.isDownloaded('manga') ? [['manga', 'local_ocr.manga.title']] : [])]
         .map(([key, label]) => ({ key, title: t(label), checked: m.ocrID === key, enabled: true }))
         .concat(ocr.list(t).filter((s) => s.custom).map((s) => ({ key: s.id, title: s.name, checked: m.ocrID === s.id, enabled: true })));
     }
@@ -231,7 +230,7 @@ function createReaderService(store, t) {
       let result;
       if (mode === 'manga' && models.isDownloaded('manga')) {
         result = await localOCR.recognizeManga(region.crop, models.dir('manga'));
-      } else if (mode === 'windows' || ocr.profileOf(mode)) {
+      } else if (ocr.profileOf(mode)) {
         const { data, width, height } = region.crop;
         const png = nativeImage.createFromBitmap(Buffer.from(data), { width, height }).toPNG();
         result = await ocr.recognize(store, png, { engine: mode, allowFallback: false });

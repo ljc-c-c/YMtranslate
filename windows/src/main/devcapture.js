@@ -108,6 +108,8 @@ module.exports = async function devCapture({ store, openSettings, showQuery }) {
         if (tab) { await win.webContents.executeJavaScript(`document.querySelectorAll('.svc-head .seg button')[${Number(tab)}]?.click()`); }
         await wait(tab ? 900 : 400);
         await shot(win, dir, `settings-${theme}-${appearance}-${p}`);
+        // YM_DEV_DUMP: also save the page's full text (screenshots only show the top).
+        if (process.env.YM_DEV_DUMP) fs.writeFileSync(path.join(dir, `text-${p}.txt`), await win.webContents.executeJavaScript("(document.querySelector('.page') || document.body).innerText"));
         // YM_DEV_EVAL_<page>: script run on that page, then a second shot (e.g. open a sheet).
         const evalScript = process.env[`YM_DEV_EVAL_${pg}`];
         if (evalScript) {

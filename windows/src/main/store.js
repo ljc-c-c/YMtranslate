@@ -25,7 +25,6 @@ const defaults = {
   autoCheckUpdates: true,
   skippedUpdateVersion: '',
   hideMenuBarIcon: false,
-  menuBarIcon: 'rounded',
 
   // Query
   autoQuerySelectedText: true,
@@ -60,11 +59,10 @@ const defaults = {
   showOCRMenuItems: true,
   isScreenshotTipLayerHidden: false,
   enableOCRTextNormalization: true,
-  ocrService: 'localGeneral', // localGeneral | localManga | windows | youdao | CustomOCR#id | BobPlugin#id
+  ocrService: 'localGeneral', // localGeneral | localManga | youdao | CustomOCR#id | BobPlugin#id
   // OpenAI-compatible vision models added for OCR only: { id, name, endpoint, apiKey, model }.
   customOCRProfiles: [],
   ocrHistoryLimit: 100,
-  ocrLanguage: 'auto',
   ocrSwitcherServiceIDs: [],
   previousPromptModeBeforeMangaOCR: 'default',
 
@@ -124,11 +122,13 @@ const defaults = {
 
   // Shortcuts (Electron accelerator strings). Option on Mac becomes Alt here.
   shortcuts: {
-    inputTranslate: 'Alt+A',
-    snipTranslate: 'Alt+S',
-    selectTranslate: 'Alt+D',
-    showMiniWindow: 'Alt+F',
-    silentScreenshotOCR: 'Alt+Shift+S',
+    // Ctrl+Alt, not Alt alone: Alt+D (address bar), Alt+F (File menu), Alt+A (WeChat screenshot)
+    // are taken system-wide. Ctrl+Alt+A is QQ's screenshot key, so input translation uses E.
+    inputTranslate: 'Ctrl+Alt+E',
+    snipTranslate: 'Ctrl+Alt+S',
+    selectTranslate: 'Ctrl+Alt+D',
+    showMiniWindow: 'Ctrl+Alt+M',
+    silentScreenshotOCR: 'Ctrl+Alt+Shift+S',
     mangaTranslation: '',
     pasteboardTranslate: '',
     toggleAutoSelectText: '',
@@ -279,6 +279,27 @@ class Store extends EventEmitter {
       this.settings.services = services;
       if (['DeepL', 'BuiltInAI'].includes(this.settings.manga?.serviceID)) this.settings.manga = { ...this.settings.manga, serviceID: 'BilibiliTranslate' };
       done.add('no-default-deepl-builtin');
+    }
+    // 1.5.3: new default global shortcuts. Only keys still on the old defaults move; any the
+    // user recorded themselves stay.
+    if (!done.has('ctrl-alt-shortcuts')) {
+      const moves = { inputTranslate: ['Alt+A', 'Ctrl+Alt+E'], snipTranslate: ['Alt+S', 'Ctrl+Alt+S'], selectTranslate: ['Alt+D', 'Ctrl+Alt+D'], showMiniWindow: ['Alt+F', 'Ctrl+Alt+M'], silentScreenshotOCR: ['Alt+Shift+S', 'Ctrl+Alt+Shift+S'] };
+      const shortcuts = { ...this.settings.shortcuts };
+      const taken = new Set(Object.values(shortcuts));
+      for (const [name, [from, to]] of Object.entries(moves)) {
+        if (shortcuts[name] === from && !taken.has(to)) shortcuts[name] = to;
+      }
+      this.settings.shortcuts = shortcuts;
+      done.add('ctrl-alt-shortcuts');
+    }
+    // 1.5.3: the Windows system OCR engine is gone; the local 通用 model takes its place.
+    if (!done.has('no-system-ocr')) {
+      delete this.settings.menuBarIcon; // the tray has one icon; the rounded/square choice did nothing
+      if (this.settings.ocrService === 'windows') this.settings.ocrService = 'localGeneral';
+      if (this.settings.manga?.ocrID === 'windows') this.settings.manga = { ...this.settings.manga, ocrID: 'general' };
+      this.settings.ocrSwitcherServiceIDs = (this.settings.ocrSwitcherServiceIDs || []).filter((id) => id !== 'windows');
+      delete this.settings.ocrLanguage;
+      done.add('no-system-ocr');
     }
     // 1.5.2: the vocabulary notebook and Anki cards are gone.
     if (!done.has('no-vocabulary')) {

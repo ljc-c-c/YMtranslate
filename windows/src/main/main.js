@@ -9,7 +9,7 @@ const { Store } = require('./store');
 const i18n = require('../shared/i18n');
 const L = require('../shared/languages');
 const services = require('./services');
-const { helper, isWin, ocrLanguages } = require('./native');
+const { helper, isWin } = require('./native');
 const { Selection } = require('./selection');
 const ocr = require('./ocr');
 const { PluginManager } = require('./plugins');
@@ -460,7 +460,7 @@ async function handleOCRImage(png, mode, rect, foreground, source = mode) {
 
 async function recognize(png) {
   const which = store.get('ocrService');
-  if (which.startsWith('BobPlugin#')) return plugins.ocr(which.slice(10), png);
+  if (which.startsWith('BobPlugin#')) return ocr.finish(store, await plugins.ocr(which.slice(10), png));
   return ocr.recognize(store, png);
 }
 
@@ -680,7 +680,6 @@ function setupIPC() {
     return registerShortcuts();
   });
 
-  ipcMain.handle('ocr:languages', () => ocrLanguages());
   ipcMain.handle('ocr-preview:open', e => {
     if (e.sender === settingsWin?.webContents) ocrPreview.show();
   });

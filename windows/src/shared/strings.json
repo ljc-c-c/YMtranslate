@@ -2656,7 +2656,7 @@
 "en": "Show Screenshot Translate Window Next to Mouse"
 },
 "setting.advance.window.ocr_window_follows_mouse_desc": {
-"zh": "截图翻译结束后，窗口出现在松开鼠标位置的右侧（右边放不下时放到左侧）。其他翻译方式仍按“固定窗口位置”显示。",
+"zh": "截图翻译结束后，窗口出现在松开鼠标位置的右侧（右边放不下时放到左侧）。其他翻译方式仍按“侧悬浮窗口位置”显示。",
 "en": "After a screenshot translation, the window appears right of where you released the mouse (left of it if there is no room). Other translations keep the fixed window position."
 },
 "setting.advance.window.pinned_window_fades_on_hover": {
@@ -3124,8 +3124,8 @@
 "en": "Screenshot OCR"
 },
 "setting.shortcut.scope.translate": {
-"zh": "划词翻译",
-"en": "Translate"
+"zh": "翻译",
+"en": "Translation"
 },
 "setting.shortcut.summary %lld %lld": {
 "zh": "已设置 {0} / {1}",

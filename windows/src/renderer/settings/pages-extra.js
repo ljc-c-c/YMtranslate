@@ -47,7 +47,8 @@
 
     async function load() {
       items = await inv('services:list', windowType);
-      if (!selected || (selected !== '__window' && !items.find((i) => i.id === selected))) selected = '__window';
+      // The page opens on the first service; 窗口配置 sits below the list.
+      if (!selected || (selected !== '__window' && !items.find((i) => i.id === selected))) selected = items[0]?.id || '__window';
       renderList();
       renderDetail();
     }
@@ -59,9 +60,9 @@
     let dragId = null;
     function renderList() {
       removeBtn.disabled = items.length <= 1 || !selected || selected === '__window';
-      const config = h('div', { class: `svc-item${selected === '__window' ? ' selected' : ''}` }, YM.tile('pageWindow', 'teal', 20), h('div', { class: 'name', text: t('setting.service.window_configuration') }));
+      const config = h('div', { class: `svc-item svc-config${selected === '__window' ? ' selected' : ''}` }, YM.tile('pageWindow', 'teal', 20), h('div', { class: 'name', text: t('setting.service.window_configuration') }));
       config.addEventListener('click', () => { selected = '__window'; renderList(); renderDetail(); });
-      listEl.replaceChildren(config, ...items.map((it) => {
+      listEl.replaceChildren(...items.map((it) => {
         const s = x.sw(it.enabled, async (v) => { it.enabled = v; await save(); x.feedback(v ? 'enabled' : 'disabled', it.name); });
         const el = h('div', { class: `svc-item${it.id === selected ? ' selected' : ''}`, draggable: 'true' },
           YM.serviceIcon(it, 20),
@@ -81,7 +82,7 @@
           x.feedback('updated', moved.name);
         });
         return el;
-      }));
+      }), config);
     }
 
     async function addMenu(anchor) {
@@ -295,7 +296,7 @@
   }
 
   function fallbackLabel(key) {
-    return { apiKey: 'API Key', endpoint: 'API Endpoint', model: 'Model', models: 'Models', appId: 'App ID', accessKeyId: 'Access Key ID', translationMode: '翻译方式' }[key] || key;
+    return { apiKey: 'API Key', endpoint: 'API Endpoint', model: 'Model', models: '可选模型', appId: 'App ID', accessKeyId: 'Access Key ID', translationMode: '翻译方式' }[key] || key;
   }
 
   function promptModesCard(scope) {
@@ -421,7 +422,7 @@
     async function draw() {
       const list = await inv('ocr:services');
       const localModels = await inv('models:list');
-      const subtitleOf = (s) => (s.subtitleKey ? t(s.subtitleKey) : s.id === 'windows' ? '系统自带识别，需要 Windows 10/11 对应语言的 OCR 组件' : s.id === 'youdao' ? '在线识别，图片会发送给有道' : s.custom ? t('service_page.badge.online') : t('service_page.badge.plugin'));
+      const subtitleOf = (s) => (s.subtitleKey ? t(s.subtitleKey) : s.id === 'youdao' ? '在线识别，图片会发送给有道' : s.custom ? t('service_page.badge.online') : t('service_page.badge.plugin'));
       const rows = list.filter((s) => s.usable).map((s) => {
         const r = radioRow({
           icon: s.glyph ? YM.tile(s.glyph, s.model === 'manga' ? 'peach' : 'green', 28) : s.custom ? YM.tile('preview', 'purple', 28) : YM.serviceIcon({ icon: s.icon, iconPath: s.iconFile }, 28), title: s.name, subtitle: subtitleOf(s),
@@ -772,7 +773,7 @@
     function draw() {
       const list = S().disabledApps;
       if (!list.length) {
-        holder.replaceChildren(x.card({ title: 'disabled_title', order: 1, rows: [x.emptyState({ glyph: 'pageDisabled', tint: 'red', title: t('setting.disabled.empty'), message: t('disabled_title') })] }));
+        holder.replaceChildren(x.card({ footer: 'disabled_title', order: 1, rows: [x.emptyState({ glyph: 'pageDisabled', tint: 'red', title: t('setting.disabled.empty'), message: t('win.disabled.empty_hint') })] }));
         return;
       }
       holder.replaceChildren(x.card({ footer: 'disabled_title', order: 1, rows: list.map((a) => {
@@ -800,7 +801,7 @@
       const mangaModel = (await inv('models:list')).find((mm) => mm.id === 'manga');
       const visionModels = (await inv('ocr:services')).filter((s) => s.custom);
       const rows = [
-        x.pickerRow({ glyph: 'textScan', tint: 'green', title: 'setting.manga.ocr', subtitle: mangaModel?.downloaded ? 'local_ocr.manga.language_guidance' : 'local_ocr.general.subtitle', value: m().ocrID, options: [{ value: 'general', label: t('local_ocr.general.title') }, ...(mangaModel?.downloaded ? [{ value: 'manga', label: t('local_ocr.manga.title') }] : []), { value: 'windows', label: t('ocr.service.windows') }, ...visionModels.map((s) => ({ value: s.id, label: s.name }))], onChange: (v) => setM({ ocrID: v }) }),
+        x.pickerRow({ glyph: 'textScan', tint: 'green', title: 'setting.manga.ocr', subtitle: mangaModel?.downloaded ? 'local_ocr.manga.language_guidance' : 'local_ocr.general.subtitle', value: m().ocrID, options: [{ value: 'general', label: t('local_ocr.general.title') }, ...(mangaModel?.downloaded ? [{ value: 'manga', label: t('local_ocr.manga.title') }] : []), ...visionModels.map((s) => ({ value: s.id, label: s.name }))], onChange: (v) => setM({ ocrID: v }) }),
         x.pickerRow({ glyph: 'translate', tint: 'blue', title: 'setting.manga.service', value: m().serviceID, options: serviceOpts, onChange: (v) => setM({ serviceID: v, readerModel: '' }) }),
         x.pickerRow({ glyph: 'translate', tint: 'indigo', title: 'setting.manga.secondary_service', subtitle: 'setting.manga.secondary_service_description', value: m().secondaryID, options: [{ value: '', label: t('setting.manga.secondary_none') }, ...serviceOpts], onChange: (v) => setM({ secondaryID: v }) }),
         x.pickerRow({ glyph: 'deck', tint: 'teal', title: 'setting.manga.concurrency', subtitle: 'setting.manga.concurrency_description', value: m().concurrency, options: [1, 2, 3, 4, 6, 8].map((v) => ({ value: v, label: String(v) })), onChange: (v) => setM({ concurrency: Number(v) }) }),
@@ -882,7 +883,7 @@
     const x = X();
     const hero = h('div', { class: 'about-hero' }, h('img', { src: `${YM.ASSETS}/app-icon.png`, alt: '' }), h('div', { class: 'n', text: 'YMtranslate' }), h('div', { class: 'v', text: `v${YM.state.info.version} · ${t('win.about.platform')}` }), h('div', { style: { fontSize: '13px' }, text: t('setting.about.tagline') }));
     const link = (title, url, g, tint) => x.row({ glyph: g, tint, title, control: h('span', { text: '↗', style: { color: 'var(--text-3)' } }), onTap: () => inv('shell:open', url) });
-    const updateRow = x.row({ glyph: 'checkUpdate', tint: 'green', title: t('update.check_now'), subtitle: `v${YM.state.info.version}`, control: h('span', { text: '↻', style: { color: 'var(--text-3)' } }), onTap: () => inv('update:check') });
+    const updateRow = x.row({ glyph: 'checkUpdate', tint: 'green', title: t('update.check_now'), control: h('span', { text: '↻', style: { color: 'var(--text-3)' } }), onTap: () => inv('update:check') });
     // Same switch as in General: checks once a day, asks before installing.
     const autoUpdate = x.toggleRow({ key: 'autoCheckUpdates', glyph: 'autoUpdate', tint: 'blue', title: 'update.auto_check', subtitle: 'update.auto_check.subtitle' });
     return x.page('about', null, x.card({ order: 1, rows: [hero] }), x.card({ order: 2, footer: 'setting.about.license_notice', rows: [
@@ -906,6 +907,7 @@
     add('mangaTranslation', t('setting.manga.websites.title'), 'globe');
     add('plugins', t('plugin.install'), 'pagePlugins');
     add('about', t('update.check_now'), 'checkUpdate');
+    add('about', t('update.auto_check'), 'autoUpdate');
   }
 
   window.YMPagesExtra = { service: servicePage, shortcut: shortcutPage, plugins: pluginsPage, favorites: favoritesPage, disabledApps: disabledPage, mangaTranslation: mangaPage, about: aboutPage, buildIndex };

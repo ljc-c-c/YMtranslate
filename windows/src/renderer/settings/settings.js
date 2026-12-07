@@ -13,7 +13,7 @@
     ocr: { titleKey: 'setting.sidebar.ocr', subtitleKey: 'setting.page.ocr.subtitle', glyph: 'pageOCR', tint: 'green' },
     mangaTranslation: { titleKey: 'setting.manga.title', subtitleKey: 'setting.manga.subtitle', glyph: 'booksInfo', tint: 'indigo' },
     window: { titleKey: 'setting.sidebar.window', subtitleKey: 'setting.page.window.subtitle', glyph: 'pageWindow', tint: 'teal' },
-    favorites: { titleKey: 'favorites.tab', subtitleKey: 'setting.page.favorites.subtitle', glyph: 'pageFavorites', tint: 'amber' },
+    favorites: { titleKey: 'win.page.favorites', subtitleKey: 'setting.page.favorites.subtitle', glyph: 'pageFavorites', tint: 'amber' },
     disabledApps: { titleKey: 'disabled_app_list', subtitleKey: 'setting.page.disabled_apps.subtitle', glyph: 'pageDisabled', tint: 'red' },
     privacy: { titleKey: 'privacy', subtitleKey: 'setting.page.privacy.subtitle', glyph: 'pagePrivacy', tint: 'cyan' },
     about: { titleKey: 'setting.about', subtitleKey: 'setting.page.about.subtitle', glyph: 'pageAbout', tint: 'peach' },

@@ -56,7 +56,6 @@
       { title: 'setting.ocr.card.recognition', rows: [
         { type: 'toggle', key: 'enableYoudaoOCR', glyph: 'youdaoOCR', tint: 'red', title: 'setting.advance.enable_youdao_ocr', subtitle: 'setting.advance.enable_youdao_ocr_desc' },
         { type: 'toggle', key: 'enableOCRTextNormalization', glyph: 'ocrNormalize', tint: 'blue', title: 'setting.advance.enable_ocr_text_normalization', subtitle: 'setting.advance.enable_ocr_text_normalization_desc' },
-        { type: 'ocrLanguage', key: 'ocrLanguage', glyph: 'globe', tint: 'teal', title: 'win.ocr.lang.title', subtitle: 'win.ocr.lang.subtitle' },
       ] },
       { title: 'setting.ocr.card.interface', rows: [
         { type: 'toggle', key: 'showOCRMenuItems', glyph: 'ocrMenu', tint: 'peach', title: 'setting.advance.show_ocr_menu_items', subtitle: 'setting.advance.show_ocr_menu_items_desc' },
@@ -116,11 +115,6 @@
       case 'openOCR':
         return x.row({ glyph: spec.glyph, tint: spec.tint, title: t(spec.title),
           onTap: () => window.ym.invoke(spec.channel), control: h('span', { text: '›' }) });
-      case 'ocrLanguage': {
-        const p = x.picker([{ value: 'auto', label: t('auto_detect') === 'auto_detect' ? '自动（跟随系统语言）' : t('auto_detect') }], S().ocrLanguage, async (v) => { await YM.setSetting('ocrLanguage', v); x.feedback('updated', t(spec.title)); });
-        window.ym.invoke('ocr:languages').then((list) => p.setOptions([{ value: 'auto', label: '自动（跟随系统语言）' }, ...list.map((l) => ({ value: l.tag, label: l.name }))]));
-        return x.row({ glyph: spec.glyph, tint: spec.tint, title: t(spec.title), subtitle: t(spec.subtitle), control: p });
-      }
       default: return null;
     }
   }
@@ -205,18 +199,16 @@
     const fontRow = x.row({ glyph: 'fontSize', tint: 'peach', title: t('setting.general.font.font_size.label'), control: h('div', { class: 'slider-row' }, h('span', { text: t('small') }), h('div', {}, slider, h('div', { class: 'ticks' }, h('i'), h('i'), h('i'), h('i'), h('i'))), h('span', { text: t('large'), style: { fontSize: '17px' } })) });
 
     const launch = x.toggleRow({ key: 'launchAtStartup', glyph: 'launch', tint: 'green', title: 'win.startup' });
-    const autoUpdate = x.toggleRow({ key: 'autoCheckUpdates', glyph: 'autoUpdate', tint: 'blue', title: 'update.auto_check', subtitle: 'update.auto_check.subtitle' });
-    const hideTray = x.toggleRow({ key: 'hideMenuBarIcon', glyph: 'menuBarHide', tint: 'red', title: 'win.tray.hide', subtitle: null, onChange: async (v) => {
+    const hideTray = x.toggleRow({ key: 'hideMenuBarIcon', glyph: 'menuBarHide', tint: 'red', title: 'win.tray.hide', subtitle: 'win.tray.hide.subtitle', onChange: async (v) => {
       if (v && !S().shortcuts.inputTranslate && !S().shortcuts.selectTranslate) { x.feedback('shortcutConflict', '', t('refuse_hide_menu_bar_icon_msg').split('\n')[0]); }
       await YM.setSetting('hideMenuBarIcon', v);
     } });
-    const trayIcon = x.pickerRow({ key: 'menuBarIcon', glyph: 'menuBarIcon', tint: 'slate', title: 'win.tray.icon', options: [{ value: 'rounded', label: '圆角' }, { value: 'square', label: '方形' }] });
 
     return x.page('general', null,
       x.card({ title: 'setting.general.query_language.header', order: 1, rows: [first, second, detect] }),
       x.card({ title: 'setting.general.card.interface', order: 2, rows: [ui, appearance, theme, md] }),
       x.card({ title: 'setting.general.font.header', footer: 'hints_keyboard_shortcuts_font_size', order: 3, rows: [h('div', {}, fontRow, preview)] }),
-      x.card({ title: 'setting.general.card.system', order: 4, rows: [launch, autoUpdate, hideTray, trayIcon] }));
+      x.card({ title: 'setting.general.card.system', order: 4, rows: [launch, hideTray] }));
   }
 
   // ------------------------------------------------------------ registry
@@ -234,7 +226,7 @@
     for (const [id, cards] of Object.entries(DATA)) {
       for (const c of cards) for (const r of c.rows) if (r.title) add(id, t(r.title), r.glyph);
     }
-    const general = [['setting.general.language.first_language', 'firstLanguage'], ['setting.general.language.second_language', 'secondLanguage'], ['setting.general.language.language_detect_optimize', 'detectLanguage'], ['setting.general.language', 'globe'], ['setting.general.appearance.light_dark_appearance', 'appearance'], ['setting.general.appearance.theme', 'preview'], ['setting.general.display.enable_markdown_rendering', 'markdown'], ['setting.general.font.font_size.label', 'fontSize'], ['win.startup', 'launch'], ['update.auto_check', 'autoUpdate'], ['win.tray.hide', 'menuBarHide'], ['win.tray.icon', 'menuBarIcon']];
+    const general = [['setting.general.language.first_language', 'firstLanguage'], ['setting.general.language.second_language', 'secondLanguage'], ['setting.general.language.language_detect_optimize', 'detectLanguage'], ['setting.general.language', 'globe'], ['setting.general.appearance.light_dark_appearance', 'appearance'], ['setting.general.appearance.theme', 'preview'], ['setting.general.display.enable_markdown_rendering', 'markdown'], ['setting.general.font.font_size.label', 'fontSize'], ['win.startup', 'launch'], ['win.tray.hide', 'menuBarHide']];
     for (const [k, g] of general) add('general', t(k), g);
     window.YMPagesExtra?.buildIndex(add);
   }
