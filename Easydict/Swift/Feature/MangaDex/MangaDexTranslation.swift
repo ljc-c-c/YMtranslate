@@ -84,6 +84,7 @@ final class MangaDexTranslation: NSObject {
     private var readerSession: ReaderTab?
     private var readerIsAutomatic = false
     private var readerWatcher: Task<(), Never>?
+    private var wakeReaderWatcher: (() -> ())? // ends ReaderTab.waitForBrowserInFront early
     private var pretranslationTask: Task<(), Never>?
     private var readerModels: MangaTextDetector.Models?
     private var themeSyncTask: Task<(), Never>?
@@ -134,7 +135,7 @@ final class MangaDexTranslation: NSObject {
     }
 
     private func watchReader() {
-        guard readerWatcher == nil else { return }
+        guard readerWatcher == nil else { wakeReaderWatcher?(); return } // parked: look again now
         readerWatcher = Task { [weak self] in await self?.waitForReaderAction() }
     }
 
@@ -157,8 +158,12 @@ final class MangaDexTranslation: NSObject {
                     await refreshAutomaticReader()
                 }
             }
-            // Nothing to watch until a browser comes to the front: wake up less often then.
-            let delay = !browserIsFrontmost ? (readerSession == nil ? 2000 : 1000) : (readerSession == nil ? 700 : 300)
+            if readerSession == nil, ReaderTab.frontmostBrowserID == nil {
+                await ReaderTab.waitForBrowserInFront(limit: 60) { [weak self] wake in self?.wakeReaderWatcher = wake }
+                wakeReaderWatcher = nil
+                continue
+            }
+            let delay = !browserIsFrontmost ? 1000 : (readerSession == nil ? 700 : 300)
             try? await Task.sleep(for: .milliseconds(delay))
         }
     }

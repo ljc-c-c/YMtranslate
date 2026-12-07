@@ -7,7 +7,9 @@ const { EventEmitter } = require('events');
 
 // Same default list as the Mac app (LocalStorage.defaultServiceTypeIDs), plus Google and Bing.
 // Bilibili translation (keyless, Index-Translate) first, then the Mac app's defaults plus Google and Bing.
-const DEFAULT_SERVICES = ['BilibiliTranslate', 'Youdao', 'DeepL', 'BuiltInAI', 'Google', 'Bing'];
+const DEFAULT_SERVICES = ['BilibiliTranslate', 'Youdao', 'Google', 'Bing'];
+// Earlier default lists, for the migrations below.
+const DEFAULT_SERVICES_1_5_0 = ['BilibiliTranslate', 'Youdao', 'DeepL', 'BuiltInAI', 'Google', 'Bing'];
 
 const defaults = {
   // General
@@ -244,8 +246,8 @@ class Store extends EventEmitter {
       const services = { ...this.settings.services };
       for (const w of ['mini', 'fixed', 'main']) {
         const list = services[w] || [];
-        const untouched = list.length === DEFAULT_SERVICES.length
-          && list.every((e, i) => e.id === DEFAULT_SERVICES[i] && e.enabled);
+        const untouched = list.length === DEFAULT_SERVICES_1_5_0.length
+          && list.every((e, i) => e.id === DEFAULT_SERVICES_1_5_0[i] && e.enabled);
         if (untouched) services[w] = list.map((e) => ({ ...e, enabled: e.id === 'BilibiliTranslate' }));
       }
       this.settings.services = services;
@@ -266,6 +268,17 @@ class Store extends EventEmitter {
     if (!done.has('no-advanced')) {
       for (const k of ['enableBetaFeature', 'enableHTTPServer', 'httpPort']) delete this.settings[k];
       done.add('no-advanced');
+    }
+    // 1.5.3: DeepL and the built-in AI are no longer default services; take them out of every
+    // window's list (they can still be added back from "Add service").
+    if (!done.has('no-default-deepl-builtin')) {
+      const services = { ...this.settings.services };
+      for (const w of ['mini', 'fixed', 'main']) {
+        services[w] = (services[w] || []).filter((e) => e.id !== 'DeepL' && e.id !== 'BuiltInAI');
+      }
+      this.settings.services = services;
+      if (['DeepL', 'BuiltInAI'].includes(this.settings.manga?.serviceID)) this.settings.manga = { ...this.settings.manga, serviceID: 'BilibiliTranslate' };
+      done.add('no-default-deepl-builtin');
     }
     // 1.5.2: the vocabulary notebook and Anki cards are gone.
     if (!done.has('no-vocabulary')) {

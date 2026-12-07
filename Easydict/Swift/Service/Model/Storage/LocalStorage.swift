@@ -26,6 +26,7 @@ final class LocalStorage: NSObject {
                 Defaults[CodexAccessMode.key(uuid: uuid)] = .localCLI
             }
         }
+        removeFormerDefaultServices()
         setup()
     }
 
@@ -376,11 +377,27 @@ final class LocalStorage: NSObject {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
+    /// New windows start with Bilibili translation (keyless) and the Youdao dictionary, as on Windows.
     private let defaultServiceTypeIDs: [String] = [
+        CustomOpenAIService.bilibiliPresetID,
         ServiceType.youdao.rawValue,
-        ServiceType.deepL.rawValue,
-        ServiceType.builtInAI.rawValue,
     ]
+
+    /// 1.5.3: DeepL and the built-in AI are no longer defaults. Take them out of every window's
+    /// list once; they can still be added back from the service list.
+    private func removeFormerDefaultServices() {
+        let doneKey = "EZMigrationRemovedDefaultDeepLBuiltInAI"
+        guard !userDefaults.bool(forKey: doneKey) else { return }
+        let removed: Set<String> = [ServiceType.deepL.rawValue, ServiceType.builtInAI.rawValue]
+        for windowType in [EZWindowType.mini, .fixed, .main] {
+            guard let stored = userDefaults.array(forKey: serviceTypesKey(of: windowType)) as? [String]
+            else { continue }
+            let kept = stored.filter { !removed.contains($0) }
+            guard kept.count != stored.count else { continue }
+            setAllServiceTypes(kept.isEmpty ? defaultServiceTypeIDs : kept, windowType: windowType)
+        }
+        userDefaults.set(true, forKey: doneKey)
+    }
 
     private func hasStoredAccessMode(_ key: Defaults.Key<CodexAccessMode>) -> Bool {
         guard let domain = Bundle.main.bundleIdentifier else {
@@ -412,7 +429,7 @@ final class LocalStorage: NSObject {
                         windowType: windowType
                     )
 
-                    serviceInfo.enabled = defaultServiceTypeIDs.contains(identifier.serviceType.rawValue)
+                    serviceInfo.enabled = defaultServiceTypeIDs.contains(serviceTypeId)
                     setServiceInfo(serviceInfo, windowType: windowType)
                 }
             }

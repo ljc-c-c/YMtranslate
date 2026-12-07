@@ -128,6 +128,35 @@ struct ReaderTab: Equatable {
 
     var isBrowserFrontmost: Bool { Self.frontmostBrowserID == browserID }
 
+    /// Returns once Chrome or Edge comes to the front, the closure handed to `register` is called,
+    /// or `limit` passes. The reader watcher parks here instead of polling while there is no
+    /// reader and no browser in front, so an idle app stops waking up every couple of seconds.
+    @MainActor
+    static func waitForBrowserInFront(limit: TimeInterval, register: (@escaping () -> ()) -> ()) async {
+        let center = NSWorkspace.shared.notificationCenter
+        await withCheckedContinuation { (continuation: CheckedContinuation<(), Never>) in
+            var observer: NSObjectProtocol?
+            var finished = false
+            let finish = {
+                guard !finished else { return }
+                finished = true
+                if let observer { center.removeObserver(observer) }
+                continuation.resume()
+            }
+            register(finish)
+            observer = center.addObserver(
+                forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+            ) { notification in
+                let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard supportedBrowserIDs.contains(app?.bundleIdentifier ?? "") else { return }
+                MainActor.assumeIsolated { finish() }
+            }
+            // The browser may have come forward while the observer was being set up.
+            if frontmostBrowserID != nil { finish() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + limit) { MainActor.assumeIsolated { finish() } }
+        }
+    }
+
     /// The active tab of the browser in front, or of the first supported browser that is running.
     @MainActor
     static func activeInBrowser() async throws -> Self {
