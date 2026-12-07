@@ -193,15 +193,26 @@ class MDictReader {
         p = end + (utf16 ? 2 : 1);
       }
     }
-    this.keys = keys;
-    this.offsets = offsets;
+    // Kept compact: offsets in a typed array, and an index entry is the record number itself
+    // (an array only for the rare duplicate keys). The raw key list is not kept.
+    this.offsets = Float64Array.from(offsets);
     this.index = new Map();
     keys.forEach((k, i) => {
       const norm = MDictReader.normalize(k);
-      if (!this.index.has(norm)) this.index.set(norm, []);
-      this.index.get(norm).push(i);
+      const prev = this.index.get(norm);
+      if (prev === undefined) this.index.set(norm, i);
+      else if (Array.isArray(prev)) prev.push(i);
+      else this.index.set(norm, [prev, i]);
     });
     this.keysLoaded = true;
+  }
+
+  // Frees the key index and cached blocks; the next lookup reads them again.
+  unloadKeys() {
+    this.keysLoaded = false;
+    this.index = null;
+    this.offsets = null;
+    this.blockCache.clear();
   }
 
   static normalize(k) {
@@ -260,7 +271,9 @@ class MDictReader {
 
   lookupRaw(key) {
     this.loadKeys();
-    return (this.index.get(MDictReader.normalize(key)) || []).map((i) => this.recordAt(i));
+    const hit = this.index.get(MDictReader.normalize(key));
+    if (hit === undefined) return [];
+    return (Array.isArray(hit) ? hit : [hit]).map((i) => this.recordAt(i));
   }
 
   lookup(word, depth = 0) {
@@ -298,7 +311,9 @@ class MDictDictionary {
   resource(name) {
     const clean = String(name).replace(/^(file|entry|sound):\/\//, '').split('?')[0].split('#')[0];
     const local = path.join(this.dir, clean.replace(/^[\\/]+/, ''));
-    if (local.startsWith(this.dir) && fs.existsSync(local) && fs.statSync(local).isFile()) return fs.readFileSync(local);
+    const rel = path.relative(this.dir, local);
+    const insideDir = rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+    if (insideDir && fs.existsSync(local) && fs.statSync(local).isFile()) return fs.readFileSync(local);
     for (const mdd of this.mdds) {
       const hit = mdd.lookupRaw(`\\${clean.replace(/\//g, '\\').replace(/^\\+/, '')}`)[0];
       if (hit) return hit;
@@ -336,6 +351,8 @@ class MDictDictionary {
   }
 
   close() { this.mdx.close(); this.mdds.forEach((m) => m.close()); }
+
+  unload() { this.mdx.unloadKeys(); this.mdds.forEach((m) => m.unloadKeys()); }
 }
 
 function inflections(w) {
@@ -354,10 +371,24 @@ function inflections(w) {
 }
 
 // ------------------------------------------------------------------ service
+// A big dictionary's key index (mdx plus mdd resources) can take 100 MB+. Keep it while
+// words are being looked up, and drop it after a while without lookups.
 const open = new Map();
+const IDLE_UNLOAD_MS = 10 * 60 * 1000;
+let idleTimer = null;
 function dictionary(file) {
   if (!open.has(file)) open.set(file, new MDictDictionary(file));
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => open.forEach((d) => d.unload()), IDLE_UNLOAD_MS);
+  idleTimer.unref?.();
   return open.get(file);
+}
+
+// Dictionaries removed in Settings are closed instead of staying open until exit.
+function closeUnlisted(files) {
+  for (const [file, d] of open) {
+    if (!files.includes(file)) { d.close(); open.delete(file); }
+  }
 }
 
 function inspect(file) {
@@ -370,6 +401,7 @@ const mdictService = {
   config: [{ key: 'dictionaries', type: 'mdictFiles', titleKey: 'service.mdict.name' }],
   async translate({ text, settings }) {
     const files = (settings.dictionaries || []).filter((f) => fs.existsSync(f));
+    closeUnlisted(files);
     if (!files.length) throw new QueryError('noKey', '请先在「设置 › 服务 › MDict 词典」中添加 .mdx 词典文件');
     const word = text.trim();
     if (word.length > 64 || /\n/.test(word)) throw new QueryError('unsupportedType', '词典只支持查词');

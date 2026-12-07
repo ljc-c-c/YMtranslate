@@ -48,13 +48,18 @@ async function synthesize(profile, text, { useCache = true } = {}) {
   if (speed !== 1) body.speed = speed;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
+  // The timeout covers the audio body too, not just the headers.
   let res;
+  let buf;
   try {
     res = await fetch(endpoint, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) }, body: JSON.stringify(body) });
+    buf = Buffer.from(await res.arrayBuffer());
+  } catch (e) {
+    if (ctrl.signal.aborted) throw new Error('语音合成超时，请检查接口地址或网络。');
+    throw e;
   } finally {
     clearTimeout(timer);
   }
-  const buf = Buffer.from(await res.arrayBuffer());
   const type = res.headers.get('content-type') || '';
   if (!res.ok || !buf.length || type.includes('json') || type.includes('text')) {
     throw new Error(`HTTP ${res.status} ${buf.toString('utf8', 0, Math.min(300, buf.length))}`);

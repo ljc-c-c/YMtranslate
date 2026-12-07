@@ -10,7 +10,8 @@ function notebookPath(store) {
 function append(store, record) {
   if (!store.get('enableVocabularyNotebook') || !record?.text) return;
   const file = notebookPath(store);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  // The notebook may sit on a drive that is gone; that must not fail recording the query.
+  try { fs.mkdirSync(path.dirname(file), { recursive: true }); } catch { return; }
   const line = JSON.stringify({
     text: record.text, from: record.from, to: record.to,
     results: (record.results || []).map((r) => ({ service: r.service, translation: r.translation })),

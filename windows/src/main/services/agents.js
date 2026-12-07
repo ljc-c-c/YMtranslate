@@ -56,6 +56,15 @@ function cmdArg(a) {
   return `"${s.replace(/"/g, '""')}"`.replace(/([&|<>^%!])/g, '^$1');
 }
 
+// On Windows a .cmd CLI runs as cmd.exe -> node -> ...: killing cmd.exe alone left the real
+// CLI running (and spending tokens) after a cancel or timeout. Kill the whole tree.
+function killTree(child) {
+  if (!child.pid || child.exitCode != null) return;
+  if (isWin) {
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => child.kill());
+  } else child.kill();
+}
+
 function run(binary, args, { stdin, env, onLine, signal, timeout = 180000, cwd } = {}) {
   return new Promise((resolve, reject) => {
     const viaCmd = isWin && /\.(cmd|bat)$/i.test(binary);
@@ -64,9 +73,12 @@ function run(binary, args, { stdin, env, onLine, signal, timeout = 180000, cwd }
       : spawn(binary, args, { env, cwd, windowsHide: true });
     let buffer = '';
     let stderr = '';
-    const timer = setTimeout(() => { child.kill(); reject(new QueryError('timeout', '请求超时')); }, timeout);
-    const abort = () => { child.kill(); reject(new QueryError('cancelled', '已取消')); };
-    signal?.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(() => { killTree(child); reject(new QueryError('timeout', '请求超时')); }, timeout);
+    const abort = () => { killTree(child); reject(new QueryError('cancelled', '已取消')); };
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
+    // Writing the prompt to a CLI that already exited raises EPIPE as an event.
+    child.stdin.on('error', () => {});
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk) => {
       buffer += chunk;
@@ -78,7 +90,7 @@ function run(binary, args, { stdin, env, onLine, signal, timeout = 180000, cwd }
       }
     });
     child.stderr.on('data', (c) => { stderr += c; if (stderr.length > 20000) stderr = stderr.slice(-20000); });
-    child.on('error', (e) => { clearTimeout(timer); reject(new QueryError('api', e.message)); });
+    child.on('error', (e) => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(new QueryError('api', e.message)); });
     child.on('close', (code) => {
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
@@ -208,10 +220,19 @@ const codexManaged = {
     };
     child.stdout.on('data', scan);
     child.stderr.on('data', scan);
-    child.on('close', () => { this.loginProcess = null; this.loginURL = ''; onChange?.(); });
+    // Quitting mid-sign-in must not leave `codex login` (and its local callback server) behind.
+    const onQuit = () => { try { child.kill(); } catch {} }; // exit handlers can't wait for taskkill
+    process.once('exit', onQuit);
+    const ended = () => {
+      process.removeListener('exit', onQuit);
+      if (this.loginProcess !== child) return;
+      this.loginProcess = null; this.loginURL = ''; onChange?.();
+    };
+    child.on('error', ended);
+    child.on('close', ended);
     onChange?.();
   },
-  cancelLogin() { this.loginProcess?.kill(); },
+  cancelLogin() { if (this.loginProcess) killTree(this.loginProcess); },
   async logout() { if (this.installed()) await run(this.binary(), ['logout'], { env: this.env(), timeout: 20000 }).catch(() => {}); },
 };
 

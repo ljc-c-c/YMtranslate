@@ -115,6 +115,13 @@ function makeHttp(log) {
   };
 }
 
+// True when `target` is `base` or inside it. A plain startsWith let "plugins/a" match
+// "plugins/ab/…", and "$sandbox/../.." was not checked at all.
+function inside(base, target) {
+  const rel = path.relative(base, target);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
 function makeSignal() {
   const fns = [];
   return { listen: (fn) => fns.push(fn), send: (v) => fns.splice(0).forEach((fn) => fn(v)) };
@@ -158,7 +165,7 @@ class PluginManager {
       if (e.isDirectory || !e.entryName.startsWith(prefix)) continue;
       const rel = e.entryName.slice(prefix.length);
       const target = path.join(folder, rel);
-      if (!target.startsWith(folder)) continue; // zip-slip guard
+      if (!inside(folder, target)) continue; // zip-slip guard
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, e.getData());
     }
@@ -191,14 +198,21 @@ class PluginManager {
     if (this.cache.has(identifier)) return this.cache.get(identifier);
     const p = this.plugins.find((x) => x.info.identifier === identifier);
     if (!p) throw new QueryError('parameter', '插件不存在');
+    // The plugin stays loaded for the whole session: keep only its recent log lines.
     const logs = [];
-    const log = { info: (...a) => logs.push(a.join(' ')), error: (...a) => logs.push(a.join(' ')) };
+    const push = (...a) => { logs.push(a.join(' ')); if (logs.length > 200) logs.splice(0, logs.length - 200); };
+    const log = { info: push, error: push };
     const sandboxDir = path.join(this.store.dir, 'plugin-sandbox', identifier);
     const resolveFile = (f) => {
       const s = String(f);
-      if (s.startsWith('$sandbox')) { fs.mkdirSync(sandboxDir, { recursive: true }); return { abs: path.join(sandboxDir, s.slice(8)), writable: true }; }
+      if (s.startsWith('$sandbox')) {
+        const abs = path.join(sandboxDir, s.slice(8));
+        if (!inside(sandboxDir, abs)) throw new Error('path refused');
+        fs.mkdirSync(sandboxDir, { recursive: true });
+        return { abs, writable: true };
+      }
       const abs = path.join(p.folder, s);
-      if (!abs.startsWith(p.folder)) throw new Error('path refused');
+      if (!inside(p.folder, abs)) throw new Error('path refused');
       return { abs, writable: false };
     };
     const $file = {
@@ -240,7 +254,7 @@ class PluginManager {
     context.exports = context.module.exports;
     context.require = (rel) => {
       const abs = path.join(p.folder, rel.endsWith('.js') ? rel : `${rel}.js`);
-      if (!abs.startsWith(p.folder)) throw new Error('require outside plugin refused');
+      if (!inside(p.folder, abs)) throw new Error('require outside plugin refused');
       const mod = { exports: {} };
       vm.runInContext(`(function(module, exports){${fs.readFileSync(abs, 'utf8')}\n})`, sandbox, { filename: abs })(mod, mod.exports);
       return mod.exports;
