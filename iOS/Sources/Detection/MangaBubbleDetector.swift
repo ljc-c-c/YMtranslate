@@ -218,6 +218,21 @@ struct MangaBubbleDetector {
                     )
                 }
                 if !pieces.isEmpty, pieces.count == sides.count { return pieces }
+                // Lettering half off the white is free text on a panel's plain ground, not a balloon's:
+                // leave it to the captions outside balloons, whose crop takes the whole block.
+                let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+                let inside = { (block: CGRect) in strips.reduce(CGFloat.zero) { $0 + size(block.intersection($1)) } }
+                // (A line of it running off the white, not just the block: a block can take in a word
+                // outside the balloon, "Eh?" by its outline.)
+                if let block = blocks.max(by: { inside($0) < inside($1) }), size(block) > 0 {
+                    let share = inside(block) / size(block)
+                    let straddling = (refinedLines ?? []).contains { line in
+                        guard size(line) > 0, !line.intersection(block).isNull else { return false }
+                        let part = inside(line) / size(line)
+                        return part >= 0.4 && part < 0.85
+                    }
+                    if share >= 0.3, share < 0.8, straddling { return [] }
+                }
                 guard let area = raster.textArea(in: label, strips: strips),
                       let bubble = region(
                           in: original,

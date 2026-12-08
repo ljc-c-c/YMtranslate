@@ -926,6 +926,21 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         return region(img, { area: raster.normalized(layout), masks: masks.map((m) => raster.normalized(m)), ocrMasks: ocrMasks.map((m) => raster.normalized(m)), fallbackMasks: clipped.map((m) => raster.normalized(m)), usesPaperOverlay: true, limitsPaperToMasks: true });
       }).filter(Boolean);
       if (pieces.length && pieces.length === sides.length) { found.push(...pieces); continue; }
+      // Lettering half off the white is free text on a panel's plain ground, not a balloon's:
+      // leave it to the captions outside balloons, whose crop takes the whole block.
+      const inside = (b) => strips.reduce((a, st) => a + area(inter(b, st)), 0);
+      const own = blocks.reduce((best, b) => (!best || inside(b) > inside(best) ? b : best), null);
+      // (A line of it running off the white, not just the block: a block can take in a word
+      // outside the balloon, "Eh?" by its outline.)
+      if (own && area(own) > 0) {
+        const share = inside(own) / area(own);
+        const straddling = (refined || []).some((l) => {
+          if (!area(l) || !intersects(l, own)) return false;
+          const part = inside(l) / area(l);
+          return part >= 0.4 && part < 0.85;
+        });
+        if (share >= 0.3 && share < 0.8 && straddling) continue;
+      }
       const ar = raster.textArea(label, strips);
       if (!ar) continue;
       const b = region(img, { area: raster.normalized(ar), masks: strips.map((s) => raster.normalized(s)), usesPaperOverlay: true });
@@ -1037,6 +1052,15 @@ function splitCaptions(img, block, pageLines, { pieces = false } = {}) {
   const halves = [leftParts, rightParts].map((parts) => inter(integral(parts.reduce((a, l) => union(a, l), null)), page));
   // Two captions' text barely overlaps; halves that do were not two captions.
   if (area(inter(halves[0], halves[1])) > Math.min(area(halves[0]), area(halves[1])) * 0.1) return [block];
+  // Each caption's lines stand in one column (centred, or flush left or right); text stepping
+  // across in a diagonal is one jagged balloon's ("EVERY-THING ELSE / IS NOTHING / LIKE YOU!").
+  const column = (parts) => {
+    if (parts.length < 2) return true;
+    const widest = Math.max(...parts.map((l) => l.w));
+    const spread = (v) => Math.max(...v) - Math.min(...v);
+    return Math.min(spread(parts.map((l) => l.x)), spread(parts.map(midX)), spread(parts.map(maxX))) <= widest * 0.35;
+  };
+  if (!column(leftParts) || !column(rightParts)) return [block];
   // pieces: the line pieces of each caption, to seed a split along the cut itself.
   return pieces ? [leftParts, rightParts] : halves;
 }

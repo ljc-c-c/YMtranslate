@@ -301,6 +301,14 @@ enum CaptionSplitter {
         let overlap = halves[0].intersection(halves[1])
         let smaller = min(halves[0].width * halves[0].height, halves[1].width * halves[1].height)
         guard overlap.isNull || overlap.width * overlap.height <= smaller * 0.1 else { return nil }
+        // Each caption's lines stand in one column (centred, or flush left or right); text stepping
+        // across in a diagonal is one jagged balloon's ("EVERY-THING ELSE / IS NOTHING / LIKE YOU!").
+        func column(_ parts: [CGRect]) -> Bool {
+            guard parts.count >= 2, let widest = parts.map(\.width).max() else { return true }
+            let spread = { (values: [CGFloat]) in (values.max() ?? 0) - (values.min() ?? 0) }
+            return min(spread(parts.map(\.minX)), spread(parts.map(\.midX)), spread(parts.map(\.maxX))) <= widest * 0.35
+        }
+        guard column(leftParts), column(rightParts) else { return nil }
         return [leftParts, rightParts]
     }
 
