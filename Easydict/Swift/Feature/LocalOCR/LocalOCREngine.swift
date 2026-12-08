@@ -95,6 +95,12 @@ final class LocalOCREngine {
 
     // MARK: Private
 
+    /// English words of one or two letters, as lettering reads them alone on a line or beside a gap.
+    private static let shortWords: Set<String> = Set(
+        "I A AH AM AN AS AT BE BY DO EH GO HA HE HI HM IF IN IS IT ME MY NO OF OH OK ON OR SO TO UH UM UP US WE YA YO"
+            .split(separator: " ").map(String.init)
+    )
+
     private let lock = NSLock()
     private var cachedMangaSession: EZOnnxSession?
     private var cachedMangaVocabulary: [String]?
@@ -282,7 +288,23 @@ final class LocalOCREngine {
     /// The detector can split a line at spaces or punctuation: join pieces of one horizontal line, keep
     /// vertical columns apart, and sort into reading order (columns right to left).
     private static func mergedLines(_ boxes: [CGRect]) -> [CGRect] {
-        func isVertical(_ rect: CGRect) -> Bool { rect.height > rect.width * 1.5 }
+        // A lone narrow glyph ("I", "A") set apart from the rest of its line is taller than wide, but
+        // no taller than the line beside it on its row: a word of that line, not a vertical column
+        // (read turned, it came out as noise and was dropped).
+        let flat = boxes.filter { $0.height <= $0.width * 1.5 }
+        // ...or alone on its row ("I" / "DIDN'T"), but the height of the lines around it.
+        let flatHeights = flat.map(\.height).sorted()
+        let lineHeight = flatHeights.count >= 2 ? flatHeights[flatHeights.count / 2] : 0
+        func glyph(_ box: CGRect) -> Bool {
+            if lineHeight > 0, box.height <= lineHeight * 1.4, box.height >= lineHeight * 0.6 { return true }
+            return flat.contains { line in
+                let overlap = min(line.maxY, box.maxY) - max(line.minY, box.minY)
+                let gap = max(line.minX, box.minX) - min(line.maxX, box.maxX)
+                return box.height <= line.height * 1.4 && overlap >= min(line.height, box.height) * 0.6
+                    && gap <= line.height * 2
+            }
+        }
+        func isVertical(_ rect: CGRect) -> Bool { rect.height > rect.width * 1.5 && !glyph(rect) }
         var lines: [CGRect] = []
         for box in boxes.sorted(by: { $0.minX < $1.minX }) {
             if isVertical(box) {
@@ -526,6 +548,8 @@ final class LocalOCREngine {
         var boxes = try Self.textLineRects(in: work, ratio: ratio, detector: detector)
         if boxes.isEmpty { boxes = [bounds] }
         var lines: [(text: String, box: CGRect)] = []
+        let rowHeights = boxes.filter { $0.height <= $0.width * 1.5 }.map(\.height).sorted()
+        let lineHeight = rowHeights.count >= 2 ? rowHeights[rowHeights.count / 2] : 0
         for box in boxes {
             try Task.checkCancellation()
             let padding = max(2, min(box.width, box.height) * 0.12)
@@ -540,8 +564,23 @@ final class LocalOCREngine {
             // "(cid:)": a box narrower than tall, touching the side, read without confidence.
             let edgeNoise = box.width < box.height && confidence < 0.9
                 && (box.minX <= bounds.width * 0.05 || box.maxX >= bounds.width * 0.95)
-            let iconLike = (trimmed.count <= 2 && box.width < box.height * 2.2 && confidence < 0.9) || edgeNoise
-            if !trimmed.isEmpty, confidence >= 0.6, !iconLike { lines.append((trimmed, box)) }
+            // A one- or two-letter word ("I", "A", "OK") the height of the other lines is lettering.
+            // At the crop's edge only beside the next word of its row, top and bottom in line with it:
+            // a sliver of the outline there reads as "I" too.
+            let besideWord = boxes.contains { other in
+                other != box && abs(other.minY - box.minY) <= box.height * 0.25
+                    && abs(other.maxY - box.maxY) <= box.height * 0.25
+                    && max(other.minX, box.minX) - min(other.maxX, box.maxX) <= box.height
+            }
+            let letters = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: ".,!?…"))
+            let word = Self.shortWords.contains(letters.uppercased()) && letters != "a" && trimmed.count <= letters
+                .count + 4
+                && lineHeight > 0 && box.height >= lineHeight * 0.6 && box.height <= lineHeight * 1.4
+                && (!edgeNoise || besideWord)
+            let iconLike = !word &&
+                ((trimmed.count <= 2 && box.width < box.height * 2.2 && confidence < 0.9) || edgeNoise)
+            // (Read less surely, too: "I..." comes back at about 0.5.)
+            if !trimmed.isEmpty, confidence >= (word ? 0.4 : 0.6), !iconLike { lines.append((trimmed, box)) }
         }
         return lines
     }

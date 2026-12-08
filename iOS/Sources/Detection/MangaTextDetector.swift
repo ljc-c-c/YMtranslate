@@ -132,7 +132,29 @@ struct MangaTextDetector {
             let captions = CaptionSplitter.split(block, lines: pageLines ?? [], in: image)
             return captions.count > 1 ? captions : splitColumns(block, lines: pageLines ?? [])
         }
-        let outside = candidates.compactMap { block -> MangaTextRegion? in
+        // One block inside another would read the same words twice (the block detector can return
+        // both): keep the tighter one when the wider adds nothing but art beside a narrow box, the
+        // wider one when it holds more of the text.
+        let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        func addsText(_ outer: CGRect, to inner: CGRect) -> Bool {
+            let grown = inner.insetBy(dx: -inner.height * 0.1, dy: -inner.height * 0.1)
+            return scanned.contains {
+                outer.contains(CGPoint(x: $0.midX, y: $0.midY)) && !grown.contains(CGPoint(x: $0.midX, y: $0.midY))
+            }
+        }
+        let kept = candidates.filter { block in
+            !candidates.contains { other in
+                guard other != block else { return false }
+                if size(other) < size(block), size(other.intersection(block)) >= size(other) * 0.85 {
+                    return !addsText(block, to: other)
+                }
+                if size(other) > size(block), size(other.intersection(block)) >= size(block) * 0.85 {
+                    return addsText(other, to: block)
+                }
+                return false
+            }
+        }
+        let outside = kept.compactMap { block -> MangaTextRegion? in
             let area = normalized(block, in: canvas)
             guard !coversBubble(area, bubbles: bubbles) else { return nil }
             // The predicted block can clip ascenders at the first line or ruby beside a column.

@@ -276,7 +276,10 @@ class WhiteRegions {
     const cutHeights = boxes.filter((b) => b.x < cut && maxX(b) > cut && b.w > b.h).map((b) => b.h).sort((a, b) => a - b);
     const cutRows = cutHeights.filter((h) => h <= cutHeights[0] * 2);
     const rowHeight = cutRows.length ? cutRows[cutRows.length >> 1] : lineHeight;
-    if (widest < lineHeight * 0.6 || widest < rowHeight * 0.55) return null;
+    // ...and open in every row it cuts well inside: centred lines can line their word spaces up in a
+    // column, but one of them stays narrow. (A row the cut only trims near its end is no witness.)
+    const rowRuns = boxes.map((b, i) => (row(i) && cut - b.x >= lineHeight * 1.5 && maxX(b) - cut >= lineHeight * 1.5 ? runAt(i, cut) : null)).filter(Boolean).map(([lo, hi]) => hi - lo);
+    if (widest < lineHeight * 0.6 || widest < rowHeight * 0.55 || (rowRuns.length ? Math.min(...rowRuns) : rowHeight) < rowHeight * 0.45) return null;
     const left = []; const right = [];
     for (let i = 0; i < boxes.length; i += 1) {
       const b = boxes[i];
@@ -851,6 +854,28 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         refined = pageLines.map((l) => raster.pixelRect(normalize(l)));
       }
       let seeds = splitSeeds(strips, blocks, refined || []);
+      // Lettering half off the white is free text on a panel's plain ground, not a balloon's:
+      // leave it to the captions outside balloons, whose crop takes the whole block.
+      const inside = (b) => strips.reduce((a, st) => a + area(inter(b, st)), 0);
+      const own = blocks.reduce((best, b) => (!best || inside(b) > inside(best) ? b : best), null);
+      // (A line of it running off the white, not just the block: a block can take in a word
+      // outside the balloon, "Eh?" by its outline.)
+      if (own && area(own) > 0) {
+        const share = inside(own) / area(own);
+        const straddling = (refined || []).some((l) => {
+          if (!area(l) || !intersects(l, own)) return false;
+          const part = inside(l) / area(l);
+          return part >= 0.4 && part < 0.85;
+        });
+        // (One text only: a block over two joined balloons takes in the gap between them.)
+        // (And every line of it starting on this white: a whole line off it is in a piece of the
+        // same balloon that the mask broke away.)
+        const detached = (refined || []).some((l) => area(l) > 0 && area(inter(l, own)) >= area(l) * 0.5 && inside(l) < area(l) * 0.1);
+        // (A block mostly inside a bigger one is the same text: the detector can add one line's.)
+        const mine = boxesInside(strips, blocks);
+        const texts = mine.filter((b) => !mine.some((o) => o !== b && area(o) > area(b) && area(inter(o, b)) >= area(b) * 0.8));
+        if (!seeds.length && share >= 0.3 && share < 0.8 && straddling && texts.length <= 1 && !detached) continue;
+      }
       let captionCut = false;
       if (!seeds.length && pageLines && boxesInside(strips, blocks).length) {
         // Two caption-like boxes overlapping like steps: their shared rows come back joined.
@@ -926,21 +951,6 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         return region(img, { area: raster.normalized(layout), masks: masks.map((m) => raster.normalized(m)), ocrMasks: ocrMasks.map((m) => raster.normalized(m)), fallbackMasks: clipped.map((m) => raster.normalized(m)), usesPaperOverlay: true, limitsPaperToMasks: true });
       }).filter(Boolean);
       if (pieces.length && pieces.length === sides.length) { found.push(...pieces); continue; }
-      // Lettering half off the white is free text on a panel's plain ground, not a balloon's:
-      // leave it to the captions outside balloons, whose crop takes the whole block.
-      const inside = (b) => strips.reduce((a, st) => a + area(inter(b, st)), 0);
-      const own = blocks.reduce((best, b) => (!best || inside(b) > inside(best) ? b : best), null);
-      // (A line of it running off the white, not just the block: a block can take in a word
-      // outside the balloon, "Eh?" by its outline.)
-      if (own && area(own) > 0) {
-        const share = inside(own) / area(own);
-        const straddling = (refined || []).some((l) => {
-          if (!area(l) || !intersects(l, own)) return false;
-          const part = inside(l) / area(l);
-          return part >= 0.4 && part < 0.85;
-        });
-        if (share >= 0.3 && share < 0.8 && straddling) continue;
-      }
       const ar = raster.textArea(label, strips);
       if (!ar) continue;
       const b = region(img, { area: raster.normalized(ar), masks: strips.map((s) => raster.normalized(s)), usesPaperOverlay: true });
@@ -1115,7 +1125,21 @@ async function regions(img, { detectLines: findLines } = {}) {
         outsideBlocks.push(...(captions.length > 1 ? captions : splitColumns(block, pageLines)));
       } else outsideBlocks.push(block);
     }
-    const outside = outsideBlocks.map((block) => {
+    // One block inside another would read the same words twice (the block detector can return
+    // both): keep the tighter one when the wider adds nothing but art beside a narrow box, the
+    // wider one when it holds more of the text.
+    const scan = pageLines || ((await detectLines?.(img)) || []).filter((l) => l.h >= 8);
+    const addsText = (outer, inner) => {
+      const grown = inset(inner, -inner.h * 0.1, -inner.h * 0.1);
+      return scan.some((l) => containsPt(outer, midX(l), midY(l)) && !containsPt(grown, midX(l), midY(l)));
+    };
+    const kept = outsideBlocks.filter((block) => !outsideBlocks.some((other) => {
+      if (other === block) return false;
+      if (area(other) < area(block) && area(inter(other, block)) >= area(other) * 0.85) return !addsText(block, other);
+      if (area(other) > area(block) && area(inter(other, block)) >= area(block) * 0.85) return addsText(other, block);
+      return false;
+    }));
+    const outside = kept.map((block) => {
       const ar = norm(block);
       const margin = Math.min(block.w, block.h) * 0.13;
       const bounds = inter(integral(inset(block, -margin, -margin)), page);

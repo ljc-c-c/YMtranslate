@@ -106,6 +106,36 @@ struct MangaBubbleDetector {
                     refinedLines = detected.map { raster.pixelRect(for: normalize($0)) }
                 }
                 var seeds = splitSeeds(strips: strips, around: blocks, lines: refinedLines ?? [])
+                // Lettering half off the white is free text on a panel's plain ground, not a balloon's:
+                // leave it to the captions outside balloons, whose crop takes the whole block.
+                let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+                let inside = { (block: CGRect) in strips.reduce(CGFloat.zero) { $0 + size(block.intersection($1)) } }
+                // (A line of it running off the white, not just the block: a block can take in a word
+                // outside the balloon, "Eh?" by its outline.)
+                if let block = blocks.max(by: { inside($0) < inside($1) }), size(block) > 0 {
+                    let share = inside(block) / size(block)
+                    let straddling = (refinedLines ?? []).contains { line in
+                        guard size(line) > 0, !line.intersection(block).isNull else { return false }
+                        let part = inside(line) / size(line)
+                        return part >= 0.4 && part < 0.85
+                    }
+                    // (One text only: a block over two joined balloons takes in the gap between them.)
+                    // (And every line of it starting on this white: a whole line off it is in a piece of the
+                    // same balloon that the mask broke away.)
+                    let detached = (refinedLines ?? []).contains { line in
+                        size(line) > 0 && size(line.intersection(block)) >= size(line) * 0.5 && inside(line) <
+                            size(line) * 0.1
+                    }
+                    // (A block mostly inside a bigger one is the same text: the detector can add one line's.)
+                    let own = boxesInside(strips: strips, boxes: blocks)
+                    let texts = own.filter { inner in
+                        !own.contains { other in
+                            other != inner && size(other) > size(inner) && size(other.intersection(inner)) >=
+                                size(inner) * 0.8
+                        }
+                    }
+                    if seeds.isEmpty, share >= 0.3, share < 0.8, straddling, texts.count <= 1, !detached { return [] }
+                }
                 var captionCut = false
                 if seeds.isEmpty, blocksInside > 0, let pageLines {
                     // Two caption-like boxes overlapping like steps: their shared rows come back joined.
@@ -218,21 +248,6 @@ struct MangaBubbleDetector {
                     )
                 }
                 if !pieces.isEmpty, pieces.count == sides.count { return pieces }
-                // Lettering half off the white is free text on a panel's plain ground, not a balloon's:
-                // leave it to the captions outside balloons, whose crop takes the whole block.
-                let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
-                let inside = { (block: CGRect) in strips.reduce(CGFloat.zero) { $0 + size(block.intersection($1)) } }
-                // (A line of it running off the white, not just the block: a block can take in a word
-                // outside the balloon, "Eh?" by its outline.)
-                if let block = blocks.max(by: { inside($0) < inside($1) }), size(block) > 0 {
-                    let share = inside(block) / size(block)
-                    let straddling = (refinedLines ?? []).contains { line in
-                        guard size(line) > 0, !line.intersection(block).isNull else { return false }
-                        let part = inside(line) / size(line)
-                        return part >= 0.4 && part < 0.85
-                    }
-                    if share >= 0.3, share < 0.8, straddling { return [] }
-                }
                 guard let area = raster.textArea(in: label, strips: strips),
                       let bubble = region(
                           in: original,
@@ -792,7 +807,14 @@ private struct WhiteRegions {
         let cutHeights = boxes.filter { $0.minX < cut && $0.maxX > cut && $0.width > $0.height }.map(\.height).sorted()
         let cutRows = cutHeights.filter { $0 <= (cutHeights.first ?? 0) * 2 }
         let rowHeight = cutRows.isEmpty ? lineHeight : cutRows[cutRows.count / 2]
-        guard widest >= lineHeight * 0.6, widest >= rowHeight * 0.55 else { return nil }
+        // ...and open in every row it cuts well inside: centred lines can line their word spaces up in a
+        // column, but one of them stays narrow. (A row the cut only trims near its end is no witness.)
+        let rowRuns = boxes.indices.filter {
+            row($0) && cut - boxes[$0].minX >= lineHeight * 1.5 && boxes[$0].maxX - cut >= lineHeight * 1.5
+        }
+        .compactMap { i in runs[i].first { $0.contains(cut) } }.map { $0.upperBound - $0.lowerBound }
+        guard widest >= lineHeight * 0.6, widest >= rowHeight * 0.55,
+              (rowRuns.min() ?? rowHeight) >= rowHeight * 0.45 else { return nil }
         var left: [CGRect] = [], right: [CGRect] = []
         for (i, box) in boxes.enumerated() {
             if box.maxX <= cut { left.append(box); continue }

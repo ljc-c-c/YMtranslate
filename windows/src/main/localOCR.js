@@ -198,11 +198,24 @@ async function detect(det, img, ratio = DET.longSide / Math.max(img.width, img.h
 
 // The detector can split a line at spaces or punctuation; merge pieces of the same line (Mac rule).
 function mergeLines(boxes) {
+  // A lone narrow glyph ("I", "A") set apart from the rest of its line is taller than wide, but no
+  // taller than the line beside it on its row: a word of that line, not a vertical column (read
+  // turned, it came out as noise and was dropped).
+  const flat = boxes.filter((l) => l.h <= l.w * 1.5);
+  // ...or alone on its row ("I" / "DIDN'T"), but the height of the lines around it.
+  const flatHeights = flat.map((l) => l.h).sort((a, b) => a - b);
+  const lineHeight = flatHeights.length >= 2 ? flatHeights[flatHeights.length >> 1] : 0;
+  const glyph = (b) => (lineHeight > 0 && b.h <= lineHeight * 1.4 && b.h >= lineHeight * 0.6) || flat.some((l) => {
+    const overlap = Math.min(l.y + l.h, b.y + b.h) - Math.max(l.y, b.y);
+    const gap = Math.max(l.x, b.x) - Math.min(l.x + l.w, b.x + b.w);
+    return b.h <= l.h * 1.4 && overlap >= Math.min(l.h, b.h) * 0.6 && gap <= l.h * 2;
+  });
+  const tall = (l) => l.h > l.w * 1.5 && !glyph(l);
   const lines = [];
   for (const b of [...boxes].sort((a, c) => a.x - c.x)) {
-    if (b.h > b.w * 1.5) { lines.push({ ...b }); continue; }
+    if (tall(b)) { lines.push({ ...b }); continue; }
     const idx = lines.findIndex((l) => {
-      if (l.h > l.w * 1.5) return false;
+      if (tall(l)) return false;
       const minH = Math.min(l.h, b.h);
       const overlap = Math.min(l.y + l.h, b.y + b.h) - Math.max(l.y, b.y);
       return overlap >= minH * 0.6 && b.x - (l.x + l.w) <= minH * 2;
@@ -213,11 +226,11 @@ function mergeLines(boxes) {
       l.x = Math.min(l.x, b.x); l.y = Math.min(l.y, b.y); l.w = x2 - l.x; l.h = y2 - l.y;
     } else lines.push({ ...b });
   }
-  const vertical = lines.filter(isVertical);
-  const horizontal = lines.filter((l) => !isVertical(l));
+  const vertical = lines.filter(tall);
+  const horizontal = lines.filter((l) => !tall(l));
   // Vertical text (manga, Japanese books): columns right to left.
   if (vertical.length > horizontal.length) {
-    return lines.sort((a, b) => (isVertical(a) && isVertical(b) ? b.x - a.x : rowOrder(a, b)));
+    return lines.sort((a, b) => (tall(a) && tall(b) ? b.x - a.x : rowOrder(a, b)));
   }
   return [...orderedBlock(horizontal, 0), ...vertical.sort((a, b) => b.x - a.x)];
 }
@@ -388,9 +401,14 @@ function median(values) {
   return sorted[sorted.length >> 1];
 }
 
+// English words of one or two letters, as lettering reads them alone on a line or beside a gap.
+const SHORT_WORDS = new Set('I A AH AM AN AS AT BE BY DO EH GO HA HE HI HM IF IN IS IT ME MY NO OF OH OK ON OR SO TO UH UM UP US WE YA YO'.split(' '));
+
 async function readLines(det, rec, work, ratio, margin) {
   let boxes = mergeLines(await detect(det, work, ratio));
   if (!boxes.length) boxes = [{ x: 0, y: 0, w: work.width, h: work.height }];
+  const rowHeights = boxes.filter((l) => l.h <= l.w * 1.5).map((l) => l.h).sort((a, b) => a - b);
+  const rowHeight = rowHeights.length >= 2 ? rowHeights[rowHeights.length >> 1] : 0;
   const lines = [];
   for (const b of boxes) {
     const p = Math.max(2, Math.min(b.w, b.h) * 0.12);
@@ -403,8 +421,17 @@ async function readLines(det, rec, work, ratio, margin) {
     // A sliver of a balloon's outline or tail at the crop's edge reads as junk such as "(cid:)": a box
     // narrower than tall, touching the side, read without confidence.
     const edgeNoise = b.w < b.h && (b.x <= work.width * 0.05 || b.x + b.w >= work.width * 0.95) && r.confidence < 0.9;
-    const iconLike = ([...t].length <= 2 && b.w < b.h * 2.2 && r.confidence < 0.9) || edgeNoise;
-    if (t && r.confidence >= 0.6 && !iconLike) lines.push({ text: r.text.trim(), x: b.x - margin, y: b.y - margin, w: b.w, h: b.h, confidence: r.confidence });
+    // A one- or two-letter word ("I", "A", "OK") the height of the other lines is lettering.
+    // At the crop's edge only beside the next word of its row, top and bottom in line with it:
+    // a sliver of the outline there reads as "I" too.
+    const besideWord = boxes.some((o) => o !== b && Math.abs(o.y - b.y) <= b.h * 0.25 && Math.abs(o.y + o.h - b.y - b.h) <= b.h * 0.25
+      && Math.max(o.x, b.x) - Math.min(o.x + o.w, b.x + b.w) <= b.h);
+    const letters = t.replace(/^[.,!?…]+|[.,!?…]+$/g, '');
+    const word = SHORT_WORDS.has(letters.toUpperCase()) && letters !== 'a' && t.length <= letters.length + 4 && rowHeight > 0 && b.h >= rowHeight * 0.6 && b.h <= rowHeight * 1.4
+      && (!edgeNoise || besideWord);
+    const iconLike = !word && (([...t].length <= 2 && b.w < b.h * 2.2 && r.confidence < 0.9) || edgeNoise);
+    // (Read less surely, too: "I..." comes back at about 0.5.)
+    if (t && r.confidence >= (word ? 0.4 : 0.6) && !iconLike) lines.push({ text: r.text.trim(), x: b.x - margin, y: b.y - margin, w: b.w, h: b.h, confidence: r.confidence });
   }
   return lines;
 }
