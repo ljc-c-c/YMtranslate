@@ -196,6 +196,6 @@
 "update.check_failed" = "Couldn't check for updates. Try again later.";
 "update.available %@" = "YMtranslate %@ is available";
 "update.how_to" = "Refresh the YMtranslate source in your signing app to install it, or open the download page.";
-"update.open_page" = "Open download page";
-"update.skip" = "Skip this version";
+"update.open_page" = "Download";
+"update.skip" = "Skip version";
 "update.later" = "Later";

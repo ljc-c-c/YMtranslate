@@ -1238,8 +1238,11 @@ struct SettingActionPillLabel: View {
 struct SettingActionButton: View {
     // MARK: Lifecycle
 
+    /// `help`: the full description shown on hover, when the label is the short verb (ui-standard
+    /// §4.4: two to four characters on the button, the rest in the tooltip).
     init(
         _ titleKey: LocalizedStringKey,
+        help: LocalizedStringKey? = nil,
         symbol: SFSymbol? = nil,
         role: SettingActionButtonRole = .secondary,
         isCompact: Bool = false,
@@ -1247,6 +1250,7 @@ struct SettingActionButton: View {
         action: @escaping () -> ()
     ) {
         self.title = Text(titleKey)
+        self.help = help
         self.symbol = symbol
         self.role = role
         self.isCompact = isCompact
@@ -1256,6 +1260,7 @@ struct SettingActionButton: View {
 
     init(
         title: Text,
+        help: LocalizedStringKey? = nil,
         symbol: SFSymbol? = nil,
         role: SettingActionButtonRole = .secondary,
         isCompact: Bool = false,
@@ -1263,6 +1268,7 @@ struct SettingActionButton: View {
         action: @escaping () -> ()
     ) {
         self.title = title
+        self.help = help
         self.symbol = symbol
         self.role = role
         self.isCompact = isCompact
@@ -1273,6 +1279,7 @@ struct SettingActionButton: View {
     // MARK: Internal
 
     let title: Text
+    var help: LocalizedStringKey?
     var symbol: SFSymbol?
     var role: SettingActionButtonRole = .secondary
     var isCompact = false
@@ -1290,6 +1297,7 @@ struct SettingActionButton: View {
             )
         }
         .buttonStyle(SettingPressButtonStyle())
+        .help(help.map { Text($0) } ?? Text(verbatim: ""))
     }
 }
 

@@ -73,7 +73,7 @@ struct PluginsSettingsPage: View {
                         }
                     }
                 }
-                SettingActionButton("plugin.install", symbol: .plus, isCompact: true) {
+                SettingActionButton("common.install_plugin", help: "plugin.install", symbol: .plus, isCompact: true) {
                     if let info = BobPluginInstallFlow.chooseAndInstall() {
                         selectedID = info.id
                     }

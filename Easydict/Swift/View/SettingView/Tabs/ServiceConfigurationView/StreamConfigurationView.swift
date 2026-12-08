@@ -883,7 +883,8 @@ struct AIToolConfigurationView: View {
                     .disabled(importSources.isEmpty)
 
                     SettingActionButton(
-                        "service.configuration.ai_tool.sync_to_all",
+                        "common.sync",
+                        help: "service.configuration.ai_tool.sync_to_all",
                         symbol: .arrowClockwise,
                         role: .tinted(.teal),
                         isCompact: true

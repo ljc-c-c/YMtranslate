@@ -76,8 +76,8 @@ const defaults = {
   pinnedWindowFadesOnHover: true,
   hideMainWindow: true,
   showGoogleQuickLink: true,
-  showEudicQuickLink: true,
-  showBingDictQuickLink: true,
+  showEudicQuickLink: false,
+  showBingDictQuickLink: false,
   showQuickActionButton: true,
   maxWindowHeightPercentage: 0.8,
 
@@ -305,6 +305,15 @@ class Store extends EventEmitter {
     if (!done.has('no-vocabulary')) {
       for (const k of ['enableVocabularyNotebook', 'vocabularyNotebookPath', 'enableAnki', 'ankiEndpoint', 'ankiDeck', 'ankiModel', 'ankiFrontField', 'ankiBackField', 'ankiFieldMappings', 'ankiPreviewService']) delete this.settings[k];
       done.add('no-vocabulary');
+    }
+    // 1.5.3: the query window titlebar matches the Mac's (Google only among the quick links).
+    // Eudic and Bing Dictionary were on by default; turn them off if both still are.
+    if (!done.has('titlebar-like-mac')) {
+      if (this.settings.showEudicQuickLink === true && this.settings.showBingDictQuickLink === true) {
+        this.settings.showEudicQuickLink = false;
+        this.settings.showBingDictQuickLink = false;
+      }
+      done.add('titlebar-like-mac');
     }
     if (!done.has('no-local-auto-save')) {
       delete this.settings.localAutoSave;

@@ -37,13 +37,22 @@ struct CodexManagedAccountView: View {
                             account.logout()
                         }
                     } else {
-                        SettingActionButton("service.codex_cli.managed.login", role: .primary(), isCompact: true) {
+                        SettingActionButton(
+                            "common.sign_in",
+                            help: "service.codex_cli.managed.login",
+                            role: .primary(),
+                            isCompact: true
+                        ) {
                             account.login(origin: origin)
                         }
                     }
                 }
                 if account.authorizationURL != nil {
-                    SettingActionButton("service.codex_cli.managed.reopen_browser", isCompact: true) {
+                    SettingActionButton(
+                        "common.reauthorize",
+                        help: "service.codex_cli.managed.reopen_browser",
+                        isCompact: true
+                    ) {
                         account.reopenBrowser()
                     }
                 }
@@ -52,7 +61,9 @@ struct CodexManagedAccountView: View {
                 }
             }
             if !component.isBusy, !account.isBusy {
-                SettingActionButton("service.codex_cli.managed.refresh", isCompact: true) { component.refresh() }
+                SettingActionButton("common.refresh", help: "service.codex_cli.managed.refresh", isCompact: true) {
+                    component.refresh()
+                }
             }
         }
         .task {
@@ -111,7 +122,12 @@ struct CodexManagedAccountView: View {
             } else if !account.isBusy {
                 switch component.state {
                 case .failed, .missing:
-                    SettingActionButton("service.codex_cli.component.download", role: .primary(), isCompact: true) {
+                    SettingActionButton(
+                        "common.download",
+                        help: "service.codex_cli.component.download",
+                        role: .primary(),
+                        isCompact: true
+                    ) {
                         component.download(origin: origin)
                     }
                 default:

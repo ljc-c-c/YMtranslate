@@ -169,10 +169,16 @@ struct ServiceListControls: View {
     var body: some View {
         // Standard S buttons (ui-standard §4), as on Windows: + add, − remove.
         HStack(spacing: 8) {
-            SettingActionButton("setting.service.add", symbol: .plus, isCompact: true) {
+            SettingActionButton("common.add", help: "setting.service.add", symbol: .plus, isCompact: true) {
                 isShowingAddServiceSheet = true
             }
-            SettingActionButton("setting.service.remove", symbol: .minus, role: .destructive, isCompact: true) {
+            SettingActionButton(
+                "common.remove",
+                help: "setting.service.remove",
+                symbol: .minus,
+                role: .destructive,
+                isCompact: true
+            ) {
                 viewModel.removeSelectedServices()
             }
             .disabled(!viewModel.canRemoveSelectedServices)

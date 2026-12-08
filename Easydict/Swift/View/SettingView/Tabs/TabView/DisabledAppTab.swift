@@ -156,7 +156,7 @@ struct DisabledAppTab: View {
     @ViewBuilder private var appList: some View {
         if disabledAppViewModel.appModelList.isEmpty {
             SettingEmptyState(glyph: .pageDisabled, tint: .red, title: "setting.disabled.empty") {
-                SettingActionButton("setting.disabled.add_app", role: .primary()) {
+                SettingActionButton("common.add", help: "setting.disabled.add_app", role: .primary()) {
                     disabledAppViewModel.isImporting.toggle()
                 }
             }
@@ -185,11 +185,12 @@ private struct ListToolbar: View {
         VStack(spacing: 0) {
             Divider()
             HStack(spacing: 10) {
-                SettingActionButton("setting.disabled.add_app", symbol: .plus, isCompact: true) {
+                SettingActionButton("common.add", help: "setting.disabled.add_app", symbol: .plus, isCompact: true) {
                     disabledAppViewModel.isImporting.toggle()
                 }
                 SettingActionButton(
-                    "setting.disabled.remove_app",
+                    "common.remove",
+                    help: "setting.disabled.remove_app",
                     symbol: .minus,
                     role: .destructive,
                     isCompact: true

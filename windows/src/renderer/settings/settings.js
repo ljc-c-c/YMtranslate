@@ -111,9 +111,10 @@
   // A text button from the shared .btn component (docs/design-docs/ui-standard.md §4): compact is
   // the S size, otherwise M. Roles map to the standard variants; colors come from the theme (the
   // old per-button tint gradients are gone), so `tint` is accepted and ignored.
-  function pill(title, onClick, { role = 'secondary', compact = false, icon } = {}) {
+  // `help`: the full description shown on hover when the label is the short verb (ui-standard §4.4).
+  function pill(title, onClick, { role = 'secondary', compact = false, icon, help } = {}) {
     const variant = { primary: ' primary', tinted: ' tinted', destructive: ' destructive', plain: ' plain' }[role] || '';
-    const el = h('button', { class: `btn${compact ? ' s' : ''}${variant}` }, icon ? h('span', { text: icon }) : null, h('span', { text: title }));
+    const el = h('button', { class: `btn${compact ? ' s' : ''}${variant}`, title: help || null }, icon ? h('span', { text: icon }) : null, h('span', { text: title }));
     el.addEventListener('click', (e) => { e.stopPropagation(); onClick(e); });
     return el;
   }

@@ -40,7 +40,7 @@
     const detail = h('div', { class: 'svc-detail' });
     const left = h('div', { class: 'svc-left' });
     const typeSeg = x.segmented(WINDOW_TYPES.map(([v, k, g, tint]) => ({ value: v, title: t(k), tint })), windowType, (v) => { windowType = v; selected = null; load(); }, { fill: true });
-    const addBtn = x.pill(t('win.service.add'), (e) => addMenu(e.currentTarget), { compact: true, icon: '+' });
+    const addBtn = x.pill(t('common.add'), (e) => addMenu(e.currentTarget), { compact: true, icon: '+', help: t('win.service.add') });
     const removeBtn = x.pill(t('win.service.remove'), () => remove(), { compact: true, role: 'destructive', icon: '−' });
     left.append(typeSeg, listEl, h('div', { class: 'svc-controls' }, addBtn, removeBtn));
     const root = h('div', { style: { display: 'flex', flex: '1', minHeight: '0' } }, left, detail);
@@ -165,17 +165,17 @@
         btns.append(x.pill(t('service.codex_cli.managed.cancel'), () => inv('codex:cancelInstall'), { compact: true }));
       } else if (!st.installed) {
         items.push(line(t('service.codex_cli.component.missing')));
-        btns.append(x.pill(t('service.codex_cli.component.download'), () => inv('codex:install').catch((e) => x.feedback('shortcutConflict', '', String(e.message).split(': ').pop())), { role: 'primary', compact: true }));
+        btns.append(x.pill(t('common.download'), () => inv('codex:install').catch((e) => x.feedback('shortcutConflict', '', String(e.message).split(': ').pop())), { role: 'primary', compact: true, help: t('service.codex_cli.component.download') }));
       } else if (st.authorizing) {
         items.push(line(t('service.codex_cli.managed.status.authorizing')));
-        btns.append(x.pill(t('service.codex_cli.managed.reopen_browser'), () => inv('codex:login'), { compact: true }), x.pill(t('service.codex_cli.managed.cancel'), () => inv('codex:cancelLogin'), { compact: true }));
+        btns.append(x.pill(t('common.reauthorize'), () => inv('codex:login'), { compact: true, help: t('service.codex_cli.managed.reopen_browser') }), x.pill(t('service.codex_cli.managed.cancel'), () => inv('codex:cancelLogin'), { compact: true }));
       } else if (st.loggedIn) {
         items.push(line('✓ ChatGPT', '#25A346'));
         btns.append(x.pill(t('service.codex_cli.managed.logout'), () => inv('codex:logout'), { compact: true, role: 'destructive' }));
       } else {
-        btns.append(x.pill(t('service.codex_cli.managed.login'), () => inv('codex:login'), { role: 'primary', compact: true }));
+        btns.append(x.pill(t('common.sign_in'), () => inv('codex:login'), { role: 'primary', compact: true, help: t('service.codex_cli.managed.login') }));
       }
-      btns.append(x.pill(t('service.codex_cli.managed.refresh'), draw, { compact: true }));
+      btns.append(x.pill(t('common.refresh'), draw, { compact: true, help: t('service.codex_cli.managed.refresh') }));
       box.replaceChildren(...items, btns);
     }
     draw();
@@ -338,12 +338,12 @@
           await inv('prompts:setModes', scope, modes.map((m) => (m.id === cur.id ? { ...d } : m)));
           x.feedback('updated', label(cur));
           draw();
-        }, { compact: true }) : x.pill(t('prompt_mode.action.delete'), async () => {
+        }, { compact: true }) : x.pill(t('common.delete'), async () => {
           await inv('prompts:setModes', scope, modes.filter((m) => m.id !== cur.id));
           await inv('prompts:setActive', scope, defaults[0].id);
           x.feedback('removed', label(cur));
           draw();
-        }, { compact: true, role: 'destructive' }));
+        }, { compact: true, role: 'destructive', help: t('prompt_mode.action.delete') }));
       rows.push(h('div', { class: 'form-row' }, h('label', { text: t('prompt_mode.field.name') }), nameInput));
       rows.push(h('div', { class: 'form-row' }, h('label', { text: 'System Prompt' }), sys));
       rows.push(h('div', { class: 'form-row' }, h('label', { text: t('prompt_mode.field.user_prompt') }), user));
@@ -438,7 +438,7 @@
         }
         return r;
       });
-      const addVision = h('div', { class: 'row-block' }, x.pill(t('service_page.ocr.add_vision'), () => visionSheet(null, draw), { compact: true, icon: '+' }));
+      const addVision = h('div', { class: 'row-block' }, x.pill(t('common.add_model'), () => visionSheet(null, draw), { compact: true, icon: '+', help: t('service_page.ocr.add_vision') }));
       // Local models: the general model ships with the app; the manga model downloads on demand.
       const modelRows = localModels.map((m) => {
         const ctl = h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } });
@@ -518,13 +518,13 @@
           catch (e) { x.feedback('shortcutConflict', '', String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '').slice(0, 120)); }
           finally { testBtn.disabled = false; }
         }, { compact: true, icon: '▶' });
-        const del = x.pill(t('service_page.tts.delete_custom'), async () => {
+        const del = x.pill(t('common.delete'), async () => {
           const cur = await inv('tts:profiles');
           await saveProfiles(cur.filter((q) => q.id !== p.id));
           if (S().ttsService === `CustomTTS#${p.id}`) await YM.setSetting('ttsService', 'system');
           x.feedback('removed', p.name || t('custom_tts.name'));
           draw();
-        }, { compact: true, role: 'destructive' });
+        }, { compact: true, role: 'destructive', help: t('service_page.tts.delete_custom') });
         return h('div', { style: { borderTop: i ? '1px solid var(--divider)' : '0', paddingTop: '4px' } },
           field('name', t('service_page.ocr.vision.name'), { placeholder: t('service_page.tts.profile_name', i + 1) }),
           field('endpoint', t('service_page.tts.endpoint'), { placeholder: 'https://api.openai.com/v1/audio/speech' }),
@@ -534,7 +534,7 @@
           field('speed', t('service_page.tts.speed'), { type: 'number', step: '0.05', min: '0.25', max: '4' }),
           h('div', { class: 'row-block', style: { display: 'flex', gap: '8px' } }, testBtn, del));
       });
-      const addBtn = x.pill(t('service_page.tts.add_custom'), async () => { await inv('tts:newProfile'); x.feedback('added', t('custom_tts.name')); draw(); }, { compact: true, icon: '+' });
+      const addBtn = x.pill(t('common.add'), async () => { await inv('tts:newProfile'); x.feedback('added', t('custom_tts.name')); draw(); }, { compact: true, icon: '+', help: t('service_page.tts.add_custom') });
 
       wrap.replaceChildren(
         x.card({ title: 'service_page.tts.header', order: 0, rows }),
@@ -666,7 +666,7 @@
   function pluginsPage() {
     const x = X();
     const listHolder = h('div', {});
-    const install = x.pill(t('plugin.install'), async () => { try { const info = await inv('plugins:install'); if (info) { x.feedback('added', info.name); draw(); } } catch (e) { x.feedback('shortcutConflict', t('plugin.install.failed'), e.message); } }, { role: 'primary', tint: 'pink', icon: '+' });
+    const install = x.pill(t('common.install_plugin'), async () => { try { const info = await inv('plugins:install'); if (info) { x.feedback('added', info.name); draw(); } } catch (e) { x.feedback('shortcutConflict', t('plugin.install.failed'), e.message); } }, { role: 'primary', tint: 'pink', icon: '+', help: t('plugin.install') });
     const pg = x.page('plugins', install, listHolder);
     pg.classList.add('drop-zone');
     pg.addEventListener('dragover', (e) => { e.preventDefault(); pg.classList.add('over'); });
@@ -755,7 +755,7 @@
   function disabledPage() {
     const x = X();
     const holder = h('div', {});
-    const add = x.pill(t('setting.disabled.add_app'), async (e) => {
+    const add = x.pill(t('common.add'), async (e) => {
       const anchor = e.currentTarget;
       const running = await inv('disabled:running');
       const items = [{ header: t('win.disabled.add_running') }, ...running.map((a) => ({ label: a.name, value: a.exe, hint: `${a.exe}.exe` })), { separator: true }, { label: `${t('win.disabled.exe')}…`, value: '__manual' }];
@@ -769,7 +769,7 @@
         x.feedback('added', name);
         draw();
       }, { align: 'right' });
-    }, { role: 'primary', tint: 'red', icon: '+' });
+    }, { role: 'primary', tint: 'red', icon: '+', help: t('setting.disabled.add_app') });
     const pg = x.page('disabledApps', add, holder);
     function draw() {
       const list = S().disabledApps;
@@ -830,7 +830,8 @@
         renderDomains();
         input.focus();
       }
-      const add = x.pill(t('win.manga.websites.add'), addDomain, { compact: true });
+      // Beside a 28 px field, so size M like the field (ui-standard §4.1: one size per row).
+      const add = x.pill(t('win.manga.websites.add'), addDomain);
       input.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' || event.isComposing) return;
         event.preventDefault();
@@ -846,17 +847,17 @@
       const extension = h('div', { class: 'row-block' },
         h('p', { text: t('win.manga.chrome.instructions') }),
         h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' } },
-          ...[['chrome', 'win.manga.chrome.open_chrome'], ['edge', 'win.manga.chrome.open_edge']].map(([browser, key]) =>
-            x.pill(t(key), async () => { if (!(await inv('manga:browser:extensions', browser))) x.feedback('error', t('win.manga.chrome.open_failed')); }, { compact: true }))),
-        x.pill(t('win.manga.chrome.folder'), () => inv('manga:chrome:folder'), { compact: true }),
+          ...[['chrome', 'win.manga.chrome.open_chrome', 'win.manga.chrome.chrome_short'], ['edge', 'win.manga.chrome.open_edge', 'win.manga.chrome.edge_short']].map(([browser, key, short]) =>
+            x.pill(t(short), async () => { if (!(await inv('manga:browser:extensions', browser))) x.feedback('error', t('win.manga.chrome.open_failed')); }, { compact: true, help: t(key) }))),
+        x.pill(t('win.manga.chrome.folder_short'), () => inv('manga:chrome:folder'), { compact: true, help: t('win.manga.chrome.folder') }),
         ' ',
-        x.pill(t('win.manga.chrome.pair'), async () => {
+        x.pill(t('win.manga.chrome.pair_short'), async () => {
           try {
             if (await inv('manga:chrome:pair')) x.feedback('updated', t('win.manga.chrome.copied'));
           } catch (error) {
             x.feedback('error', error.message);
           }
-        }, { compact: true }));
+        }, { compact: true, help: t('win.manga.chrome.pair') }));
       // First-run steps; folds away once read, and stays folded.
       const tutorialSteps = h('ol', { class: 'tutorial-steps' }, ...[1, 2, 3, 4, 5].map((n) => h('li', {}, h('span', { class: 'num', text: String(n) }), h('span', { text: t(`win.manga.tutorial.step${n}`) }))));
       const chevron = h('span', { class: 'tutorial-chevron', text: '›' });

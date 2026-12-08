@@ -41,7 +41,12 @@ struct OCRServicePage: View {
                         }
                     }
                 }
-                SettingActionButton("service_page.ocr.add_vision", symbol: .plus, isCompact: true) {
+                SettingActionButton(
+                    "common.add_model",
+                    help: "service_page.ocr.add_vision",
+                    symbol: .plus,
+                    isCompact: true
+                ) {
                     visionEditor = .add
                 }
             } header: {
@@ -95,7 +100,12 @@ struct OCRServicePage: View {
             }
 
             Section {
-                SettingActionButton("plugin.install", symbol: .puzzlepieceExtension, isCompact: true) {
+                SettingActionButton(
+                    "common.install_plugin",
+                    help: "plugin.install",
+                    symbol: .puzzlepieceExtension,
+                    isCompact: true
+                ) {
                     BobPluginInstallFlow.chooseAndInstall()
                 }
             } header: {

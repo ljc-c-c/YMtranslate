@@ -122,6 +122,7 @@
     resizeSoon();
   }
 
+  // Same buttons as the Mac titlebar: pin, quick links, quick actions, OCR history, settings.
   function buildTitlebar() {
     const s = S();
     const pin = iconBtn('pin', t('pin'), async () => { st.pinned = await ym.invoke('query:togglePin'); pin.classList.toggle('on', st.pinned); }, `pin${st.pinned ? ' on' : ''}`);
@@ -131,7 +132,6 @@
     if (s.showBingDictQuickLink) items.push(iconBtn('dict', t('win.open_in_bing'), () => openBing()));
     if (s.showQuickActionButton) items.push(iconBtn('sliders', t('show_setting_quick_link'), (e, b) => quickMenu(b)));
     if (s.showOCRMenuItems) items.push(iconBtn('scan', t('ocr_history.title'), () => ym.invoke('ocr-history:open')));
-    items.push(iconBtn('history', t('history.tab'), (e, b) => historyMenu(b)));
     items.push(iconBtn('gear', t('setting_general') === '通用' ? '设置' : 'Settings', () => ym.invoke('settings:open')));
     titlebar.replaceChildren(...items);
   }
@@ -439,12 +439,6 @@
       else if (v === '__settings') ym.invoke('settings:open');
       else YM.setSetting(v, !S()[v]);
     }, { align: 'right' });
-  }
-
-  async function historyMenu(anchor) {
-    const list = (await ym.invoke('history:list')).slice(0, 15);
-    const items = list.length ? list.map((r) => ({ value: r.text, label: r.text.length > 36 ? `${r.text.slice(0, 36)}…` : r.text })) : [{ value: '', label: t('win.history.empty'), disabled: true }];
-    YM.popupMenu(anchor, items, (v) => { if (v) { textarea.value = v; startQuery(v); } }, { align: 'right' });
   }
 
   // ---------------------------------------------------------------- input behaviour

@@ -54,10 +54,20 @@ struct TTSServicePage: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    SettingActionButton("service_page.tts.add_custom", symbol: .plus, isCompact: true) {
+                    SettingActionButton(
+                        "common.add",
+                        help: "service_page.tts.add_custom",
+                        symbol: .plus,
+                        isCompact: true
+                    ) {
                         addProfile()
                     }
-                    SettingActionButton("plugin.install", symbol: .puzzlepieceExtension, isCompact: true) {
+                    SettingActionButton(
+                        "common.install_plugin",
+                        help: "plugin.install",
+                        symbol: .puzzlepieceExtension,
+                        isCompact: true
+                    ) {
                         BobPluginInstallFlow.chooseAndInstall()
                     }
                 }
@@ -203,7 +213,8 @@ struct TTSServicePage: View {
             HStack {
                 Spacer()
                 SettingActionButton(
-                    "service_page.tts.delete_custom",
+                    "common.delete",
+                    help: "service_page.tts.delete_custom",
                     symbol: .trash,
                     role: .destructive,
                     isCompact: true

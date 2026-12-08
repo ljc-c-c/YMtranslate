@@ -219,17 +219,57 @@
 "zh": "搭配",
 "en": "Collocation"
 },
+"common.activate": {
+"zh": "启用",
+"en": "Use"
+},
+"common.add": {
+"zh": "添加",
+"en": "Add"
+},
+"common.add_model": {
+"zh": "添加模型",
+"en": "Add model"
+},
 "common.delete": {
 "zh": "删除",
 "en": "Delete"
+},
+"common.download": {
+"zh": "下载",
+"en": "Download"
 },
 "common.export": {
 "zh": "导出",
 "en": "Export"
 },
+"common.install_plugin": {
+"zh": "安装插件",
+"en": "Install plugin"
+},
 "common.query": {
 "zh": "查询",
 "en": "Query"
+},
+"common.reauthorize": {
+"zh": "重新授权",
+"en": "Reauthorize"
+},
+"common.refresh": {
+"zh": "刷新",
+"en": "Refresh"
+},
+"common.remove": {
+"zh": "移除",
+"en": "Remove"
+},
+"common.sign_in": {
+"zh": "登录",
+"en": "Sign in"
+},
+"common.sync": {
+"zh": "同步",
+"en": "Sync"
 },
 "content_type_mismatch_error": {
 "zh": "响应格式不匹配",

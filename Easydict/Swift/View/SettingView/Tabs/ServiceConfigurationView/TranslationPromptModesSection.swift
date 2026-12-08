@@ -192,7 +192,8 @@ struct TranslationPromptModesSection: View {
             HStack {
                 if currentEditingMode.id != TranslationPromptModeStore.activeModeID(for: scope) {
                     SettingActionButton(
-                        "prompt_mode.action.use_now",
+                        "common.activate",
+                        help: "prompt_mode.action.use_now",
                         symbol: .checkmark,
                         role: .tinted(.blue),
                         isCompact: true
@@ -215,7 +216,8 @@ struct TranslationPromptModesSection: View {
                     }
                 } else {
                     SettingActionButton(
-                        "prompt_mode.action.delete",
+                        "common.delete",
+                        help: "prompt_mode.action.delete",
                         symbol: .trash,
                         role: .destructive,
                         isCompact: true
