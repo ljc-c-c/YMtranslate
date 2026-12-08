@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v44';
+    const styleID = 'ym-reader-style-v45';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -3755,19 +3755,15 @@
         }
     }
 
-    /// Drops the visible pages' translations so the next request reads them again (the manga's
-    /// language was changed by hand).
-    function forgetVisiblePages() {
+    /// Drops every translation kept for this chapter, the pages read ahead in the background too, and
+    /// stops the background run: the manga's language was changed by hand, so each page is read again
+    /// in that language when it is shown.
+    function forgetTranslations() {
         if (!onPage() || !sessionOpen || capture) return 'stale';
-        const {pages, sections} = syncCachedTranslations();
-        for (const page of pages) {
-            pageRegions.delete(page.key);
-            originalPages.delete(page.key);
-        }
-        for (const page of sections) {
-            translatedSections.delete(page.section);
-            automaticallyAttempted.delete(page.section);
-            cancelledSections.delete(page.section);
+        clearBackground();
+        for (const states of [pageRegions, translatedSections, reviewedSections, automaticallyAttempted,
+            cancelledSections, pretranslationAttempted, pretranslationFailures, originalPages]) {
+            states.clear();
         }
         clearLayer();
         syncCachedTranslations();
@@ -3807,7 +3803,7 @@
     const bridge = {
         document: scope, styleID, readerActionV5: readerAction, showReader, begin, pages, chunk,
         presentLocated, progress, completeTranslation, captureState, pretranslationActive, setMangaDexPages,
-        status, finish, suspendReader, dispose, showModelMenu, takeModelChoice, setTheme, forgetVisiblePages,
+        status, finish, suspendReader, dispose, showModelMenu, takeModelChoice, setTheme, forgetTranslations,
         autoTurnState: () => autoTranslate
     };
     window.__ymMangaDex = bridge;

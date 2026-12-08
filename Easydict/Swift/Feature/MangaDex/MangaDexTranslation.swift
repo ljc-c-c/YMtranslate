@@ -518,8 +518,10 @@ final class MangaDexTranslation: NSObject {
               let selection = menu.selections[key] else { return }
         if case let .language(raw) = selection, Language(rawValue: raw) != Defaults[.mangaSourceLanguage] {
             select(selection)
-            // Translate the visible pages again in the chosen language, once this action has ended.
-            guard (try? await tab.call("forgetVisiblePages", "")) == "forgotten" else { return }
+            // Every kept translation (pages read ahead included) was read in the old language: drop
+            // them, stop the background run, and translate the visible pages again.
+            pretranslationTask?.cancel()
+            guard (try? await tab.call("forgetTranslations", "")) == "forgotten" else { return }
             Task { @MainActor [weak self] in await self?.handle(.translate, in: tab) }
             return
         }
