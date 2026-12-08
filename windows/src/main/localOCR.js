@@ -329,7 +329,10 @@ async function recognize(img) {
   if (Math.abs(full - native) > 0.05) {
     // A crop that reads nothing, or leaves whole rows of ink unread (lines the native pass missed),
     // gets the 960 px pass too; the reading that covers more of the ink wins.
-    const ink = inkRows(img);
+    // Only the columns the read lines span: an outline or tail beside them is no unread line.
+    const ink = lines.length
+      ? inkRows(img, Math.min(...lines.map((l) => l.x)), Math.max(...lines.map((l) => l.x + l.w)))
+      : inkRows(img);
     const missed = !lines.length || unreadRun(ink, lines) >= median(lines.map((l) => l.h)) * 0.4;
     if (missed) {
       const second = await readLines(det, rec, work, full, margin);
@@ -339,14 +342,15 @@ async function recognize(img) {
   return finishLines(lines, img);
 }
 
-// Rows of the image holding dark (lettering) pixels.
-function inkRows(img) {
+// Rows of the image holding dark (lettering) pixels, between columns `from` and `to`.
+function inkRows(img, from = 0, to = img.width) {
   const { data, width, height } = img;
   const rows = new Uint8Array(height);
-  const need = Math.max(2, Math.round(width * 0.01));
+  const left = Math.max(0, Math.floor(from)); const right = Math.min(width, Math.ceil(to));
+  const need = Math.max(2, Math.round((right - left) * 0.01));
   for (let y = 0; y < height; y += 1) {
     let dark = 0;
-    for (let x = 0, i = y * width * 4; x < width; x += 1, i += 4) {
+    for (let x = left, i = (y * width + left) * 4; x < right; x += 1, i += 4) {
       if (data[i] + data[i + 1] + data[i + 2] < 330 && (dark += 1) >= need) break;
     }
     rows[y] = dark >= need ? 1 : 0;

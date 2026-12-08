@@ -80,7 +80,10 @@ final class LocalOCREngine {
         let lines = try readLines(in: work, ratio: native, detector: detector, session: session, characters: characters)
         let full = 960 / longSide
         guard abs(full - native) > 0.05 else { return lines.map(\.text) }
-        let ink = Self.inkRows(work)
+        // Only the columns the read lines span: an outline or tail beside them is no unread line.
+        let span = lines.map(\.box).reduce(CGRect.null) { $0.union($1) }
+        let ink = span.isNull ? Self.inkRows(work)
+            : Self.inkRows(work, from: Int(span.minX), to: Int(span.maxX.rounded(.up)))
         let heights = lines.map(\.box.height).sorted()
         let missed = lines.isEmpty || Self
             .unreadRun(ink, lines.map(\.box)) >= (heights.isEmpty ? 0 : heights[heights.count / 2]) * 0.4
@@ -99,14 +102,16 @@ final class LocalOCREngine {
     private var cachedGeneralDetector: EZOnnxSession?
     private var cachedGeneralCharacters: [String]?
 
-    /// Rows of the image holding dark (lettering) pixels.
-    private static func inkRows(_ image: CGImage) -> [Bool] {
+    /// Rows of the image holding dark (lettering) pixels, between columns `from` and `to`.
+    private static func inkRows(_ image: CGImage, from: Int = 0, to: Int = .max) -> [Bool] {
         let width = image.width, height = image.height
         let pixels = rgbaPixels(image, width: width, height: height)
-        let need = max(2, Int((Double(width) * 0.01).rounded()))
+        let left = max(0, from), right = min(width, to)
+        guard left < right else { return [Bool](repeating: false, count: height) }
+        let need = max(2, Int((Double(right - left) * 0.01).rounded()))
         return (0 ..< height).map { row in
             var dark = 0
-            for column in 0 ..< width {
+            for column in left ..< right {
                 let index = (row * width + column) * 4
                 if Int(pixels[index]) + Int(pixels[index + 1]) + Int(pixels[index + 2]) < 330 {
                     dark += 1

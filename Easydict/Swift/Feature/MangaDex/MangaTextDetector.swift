@@ -109,7 +109,11 @@ struct MangaTextDetector {
     private let padding = 12
 
     private func comicRegions(in image: CGImage, blocks: [CGRect], model: BubblePop?) throws -> [MangaTextRegion] {
-        let bubbles = try MangaBubbleDetector().bubbles(in: image, model: model, lines: blocks, splitConnected: true)
+        // One line scan for the page, shared by the bubbles and the captions outside them.
+        let scanned = (try? textLines(in: image)) ?? []
+        let bubbles = try MangaBubbleDetector().bubbles(
+            in: image, model: model, lines: blocks, splitConnected: true, pageLines: scanned
+        )
         let canvas = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         // Two caption boxes side by side (overlapping like steps) can come back as one block.
         var pageLines: [CGRect]?
@@ -117,7 +121,7 @@ struct MangaTextDetector {
             let inBubble = coversBubble(normalized(block, in: canvas), bubbles: bubbles)
             guard !inBubble, block.width > block.height * 0.6,
                   block.width * block.height > canvas.width * canvas.height * 0.01 else { return [block] }
-            if pageLines == nil { pageLines = ((try? textLines(in: image)) ?? []).filter { $0.height >= 8 } }
+            if pageLines == nil { pageLines = scanned.filter { $0.height >= 8 } }
             let captions = CaptionSplitter.split(block, lines: pageLines ?? [], in: image)
             return captions.count > 1 ? captions : splitColumns(block, lines: pageLines ?? [])
         }

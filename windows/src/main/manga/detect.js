@@ -906,15 +906,21 @@ function splitColumns(block, pageLines) {
 }
 
 // MangaTextDetector.regions
-async function regions(img, { detectLines } = {}) {
+async function regions(img, { detectLines: findLines } = {}) {
   const { comic: c, bubble: b } = await models();
   const W = img.width; const H = img.height;
   const page = R(0, 0, W, H);
   const norm = (r) => R(r.x / W, r.y / H, r.w / W, r.h / H);
-  let mask = null;
-  try { mask = await bubbleMask(b, img); } catch { mask = null; }
-  let blocks = [];
-  try { blocks = await comicBlocks(c, img); } catch { blocks = []; }
+  // The page's line scan is shared by the bubbles and the captions outside them: run it once.
+  // (The scans are not run side by side: each model already uses every core.)
+  let pageScan = null;
+  const detectLines = findLines && ((image) => {
+    if (image !== img) return findLines(image);
+    pageScan ??= Promise.resolve(findLines(img)).catch(() => []);
+    return pageScan;
+  });
+  const mask = await bubbleMask(b, img).catch(() => null);
+  const blocks = await comicBlocks(c, img).catch(() => []);
   if (blocks.length) {
     const found = await bubbles(img, mask, blocks, { splitConnected: true, detectLines });
     let pageLines = null;

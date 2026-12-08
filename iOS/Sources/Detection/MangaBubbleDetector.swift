@@ -76,9 +76,12 @@ struct MangaBubbleDetector {
         in original: CGImage,
         model: BubblePop? = BubblePop.bundled,
         lines: [CGRect],
-        splitConnected: Bool = false
+        splitConnected: Bool = false,
+        pageLines scanned: [CGRect]? = nil
     ) throws
         -> [MangaTextRegion] {
+        // The page's text lines from the line detector: given by the caller when it needs them too.
+        let scanLines = { scanned ?? ((try? MangaTextDetector().textLines(in: original)) ?? []) }
         var bubbles: [MangaTextRegion] = []
         let width = CGFloat(original.width), height = CGFloat(original.height)
         let normalize = { (line: CGRect) in
@@ -98,8 +101,7 @@ struct MangaBubbleDetector {
                 // masks.
                 let blocksInside = boxesInside(strips: strips, boxes: blocks).count
                 if refinedLines == nil, splitConnected {
-                    let detected = ((try? MangaTextDetector().textLines(in: original)) ?? [])
-                        .filter { $0.width >= 8 && $0.height >= 8 }
+                    let detected = scanLines().filter { $0.width >= 8 && $0.height >= 8 }
                     pageLines = detected
                     refinedLines = detected.map { raster.pixelRect(for: normalize($0)) }
                 }
@@ -158,7 +160,7 @@ struct MangaBubbleDetector {
                 if !seededPieces.isEmpty, seededPieces.count == seeded.count { return seededPieces }
                 let sides = splitBubble(strips: strips, around: blocks, lines: refinedLines ?? [])
                 if !sides.isEmpty, refinedLines == nil {
-                    let detected = (try? MangaTextDetector().textLines(in: original)) ?? []
+                    let detected = scanLines()
                     refinedLines = detected.map { raster.pixelRect(for: normalize($0)) }
                 }
                 let pieces = sides.compactMap { part -> MangaTextRegion? in
