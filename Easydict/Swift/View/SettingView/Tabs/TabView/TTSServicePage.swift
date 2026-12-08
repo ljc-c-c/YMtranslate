@@ -4,6 +4,7 @@
 
 import AVFoundation
 import Defaults
+import SFSafeSymbols
 import SwiftUI
 
 // MARK: - TTSServicePage
@@ -52,15 +53,13 @@ struct TTSServicePage: View {
                         selectedID = plugin.serviceID
                     }
                 }
-                Button {
-                    addProfile()
-                } label: {
-                    Label("service_page.tts.add_custom", systemImage: "plus.circle")
-                }
-                Button {
-                    BobPluginInstallFlow.chooseAndInstall()
-                } label: {
-                    Label("plugin.install", systemImage: "puzzlepiece.extension")
+                HStack(spacing: 8) {
+                    SettingActionButton("service_page.tts.add_custom", symbol: .plus, isCompact: true) {
+                        addProfile()
+                    }
+                    SettingActionButton("plugin.install", symbol: .puzzlepieceExtension, isCompact: true) {
+                        BobPluginInstallFlow.chooseAndInstall()
+                    }
                 }
             } header: {
                 Text("service_page.tts.custom_section")
@@ -148,15 +147,11 @@ struct TTSServicePage: View {
         Section {
             HStack(spacing: 10) {
                 TextField("service_page.tts.preview_text", text: $previewText)
-                Button {
+                SettingActionButton(
+                    "service_page.tts.preview", symbol: .playFill, role: .tinted(), isCompact: true,
+                    isLoading: previewPlayer.isLoading
+                ) {
                     previewPlayer.play(previewText, serviceID: selectedID)
-                } label: {
-                    if previewPlayer.isLoading {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Label("service_page.tts.preview", systemImage: "play.fill")
-                    }
                 }
                 .disabled(previewPlayer.isLoading || previewText.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -207,10 +202,13 @@ struct TTSServicePage: View {
             }
             HStack {
                 Spacer()
-                Button(role: .destructive) {
+                SettingActionButton(
+                    "service_page.tts.delete_custom",
+                    symbol: .trash,
+                    role: .destructive,
+                    isCompact: true
+                ) {
                     deleteProfile(at: index)
-                } label: {
-                    Label("service_page.tts.delete_custom", systemImage: "trash")
                 }
             }
         } header: {

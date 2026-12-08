@@ -185,18 +185,19 @@ private struct ListToolbar: View {
         VStack(spacing: 0) {
             Divider()
             HStack(spacing: 10) {
-                Button {
+                SettingActionButton("setting.disabled.add_app", symbol: .plus, isCompact: true) {
                     disabledAppViewModel.isImporting.toggle()
-                } label: {
-                    Label("setting.disabled.add_app", systemSymbol: .plus)
                 }
-                Button {
+                SettingActionButton(
+                    "setting.disabled.remove_app",
+                    symbol: .minus,
+                    role: .destructive,
+                    isCompact: true
+                ) {
                     withAnimation(SettingMotion.spring) {
                         disabledAppViewModel.removeDisabledApp()
                     }
                     feedback?.show(.removed, title: Text("disabled_app_list"))
-                } label: {
-                    Label("setting.disabled.remove_app", systemSymbol: .minus)
                 }
                 .disabled(disabledAppViewModel.selectedAppModels.isEmpty)
                 Spacer()

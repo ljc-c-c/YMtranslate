@@ -123,13 +123,9 @@ struct FavoritesTab: View {
 
             SettingSearchField(prompt: "setting.favorites.search", text: $searchText)
 
-            Button {
+            SettingIconButton(.trash, help: headerTitleKey, size: .medium, isDestructive: true) {
                 clearAllRecords()
-            } label: {
-                Label("common.delete", systemSymbol: .trash)
-                    .labelStyle(.iconOnly)
             }
-            .help(Text(headerTitleKey))
             .disabled(currentRecords.isEmpty)
 
             Menu {
@@ -322,11 +318,8 @@ struct QueryRecordRow: View {
             }
             Spacer()
             HStack(spacing: 12) {
-                Button {
+                SettingActionButton("common.query", symbol: .magnifyingglass, isCompact: true) {
                     performQuery()
-                } label: {
-                    Label("common.query", systemImage: "magnifyingglass")
-                        .labelStyle(.titleAndIcon)
                 }
 
                 SettingIconButton(.trash, help: "common.delete", isDestructive: true) {

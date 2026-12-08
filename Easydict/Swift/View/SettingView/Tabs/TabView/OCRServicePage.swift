@@ -41,10 +41,8 @@ struct OCRServicePage: View {
                         }
                     }
                 }
-                Button {
+                SettingActionButton("service_page.ocr.add_vision", symbol: .plus, isCompact: true) {
                     visionEditor = .add
-                } label: {
-                    Label("service_page.ocr.add_vision", systemSymbol: .plusCircle)
                 }
             } header: {
                 Text("service_page.ocr.header")
@@ -97,10 +95,8 @@ struct OCRServicePage: View {
             }
 
             Section {
-                Button {
+                SettingActionButton("plugin.install", symbol: .puzzlepieceExtension, isCompact: true) {
                     BobPluginInstallFlow.chooseAndInstall()
-                } label: {
-                    Label("plugin.install", systemImage: "puzzlepiece.extension")
                 }
             } header: {
                 Text("service_page.add.header")
@@ -226,16 +222,16 @@ private struct LocalOCRModelRow: View {
     @ViewBuilder private var controls: some View {
         switch state {
         case .failed, .notDownloaded:
-            Button {
+            SettingActionButton(
+                title: Text(verbatim: String(
+                    format: String(localized: "local_ocr.download %@"),
+                    ByteCountFormatter.string(fromByteCount: model.totalSize, countStyle: .file)
+                )),
+                symbol: .arrowDownCircle,
+                role: .primary(),
+                isCompact: true
+            ) {
                 store.download(model)
-            } label: {
-                Label(
-                    String(
-                        format: String(localized: "local_ocr.download %@"),
-                        ByteCountFormatter.string(fromByteCount: model.totalSize, countStyle: .file)
-                    ),
-                    systemImage: "arrow.down.circle"
-                )
             }
             .disabled(!EZOnnxSession.isRuntimeAvailable())
         case let .downloading(progress):
@@ -265,11 +261,8 @@ private struct LocalOCRModelRow: View {
                 Label("local_ocr.downloaded", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .font(.footnote)
-                Button(role: .destructive) {
+                SettingActionButton("local_ocr.delete", role: .destructive, isCompact: true) {
                     showDeleteConfirm = true
-                } label: {
-                    Text("local_ocr.delete")
-                        .foregroundStyle(.red)
                 }
             }
         }

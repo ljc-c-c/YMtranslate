@@ -167,16 +167,16 @@ struct ServiceListControls: View {
     // MARK: Internal
 
     var body: some View {
-        ServiceListControl(
-            canRemove: viewModel.canRemoveSelectedServices,
-            addAction: {
+        // Standard S buttons (ui-standard §4), as on Windows: + add, − remove.
+        HStack(spacing: 8) {
+            SettingActionButton("setting.service.add", symbol: .plus, isCompact: true) {
                 isShowingAddServiceSheet = true
-            },
-            removeAction: {
+            }
+            SettingActionButton("setting.service.remove", symbol: .minus, role: .destructive, isCompact: true) {
                 viewModel.removeSelectedServices()
             }
-        )
-        .frame(width: 112, height: 24)
+            .disabled(!viewModel.canRemoveSelectedServices)
+        }
         .sheet(isPresented: $isShowingAddServiceSheet) {
             AddServiceSheet()
                 .environmentObject(viewModel)
@@ -188,68 +188,6 @@ struct ServiceListControls: View {
     @State private var isShowingAddServiceSheet = false
 
     @EnvironmentObject private var viewModel: ServiceTabViewModel
-}
-
-// MARK: - ServiceListControl
-
-private struct ServiceListControl: NSViewRepresentable {
-    final class Coordinator: NSObject {
-        // MARK: Lifecycle
-
-        init(addAction: @escaping () -> (), removeAction: @escaping () -> ()) {
-            self.addAction = addAction
-            self.removeAction = removeAction
-        }
-
-        // MARK: Internal
-
-        var addAction: () -> ()
-        var removeAction: () -> ()
-
-        @objc
-        func selectSegment(_ sender: NSSegmentedControl) {
-            switch sender.selectedSegment {
-            case 0:
-                addAction()
-            case 1:
-                removeAction()
-            default:
-                break
-            }
-            sender.selectedSegment = -1
-        }
-    }
-
-    let canRemove: Bool
-    let addAction: () -> ()
-    let removeAction: () -> ()
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(addAction: addAction, removeAction: removeAction)
-    }
-
-    func makeNSView(context: Context) -> NSSegmentedControl {
-        let control = NSSegmentedControl()
-        control.segmentCount = 2
-        control.segmentStyle = .smallSquare
-        control.trackingMode = .momentary
-        control.controlSize = .small
-        control.target = context.coordinator
-        control.action = #selector(Coordinator.selectSegment(_:))
-        control.setImage(NSImage(systemSymbol: .plus), forSegment: 0)
-        control.setImage(NSImage(systemSymbol: .minus), forSegment: 1)
-        control.setWidth(55, forSegment: 0)
-        control.setWidth(55, forSegment: 1)
-        control.setToolTip(String(localized: "setting.service.add"), forSegment: 0)
-        control.setToolTip(String(localized: "setting.service.remove"), forSegment: 1)
-        return control
-    }
-
-    func updateNSView(_ control: NSSegmentedControl, context: Context) {
-        context.coordinator.addAction = addAction
-        context.coordinator.removeAction = removeAction
-        control.setEnabled(canRemove, forSegment: 1)
-    }
 }
 
 // MARK: - AddServiceSheet

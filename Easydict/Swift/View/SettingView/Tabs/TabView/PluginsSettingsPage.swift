@@ -3,6 +3,7 @@
 //
 
 import AppKit
+import SFSafeSymbols
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -72,12 +73,10 @@ struct PluginsSettingsPage: View {
                         }
                     }
                 }
-                Button {
+                SettingActionButton("plugin.install", symbol: .plus, isCompact: true) {
                     if let info = BobPluginInstallFlow.chooseAndInstall() {
                         selectedID = info.id
                     }
-                } label: {
-                    Label("plugin.install", systemImage: "plus.circle")
                 }
             } header: {
                 Text("plugin.page.installed")
@@ -178,14 +177,10 @@ struct BobPluginDetailView: View {
 
         Section {
             HStack(spacing: 12) {
-                Button {
+                SettingActionButton(
+                    "plugin.validate", symbol: .checkmarkShield, isCompact: true, isLoading: isValidating
+                ) {
                     validate()
-                } label: {
-                    if isValidating {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Label("plugin.validate", systemImage: "checkmark.shield")
-                    }
                 }
                 .disabled(isValidating)
 
@@ -199,10 +194,8 @@ struct BobPluginDetailView: View {
 
                 Spacer()
 
-                Button(role: .destructive) {
+                SettingActionButton("plugin.uninstall", symbol: .trash, role: .destructive, isCompact: true) {
                     showUninstallConfirm = true
-                } label: {
-                    Label("plugin.uninstall", systemImage: "trash")
                 }
             }
         }
