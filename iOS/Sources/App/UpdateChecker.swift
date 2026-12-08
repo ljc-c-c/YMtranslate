@@ -4,7 +4,8 @@
 //
 //  The app is signed by its user (全能签, 轻松签, Sideloadly …), so it cannot replace itself the
 //  way the Mac and Windows apps do. Once a day it asks GitHub for the latest release and, when it is
-//  newer, says so; the signing tool installs it (its software source lists the same release).
+//  newer, says so; the signing tool installs it from its software source (which lists the same
+//  release), so the prompt's first button copies that source's address.
 //
 
 import SwiftUI
@@ -121,6 +122,13 @@ struct UpdatePrompt: ViewModifier {
             isPresented: Binding(get: { checker.offered != nil }, set: { if !$0 { checker.offered = nil } }),
             presenting: checker.offered
         ) { release in
+            // The signing app installs the update from its software source; the download page is the
+            // fallback for a source not added yet.
+            Button(String(localized: "update.copy_source_short")) {
+                UIPasteboard.general.string = UpdateChecker.sourceAddress
+                Toast.show(String(localized: "update.source_copied"))
+                checker.offered = nil
+            }
             Button(String(localized: "update.open_page")) {
                 UIApplication.shared.open(release.page)
                 checker.offered = nil

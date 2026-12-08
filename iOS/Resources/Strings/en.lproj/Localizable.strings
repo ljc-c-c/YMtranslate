@@ -195,7 +195,8 @@
 "update.latest %@" = "You're up to date (%@)";
 "update.check_failed" = "Couldn't check for updates. Try again later.";
 "update.available %@" = "YMtranslate %@ is available";
-"update.how_to" = "Refresh the YMtranslate source in your signing app to install it, or open the download page.";
+"update.how_to" = "Refresh the YMtranslate source in your signing app (ESign, 全能签 …) to install it. No source yet? Tap Copy Source and add it there, or open the download page.";
+"update.copy_source_short" = "Copy Source";
 "update.open_page" = "Download";
 "update.skip" = "Skip version";
 "update.later" = "Later";
