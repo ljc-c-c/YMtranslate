@@ -87,6 +87,8 @@ final class MangaDexTranslation: NSObject {
     private var wakeReaderWatcher: (() -> ())? // ends ReaderTab.waitForBrowserInFront early
     private var pretranslationTask: Task<(), Never>?
     private var readerModels: MangaTextDetector.Models?
+    /// The language the last page was read as, shown beside "detect automatically" in the OCR menu.
+    private var detectedLanguage: Language?
     private var themeSyncTask: Task<(), Never>?
     private var themeObservers: Set<AnyCancellable> = []
     private var nextAutomaticCheck: ContinuousClock.Instant = .now
@@ -482,6 +484,16 @@ final class MangaDexTranslation: NSObject {
             for (index, option) in Self.readerOCROptions.enumerated() {
                 add(option.title, .ocr(option.id), currentID == option.id, false, index == 0)
             }
+            // The manga's language: detected, or set by hand when detection gets it wrong.
+            let chosen = Defaults[.mangaSourceLanguage]
+            add(String(localized: "mangadex.translation.source_language"), nil, false, false, true)
+            let auto = detectedLanguage.map {
+                String(localized: "mangadex.translation.source_auto_detected \($0.localizedName)")
+            } ?? String(localized: "mangadex.translation.source_auto")
+            add(auto, .language(Language.auto.rawValue), chosen == .auto, true, false)
+            for language in MangaSourceLanguage.options {
+                add(language.localizedName, .language(language.rawValue), chosen == language, true, false)
+            }
         } else {
             let currentID = Defaults[.mangaTranslationServiceID]
             add(
@@ -504,6 +516,13 @@ final class MangaDexTranslation: NSObject {
         modelMenu = nil
         guard let key = try? await tab.call("takeModelChoice", menu.token),
               let selection = menu.selections[key] else { return }
+        if case let .language(raw) = selection, Language(rawValue: raw) != Defaults[.mangaSourceLanguage] {
+            select(selection)
+            // Translate the visible pages again in the chosen language, once this action has ended.
+            guard (try? await tab.call("forgetVisiblePages", "")) == "forgotten" else { return }
+            Task { @MainActor [weak self] in await self?.handle(.translate, in: tab) }
+            return
+        }
         select(selection)
     }
 
@@ -552,6 +571,8 @@ final class MangaDexTranslation: NSObject {
         case let .translation(service, model):
             if !service.isEmpty { Defaults[.mangaTranslationModelIDs][service] = model }
             Defaults[.mangaTranslationServiceID] = service
+        case let .language(raw):
+            Defaults[.mangaSourceLanguage] = Language(rawValue: raw)
         }
     }
 
@@ -738,7 +759,12 @@ final class MangaDexTranslation: NSObject {
             "MangaDex timing: \(quiet ? "background" : "visible") \(regions.count) regions in \(Self.milliseconds(since: started)) ms with \(settings.translators.count) slots; \(timing.summary)"
         )
         let failure = batch.failure
-        guard batch.translatedCount > 0 else { throw failure ?? .noBubbles }
+        if MangaSourceLanguage.chosen == nil, let detected = settings.languages.top { detectedLanguage = detected }
+        guard batch.translatedCount > 0 else {
+            // Read as the target language, every bubble was skipped: say so, so the language can be set.
+            if failure == nil, settings.languages.top == settings.targetLanguage { throw ReaderError.sameLanguage }
+            throw failure ?? .noBubbles
+        }
         try Task.checkCancellation()
         let display = try await tab.call("completeTranslation", token)
         switch display {
@@ -749,6 +775,8 @@ final class MangaDexTranslation: NSObject {
                 notice = ReaderError.deepLRateLimited.localizedDescription
             } else if failure != nil || display == "renderedPartial" {
                 notice = String(localized: "mangadex.translation.partial")
+            } else if let language = MangaSourceLanguage.chosen ?? settings.languages.top {
+                notice = String(localized: "mangadex.review.finished_language \(language.localizedName)")
             } else {
                 notice = String(localized: "mangadex.review.finished")
             }
@@ -968,7 +996,7 @@ private struct TranslationSettings {
         }
         self.translators = Array(translators.prefix(max(1, regionCount)))
         self.ocr = ocr
-        self.source = Defaults[.queryFromLanguage]
+        self.source = MangaSourceLanguage.effective
         self.target = Defaults[.queryToLanguage]
     }
 
@@ -978,6 +1006,10 @@ private struct TranslationSettings {
     static let batchLimit = 4
 
     let translators: [QueryService]
+    /// What the bubbles were read as, for the "done" notice and the OCR menu.
+    let languages = LanguageTally()
+
+    var targetLanguage: Language { target }
 
     var usesLocalOCR: Bool {
         ocr is AppleService || ocr is LocalOCRService
@@ -1045,6 +1077,7 @@ private struct TranslationSettings {
             model.detectedLanguage = result.from == .auto
                 ? AppleLanguageDetector().detectLanguage(text: text) : result.from
         }
+        languages.add(model.queryFromLanguage)
         guard model.queryFromLanguage != model.queryTargetLanguage else { return nil }
         return model
     }
@@ -1223,42 +1256,6 @@ private struct ModelMenuRequest: Encodable {
     let token: String
     let action: String
     let items: [ModelMenuItem]
-}
-
-// MARK: - ModelMenuItem
-
-private struct ModelMenuItem: Encodable {
-    let key: String
-    let title: String
-    let checked: Bool
-    let enabled: Bool
-    let indent: Bool
-    let separator: Bool
-}
-
-// MARK: - ModelSelection
-
-private enum ModelSelection {
-    case ocr(String)
-    case translation(service: String, model: String?)
-}
-
-// MARK: - ReaderRequest
-
-private struct ReaderRequest: Encodable {
-    let token: String
-    let route: String
-    let manual: Bool
-    let automatic: Bool
-    let pretranslation: Bool
-}
-
-// MARK: - ReaderFinish
-
-private struct ReaderFinish: Encodable {
-    let token: String
-    let cancelled: Bool
-    let pause: Bool
 }
 
 // MARK: - ReaderProgress

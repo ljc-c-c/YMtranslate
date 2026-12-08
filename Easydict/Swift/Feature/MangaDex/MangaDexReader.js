@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v43';
+    const styleID = 'ym-reader-style-v44';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -3755,6 +3755,25 @@
         }
     }
 
+    /// Drops the visible pages' translations so the next request reads them again (the manga's
+    /// language was changed by hand).
+    function forgetVisiblePages() {
+        if (!onPage() || !sessionOpen || capture) return 'stale';
+        const {pages, sections} = syncCachedTranslations();
+        for (const page of pages) {
+            pageRegions.delete(page.key);
+            originalPages.delete(page.key);
+        }
+        for (const page of sections) {
+            translatedSections.delete(page.section);
+            automaticallyAttempted.delete(page.section);
+            cancelledSections.delete(page.section);
+        }
+        clearLayer();
+        syncCachedTranslations();
+        return 'forgotten';
+    }
+
     function suspendReader() {
         sessionOpen = false;
         clearBackground();
@@ -3788,7 +3807,7 @@
     const bridge = {
         document: scope, styleID, readerActionV5: readerAction, showReader, begin, pages, chunk,
         presentLocated, progress, completeTranslation, captureState, pretranslationActive, setMangaDexPages,
-        status, finish, suspendReader, dispose, showModelMenu, takeModelChoice, setTheme,
+        status, finish, suspendReader, dispose, showModelMenu, takeModelChoice, setTheme, forgetVisiblePages,
         autoTurnState: () => autoTranslate
     };
     window.__ymMangaDex = bridge;

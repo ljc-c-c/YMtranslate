@@ -10,7 +10,7 @@ import Foundation
 enum ReaderError: LocalizedError {
     case wrongPage, browser, chromeJavaScriptDisabled, automationDenied, noImages, noTranslator,
          noBubbles, pageChanged, cancelled, service, bubbleDetectionFailed, noOCRText, ocrFailed, translationFailed,
-         ocrUnavailable, translatorUnavailable, promptUnavailable, deepLRateLimited
+         ocrUnavailable, translatorUnavailable, promptUnavailable, deepLRateLimited, sameLanguage
 
     // MARK: Internal
 
@@ -34,6 +34,7 @@ enum ReaderError: LocalizedError {
         case .translatorUnavailable: String(localized: "mangadex.translation.translator_unavailable")
         case .promptUnavailable: String(localized: "mangadex.translation.prompt_unavailable")
         case .deepLRateLimited: String(localized: "service.deepl.error.rate_limited")
+        case .sameLanguage: String(localized: "mangadex.translation.same_language")
         }
     }
 }
@@ -81,4 +82,42 @@ struct ReaderArea: Codable {
         else { return nil }
         return CGRect(x: x, y: y, width: width, height: height).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
     }
+}
+
+// MARK: - ModelMenuItem
+
+struct ModelMenuItem: Encodable {
+    let key: String
+    let title: String
+    let checked: Bool
+    let enabled: Bool
+    let indent: Bool
+    let separator: Bool
+}
+
+// MARK: - ModelSelection
+
+enum ModelSelection {
+    case ocr(String)
+    case translation(service: String, model: String?)
+    /// The manga's language for OCR and translation (`Language.rawValue`; "auto" detects it).
+    case language(String)
+}
+
+// MARK: - ReaderRequest
+
+struct ReaderRequest: Encodable {
+    let token: String
+    let route: String
+    let manual: Bool
+    let automatic: Bool
+    let pretranslation: Bool
+}
+
+// MARK: - ReaderFinish
+
+struct ReaderFinish: Encodable {
+    let token: String
+    let cancelled: Bool
+    let pause: Bool
 }
