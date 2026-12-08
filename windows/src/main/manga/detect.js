@@ -612,6 +612,57 @@ function narrationRegion(img, lines) {
   return { crop: preparedOCRImage(clean || raw), fallbackCrop: clean ? preparedOCRImage(raw) : null, textArea: n, masks: [n], kind: heading ? 'heading' : 'narration' };
 }
 
+// Two caption boxes that touch or overlap like steps: each one's text is centred in its own box, and
+// the line detector joins the rows they share into one long line ("ACCORDING TO THE COMING OVER TO").
+// The rows that belong to one caption only show where the border runs; each joined row is cut at its
+// word gap nearest that border. Anything less clear-cut keeps the block whole.
+function inkGaps(img, line) {
+  const r = inter(integral(line), R(0, 0, img.width, img.height));
+  const gaps = [];
+  let start = -1;
+  for (let x = r.x; x <= maxX(r); x += 1) {
+    let ink = false;
+    if (x < maxX(r)) {
+      for (let y = r.y; y < maxY(r) && !ink; y += 1) {
+        const i = (y * img.width + x) * 4;
+        ink = img.data[i] * 0.114 + img.data[i + 1] * 0.587 + img.data[i + 2] * 0.299 < 110;
+      }
+    }
+    if (!ink && x < maxX(r)) { if (start < 0) start = x; } else if (start >= 0) { gaps.push({ start, end: x }); start = -1; }
+  }
+  return gaps.filter((g) => g.start > r.x && g.end < maxX(r));
+}
+
+function splitCaptions(img, block, pageLines) {
+  const grown = inset(block, -block.h * 0.1, -block.h * 0.1);
+  const lines = pageLines.filter((l) => containsPt(grown, midX(l), midY(l)));
+  if (lines.length < 4) return [block];
+  const widest = Math.max(...lines.map((l) => l.w));
+  const joined = lines.filter((l) => l.w >= widest * 0.8);
+  const single = lines.filter((l) => l.w < widest * 0.8);
+  if (!joined.length || single.length < 2) return [block];
+  const span = joined.reduce((a, l) => union(a, l), null);
+  const left = single.filter((l) => midX(l) < midX(span));
+  const right = single.filter((l) => midX(l) >= midX(span));
+  if (!left.length || !right.length) return [block];
+  const leftEdge = Math.max(...left.map(maxX));
+  const rightEdge = Math.min(...right.map((l) => l.x));
+  if (leftEdge - rightEdge > span.w * 0.15) return [block];
+  const border = (leftEdge + rightEdge) / 2;
+  const leftParts = [...left];
+  const rightParts = [...right];
+  for (const line of joined) {
+    const gap = inkGaps(img, line)
+      .filter((g) => g.end - g.start >= line.h * 0.25 && Math.abs((g.start + g.end) / 2 - border) <= span.w * 0.2)
+      .sort((a, b) => Math.abs((a.start + a.end) / 2 - border) - Math.abs((b.start + b.end) / 2 - border))[0];
+    if (!gap) return [block];
+    leftParts.push(R(line.x, line.y, gap.start - line.x, line.h));
+    rightParts.push(R(gap.end, line.y, maxX(line) - gap.end, line.h));
+  }
+  const page = R(0, 0, img.width, img.height);
+  return [leftParts, rightParts].map((parts) => inter(integral(parts.reduce((a, l) => union(a, l), null)), page));
+}
+
 // MangaTextDetector.regions
 async function regions(img, { detectLines } = {}) {
   const { comic: c, bubble: b } = await models();
@@ -624,10 +675,19 @@ async function regions(img, { detectLines } = {}) {
   try { blocks = await comicBlocks(c, img); } catch { blocks = []; }
   if (blocks.length) {
     const found = await bubbles(img, mask, blocks, { splitConnected: true, detectLines });
-    const outside = blocks.map((block) => {
+    let pageLines = null;
+    const outsideBlocks = [];
+    for (const block of blocks) {
       const ar = norm(block);
-      const inBubble = found.some((bb) => bb.masks.reduce((a, m) => a + area(inter(m, ar)), 0) >= area(ar) * 0.4);
-      if (inBubble) return null;
+      if (found.some((bb) => bb.masks.reduce((a, m) => a + area(inter(m, ar)), 0) >= area(ar) * 0.4)) continue;
+      // Two caption boxes side by side (overlapping like steps) can come back as one block.
+      if (block.w > block.h * 0.6 && block.w * block.h > W * H * 0.01) {
+        if (!pageLines) pageLines = ((await detectLines?.(img)) || []).filter((l) => l.h >= 8);
+        outsideBlocks.push(...splitCaptions(img, block, pageLines));
+      } else outsideBlocks.push(block);
+    }
+    const outside = outsideBlocks.map((block) => {
+      const ar = norm(block);
       const margin = Math.min(block.w, block.h) * 0.13;
       const bounds = inter(integral(inset(block, -margin, -margin)), page);
       const raw = cropBGRA(img, bounds);
@@ -824,4 +884,4 @@ function erasure(reg, img) {
   return { patch: { bgra: patch, width: pw, height: ph }, patchArea: normalize(R(minX, minY, pw, ph)), shape };
 }
 
-module.exports = { setModelDir, regions, erasure, release, comicBlocks, bubbleMask, models, toHalf, fromHalf };
+module.exports = { splitCaptions, setModelDir, regions, erasure, release, comicBlocks, bubbleMask, models, toHalf, fromHalf };

@@ -89,7 +89,22 @@ struct MangaTextDetector {
     private func comicRegions(in image: CGImage, blocks: [CGRect]) throws -> [MangaTextRegion] {
         let bubbles = try MangaBubbleDetector().bubbles(in: image, lines: blocks, splitConnected: true)
         let canvas = CGRect(x: 0, y: 0, width: image.width, height: image.height)
-        let outside = blocks.compactMap { block -> MangaTextRegion? in
+        // Two caption boxes side by side (overlapping like steps) can come back as one block.
+        var pageLines: [CGRect]?
+        let candidates = blocks.flatMap { block -> [CGRect] in
+            let area = normalized(block, in: canvas)
+            let inBubble = bubbles.contains { bubble in
+                bubble.masks.reduce(CGFloat.zero) { total, mask in
+                    let overlap = mask.intersection(area)
+                    return total + (overlap.isNull ? 0 : overlap.width * overlap.height)
+                } >= area.width * area.height * 0.4
+            }
+            guard !inBubble, block.width > block.height * 0.6,
+                  block.width * block.height > canvas.width * canvas.height * 0.01 else { return [block] }
+            if pageLines == nil { pageLines = ((try? textLines(in: image)) ?? []).filter { $0.height >= 8 } }
+            return CaptionSplitter.split(block, lines: pageLines ?? [], in: image)
+        }
+        let outside = candidates.compactMap { block -> MangaTextRegion? in
             let area = normalized(block, in: canvas)
             let isInBubble = bubbles.contains { bubble in
                 let representedArea = bubble.masks.reduce(CGFloat.zero) { overlap, mask in
@@ -183,6 +198,78 @@ struct MangaTextDetector {
             x: rect.minX / canvas.width, y: rect.minY / canvas.height,
             width: rect.width / canvas.width, height: rect.height / canvas.height
         )
+    }
+}
+
+// MARK: - CaptionSplitter
+
+/// Two caption boxes that touch or overlap like steps: each one's text is centred in its own box,
+/// and the line detector joins the rows they share into one long line ("ACCORDING TO THE COMING
+/// OVER TO"). The rows that belong to one caption only show where the border runs; each joined row
+/// is cut at its word gap nearest that border. Anything less clear-cut keeps the block whole.
+private enum CaptionSplitter {
+    // MARK: Internal
+
+    static func split(_ block: CGRect, lines pageLines: [CGRect], in image: CGImage) -> [CGRect] {
+        let grown = block.insetBy(dx: -block.height * 0.1, dy: -block.height * 0.1)
+        let lines = pageLines.filter { grown.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+        guard lines.count >= 4, let widest = lines.map(\.width).max() else { return [block] }
+        let joined = lines.filter { $0.width >= widest * 0.8 }
+        let single = lines.filter { $0.width < widest * 0.8 }
+        guard !joined.isEmpty, single.count >= 2 else { return [block] }
+        let span = joined.reduce(CGRect.null) { $0.union($1) }
+        let left = single.filter { $0.midX < span.midX }, right = single.filter { $0.midX >= span.midX }
+        guard let leftEdge = left.map(\.maxX).max(), let rightEdge = right.map(\.minX).min(),
+              leftEdge - rightEdge <= span.width * 0.15 else { return [block] }
+        let border = (leftEdge + rightEdge) / 2
+        var leftParts = left, rightParts = right
+        for line in joined {
+            let gap = inkGaps(in: line, image: image)
+                .filter { $0.upperBound - $0.lowerBound >= line.height * 0.25 &&
+                    abs(($0.lowerBound + $0.upperBound) / 2 - border) <= span.width * 0.2
+                }
+                .min {
+                    abs(($0.lowerBound + $0.upperBound) / 2 - border) <
+                        abs(($1.lowerBound + $1.upperBound) / 2 - border)
+                }
+            guard let gap else { return [block] }
+            leftParts.append(CGRect(x: line.minX, y: line.minY, width: gap.lowerBound - line.minX, height: line.height))
+            rightParts.append(CGRect(
+                x: gap.upperBound,
+                y: line.minY,
+                width: line.maxX - gap.upperBound,
+                height: line.height
+            ))
+        }
+        let canvas = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        return [leftParts, rightParts].map { $0.reduce(CGRect.null) { $0.union($1) }.integral.intersection(canvas) }
+    }
+
+    // MARK: Private
+
+    /// Runs of ink-free columns inside a line box (x ranges in image pixels).
+    private static func inkGaps(in line: CGRect, image: CGImage) -> [ClosedRange<CGFloat>] {
+        let box = line.integral.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        guard box.width >= 2, box.height >= 1, let crop = image.cropping(to: box) else { return [] }
+        let width = Int(box.width), height = Int(box.height)
+        var pixels = [UInt8](repeating: 255, count: width * height)
+        guard let context = CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ) else { return [] }
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var gaps: [ClosedRange<CGFloat>] = []
+        var start: Int?
+        for x in 0 ... width {
+            let ink = x < width && (0 ..< height).contains { pixels[$0 * width + x] < 110 }
+            if !ink, x < width {
+                if start == nil { start = x }
+            } else if let first = start {
+                if first > 0, x < width { gaps.append(box.minX + CGFloat(first) ... box.minX + CGFloat(x)) }
+                start = nil
+            }
+        }
+        return gaps
     }
 }
 
