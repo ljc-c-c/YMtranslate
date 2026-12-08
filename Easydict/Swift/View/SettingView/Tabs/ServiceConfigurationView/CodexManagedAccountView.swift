@@ -29,22 +29,30 @@ struct CodexManagedAccountView: View {
                     Text(status)
                     Spacer()
                     if account.isBusy {
-                        Button("service.codex_cli.managed.cancel") { account.cancelCurrentOperation() }
+                        SettingActionButton("service.codex_cli.managed.cancel", isCompact: true) {
+                            account.cancelCurrentOperation()
+                        }
                     } else if account.isSignedIn {
-                        Button("service.codex_cli.managed.logout") { account.logout() }
+                        SettingActionButton("service.codex_cli.managed.logout", role: .destructive, isCompact: true) {
+                            account.logout()
+                        }
                     } else {
-                        Button("service.codex_cli.managed.login") { account.login(origin: origin) }
+                        SettingActionButton("service.codex_cli.managed.login", role: .primary(), isCompact: true) {
+                            account.login(origin: origin)
+                        }
                     }
                 }
                 if account.authorizationURL != nil {
-                    Button("service.codex_cli.managed.reopen_browser") { account.reopenBrowser() }
+                    SettingActionButton("service.codex_cli.managed.reopen_browser", isCompact: true) {
+                        account.reopenBrowser()
+                    }
                 }
                 if let message = account.errorMessage(for: configuration) {
                     Text(message).font(.caption).foregroundStyle(.red).textSelection(.enabled)
                 }
             }
             if !component.isBusy, !account.isBusy {
-                Button("service.codex_cli.managed.refresh") { component.refresh() }
+                SettingActionButton("service.codex_cli.managed.refresh", isCompact: true) { component.refresh() }
             }
         }
         .task {
@@ -98,12 +106,14 @@ struct CodexManagedAccountView: View {
             }
             Spacer()
             if component.isBusy {
-                Button("service.codex_cli.managed.cancel") { component.cancel() }
+                SettingActionButton("service.codex_cli.managed.cancel", isCompact: true) { component.cancel() }
                     .disabled({ if case .cancelling = component.state { return true }; return false }())
             } else if !account.isBusy {
                 switch component.state {
                 case .failed, .missing:
-                    Button("service.codex_cli.component.download") { component.download(origin: origin) }
+                    SettingActionButton("service.codex_cli.component.download", role: .primary(), isCompact: true) {
+                        component.download(origin: origin)
+                    }
                 default:
                     EmptyView()
                 }

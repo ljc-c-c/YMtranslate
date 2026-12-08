@@ -82,18 +82,14 @@ private struct CopilotModelSelection: View {
                         Image(systemSymbol: .chevronUpChevronDown)
                     }
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.borderless) // ui-standard: allow a pull-down picker, not an action button
                 .popover(isPresented: $showingModels) {
                     modelPicker.environment(\.locale, locale)
                 }
-                Button {
+                SettingIconButton(.arrowClockwise, help: "service.github_copilot.catalog.refresh") {
                     Task { await store.refresh() }
-                } label: {
-                    Image(systemSymbol: .arrowClockwise)
                 }
-                .buttonStyle(.borderless)
                 .disabled(isLoading)
-                .help("service.github_copilot.catalog.refresh")
                 .accessibilityLabel("service.github_copilot.catalog.refresh")
             }
         }
@@ -122,7 +118,7 @@ private struct CopilotModelSelection: View {
             HStack {
                 Text(failure).font(.caption).foregroundStyle(.orange)
                 Spacer()
-                Button("retry") { Task { await store.refresh() } }
+                SettingActionButton("retry", isCompact: true) { Task { await store.refresh() } }
                     .disabled(isLoading)
             }
         }

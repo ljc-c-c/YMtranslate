@@ -655,8 +655,7 @@ private struct ReloadStopButton: View {
             Image(systemName: loadingState.isLoading ? "xmark" : "arrow.clockwise")
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(AppPalette.textSecondary)
-                .frame(width: 38, height: 40)
-                .contentShape(Rectangle())
+                .appIconButton(AppMetrics.Button.small)
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityLabel(String(localized: loadingState.isLoading ? "browser.stop" : "browser.reload"))
@@ -772,10 +771,10 @@ private struct BrowserBottomDock: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
                 .background {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppMetrics.Radius.input, style: .continuous)
                         .fill(AppPalette.surface)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppMetrics.Radius.input, style: .continuous)
                                 .strokeBorder(AppPalette.accent.opacity(0.65), lineWidth: 1)
                         )
                 }
@@ -783,10 +782,7 @@ private struct BrowserBottomDock: View {
                 Button(String(localized: "cancel")) {
                     setEditing(false)
                 }
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppPalette.accent)
-                .frame(minHeight: 40)
-                .buttonStyle(TactileButtonStyle())
+                .buttonStyle(AppButtonStyle(variant: .plain, height: AppMetrics.Button.small))
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             } else {
                 HStack(spacing: 0) {
@@ -798,8 +794,7 @@ private struct BrowserBottomDock: View {
                             Image(systemName: "square.grid.2x2")
                                 .font(.system(size: 14, weight: .medium))
                                 .foregroundStyle(AppPalette.textSecondary)
-                                .frame(width: 38, height: 40)
-                                .contentShape(Rectangle())
+                                .appIconButton(AppMetrics.Button.small)
                         }
                         .buttonStyle(TactileButtonStyle())
                         .accessibilityLabel(String(localized: "browser.start_page"))
@@ -844,10 +839,10 @@ private struct BrowserBottomDock: View {
                 }
                 .frame(height: 40)
                 .background {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppMetrics.Radius.input, style: .continuous)
                         .fill(AppPalette.surfaceSecondary)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppMetrics.Radius.input, style: .continuous)
                                 .strokeBorder(AppPalette.separator, lineWidth: 0.5)
                         )
                 }
@@ -934,8 +929,7 @@ private struct BrowserBottomDock: View {
                         : (bookmarked ? AppPalette.accent : AppPalette.textPrimary)
                 )
                 .symbolEffect(.bounce, value: bookmarked)
-                .frame(width: 44, height: 42)
-                .contentShape(Rectangle())
+                .appIconButton()
         }
         .buttonStyle(TactileButtonStyle())
         .disabled(!active)
@@ -1004,8 +998,7 @@ private struct BrowserBottomDock: View {
             Image(systemName: "ellipsis")
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(AppPalette.textPrimary)
-                .frame(width: 44, height: 42)
-                .contentShape(Rectangle())
+                .appIconButton()
         }
         .accessibilityLabel(String(localized: "browser.menu"))
     }
@@ -1024,8 +1017,7 @@ private struct BrowserBottomDock: View {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(enabled ? AppPalette.textPrimary : AppPalette.textTertiary.opacity(0.45))
-                .frame(width: 44, height: 42)
-                .contentShape(Rectangle())
+                .appIconButton()
         }
         .buttonStyle(TactileButtonStyle())
         .disabled(!enabled)

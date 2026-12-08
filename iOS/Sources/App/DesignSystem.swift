@@ -2,8 +2,10 @@
 //  DesignSystem.swift
 //  YMtranslate iOS
 //
-//  Warm editorial palette (inspired by Claude) paired with native Apple HIG materials, typography,
-//  spacing and critically-damped spring motion. No gradients or neon accents.
+//  Implements docs/design-docs/ui-standard.md for iOS: system blue accent on system grouped
+//  surfaces (UIKit semantic colors, so light/dark and accessibility contrast come from the system),
+//  fixed button sizes (S 36, M 44, L 50; text buttons are capsules, icon buttons circles) and the
+//  standard radii. No gradients.
 //
 
 import SwiftUI
@@ -16,50 +18,44 @@ enum AppPalette {
 
     // MARK: Surfaces
 
-    /// Warm alabaster paper in light mode; warm obsidian charcoal in dark mode.
+    /// Page background (system grouped background).
     static let canvas = Color(uiColor: canvasUI)
-    static let canvasUI = adaptive(light: 0xFAF9F5, dark: 0x191917)
+    static let canvasUI = UIColor.systemGroupedBackground
 
-    /// Elevated card and grouped row surface.
+    /// Cards and grouped rows.
     static let surface = Color(uiColor: surfaceUI)
-    static let surfaceUI = adaptive(light: 0xFFFFFF, dark: 0x242320)
+    static let surfaceUI = UIColor.secondarySystemGroupedBackground
 
     /// Recessed control fill (address pill, icon badges, subtle chips).
-    static let surfaceSecondary = Color(uiColor: adaptive(light: 0xF0EEE6, dark: 0x2E2D29))
+    static let surfaceSecondary = Color(uiColor: .tertiarySystemFill)
 
-    /// Subtle pressed state fill.
-    static let surfacePressed = Color(uiColor: adaptive(light: 0xE6E2D8, dark: 0x3A3833))
+    /// Pressed state fill.
+    static let surfacePressed = Color(uiColor: .systemFill)
 
-    /// Translucent tint for the docked bottom chrome.
-    static let chromeTint = Color(uiColor: adaptive(light: 0xFAF9F5, dark: 0x1E1D1A))
+    /// Tint for the docked bottom chrome.
+    static let chromeTint = Color(uiColor: .systemBackground)
 
     // MARK: Ink & Hairlines
 
-    static let textPrimary = Color(uiColor: adaptive(light: 0x141413, dark: 0xF4F3EE))
-    static let textSecondary = Color(uiColor: adaptive(light: 0x5E5C56, dark: 0xA8A59D))
-    static let textTertiary = Color(uiColor: adaptive(light: 0x8D8A81, dark: 0x76736B))
+    static let textPrimary = Color(uiColor: .label)
+    static let textSecondary = Color(uiColor: .secondaryLabel)
+    static let textTertiary = Color(uiColor: .tertiaryLabel)
 
-    static let separator = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.96, green: 0.95, blue: 0.93, alpha: 0.11)
-            : UIColor(red: 0.08, green: 0.08, blue: 0.07, alpha: 0.09)
-    })
+    static let separator = Color(uiColor: .separator)
 
-    // MARK: Signature Accent (Claude Terracotta)
+    // MARK: Accent (system blue)
 
-    /// Solid warm terracotta accent — never a gradient.
-    static let accent = Color(uiColor: adaptive(light: 0xC96442, dark: 0xD97757))
+    static let accent = Color(uiColor: .systemBlue)
     static let accentSoft = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.851, green: 0.467, blue: 0.341, alpha: 0.18)
-            : UIColor(red: 0.788, green: 0.392, blue: 0.259, alpha: 0.11)
+        UIColor.systemBlue.resolvedColor(with: traits)
+            .withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.22 : 0.12)
     })
 
     // MARK: Semantic
 
-    static let success = Color(uiColor: adaptive(light: 0x2E7D5B, dark: 0x4EA97F))
-    static let warning = Color(uiColor: adaptive(light: 0xB56A14, dark: 0xE39B3E))
-    static let destructive = Color(uiColor: adaptive(light: 0xC93B34, dark: 0xE35D56))
+    static let success = Color(uiColor: .systemGreen)
+    static let warning = Color(uiColor: .systemOrange)
+    static let destructive = Color(uiColor: .systemRed)
 
     // MARK: Muted Editorial Badge Tones (for Start Page site monograms)
 
@@ -108,6 +104,115 @@ enum AppMotion {
     static let toast = Animation.spring(response: 0.36, dampingFraction: 0.88)
 }
 
+// MARK: - AppMetrics
+
+/// Sizes from ui-standard §3–§5 (iOS column). Use these instead of literal numbers.
+enum AppMetrics {
+    enum Button {
+        /// S: floating toolbars and accessories inside a field (keep 44 pt of tap room around it).
+        static let small: CGFloat = 36
+        /// M: every other tappable control (the HIG minimum tap target).
+        static let medium: CGFloat = 44
+        /// L: the one main action of a screen.
+        static let large: CGFloat = 50
+    }
+
+    enum Radius {
+        static let card: CGFloat = 16
+        static let input: CGFloat = 10
+        static let menu: CGFloat = 10
+
+        /// Icon badges: 28% of the badge size.
+        static func badge(_ size: CGFloat) -> CGFloat { (size * 0.28).rounded() }
+    }
+
+    enum Spacing {
+        static let screen: CGFloat = 16
+        static let section: CGFloat = 24
+    }
+
+    /// Icon badge sizes: list rows and cards.
+    enum Badge {
+        static let row: CGFloat = 28
+        static let card: CGFloat = 36
+    }
+}
+
+// MARK: - AppButtonStyle
+
+/// Text buttons (ui-standard §4): capsule, fixed height, one of the standard variants.
+struct AppButtonStyle: ButtonStyle {
+    enum Variant { case primary, secondary, tinted, plain, destructive }
+
+    var variant: Variant = .secondary
+    var height: CGFloat = AppMetrics.Button.medium
+
+    func makeBody(configuration: Configuration) -> some View {
+        AppButtonBody(configuration: configuration, variant: variant, height: height)
+    }
+}
+
+// MARK: - AppButtonBody
+
+private struct AppButtonBody: View {
+    // MARK: Internal
+
+    let configuration: ButtonStyleConfiguration
+    let variant: AppButtonStyle.Variant
+    let height: CGFloat
+
+    var body: some View {
+        configuration.label
+            .font(height >= AppMetrics.Button.large ? .body.weight(.semibold) : .callout.weight(.medium))
+            .lineLimit(1)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, height >= AppMetrics.Button.large ? 20 : 16)
+            .frame(minWidth: height * 2, minHeight: height, maxHeight: height)
+            .background(Capsule().fill(background))
+            .overlay {
+                if variant == .secondary { Capsule().strokeBorder(AppPalette.separator, lineWidth: 1) }
+            }
+            .contentShape(Capsule())
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(isEnabled ? 1 : 0.45)
+            .animation(AppMotion.press, value: configuration.isPressed)
+    }
+
+    // MARK: Private
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    private var foreground: Color {
+        switch variant {
+        case .primary: .white
+        case .secondary: AppPalette.textPrimary
+        case .plain, .tinted: AppPalette.accent
+        case .destructive: AppPalette.destructive
+        }
+    }
+
+    private var background: Color {
+        switch variant {
+        case .primary: AppPalette.accent
+        case .secondary: AppPalette.surface
+        case .tinted: AppPalette.accentSoft
+        case .plain: configuration.isPressed ? AppPalette.surfacePressed : .clear
+        case .destructive: AppPalette.destructive.opacity(0.12)
+        }
+    }
+}
+
+// MARK: - AppIconButtonLabel
+
+extension View {
+    /// Lays out an icon-only button label (ui-standard §4.1): a circle of the given button size,
+    /// whole circle tappable. Pair it with `TactileButtonStyle` and an accessibility label.
+    func appIconButton(_ size: CGFloat = AppMetrics.Button.medium) -> some View {
+        frame(width: size, height: size)
+            .contentShape(Circle())
+    }
+}
+
 // MARK: - TactileButtonStyle
 
 /// Subtle Apple-grade press feedback for toolbar and action buttons.
@@ -124,7 +229,7 @@ struct TactileButtonStyle: ButtonStyle {
 
 /// Restrained tactile press for Start Page cards and list rows.
 struct CardButtonStyle: ButtonStyle {
-    var cornerRadius: CGFloat = 16
+    var cornerRadius: CGFloat = AppMetrics.Radius.card
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

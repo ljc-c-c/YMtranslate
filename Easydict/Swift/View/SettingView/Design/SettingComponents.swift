@@ -1003,9 +1003,26 @@ enum SettingActionButtonRole {
     case destructive
 }
 
+// MARK: - SettingButtonSize
+
+/// Button sizes from docs/design-docs/ui-standard.md §4 (desktop): S 24, M 28, L 36.
+enum SettingButtonSize {
+    case small, medium, large
+
+    // MARK: Internal
+
+    var height: CGFloat { self == .small ? 24 : self == .medium ? 28 : 36 }
+    var horizontalPadding: CGFloat { self == .small ? 10 : self == .medium ? 14 : 16 }
+    var fontSize: CGFloat { self == .small ? 12 : 13 }
+    var symbolSize: CGFloat { self == .small ? 12 : self == .medium ? 13 : 14 }
+    var spacing: CGFloat { self == .small ? 4 : self == .medium ? 6 : 7 }
+}
+
 // MARK: - SettingActionPillLabel
 
 /// Capsule label matching YMtranslate's settings design language (used by both Button and Menu).
+/// Sizes and the capsule shape are the same in both themes (ui-standard §1); Manga Ink only changes
+/// colors, the ink outline and the hard shadow.
 struct SettingActionPillLabel: View {
     // MARK: Internal
 
@@ -1018,19 +1035,19 @@ struct SettingActionPillLabel: View {
 
     var body: some View {
         let isMangaInk = appTheme == .mangaInk
-        let mangaShape = RoundedRectangle(cornerRadius: isCompact ? 8 : 9, style: .continuous)
-        HStack(spacing: isCompact ? 4 : 5) {
+        let size: SettingButtonSize = isCompact ? .small : .medium
+        HStack(spacing: size.spacing) {
             if isLoading {
                 ProgressView()
                     .controlSize(.mini)
                     .scaleEffect(0.8)
             } else if let symbol {
                 Image(systemSymbol: symbol)
-                    .font(.system(size: isCompact ? 10.5 : 11.5, weight: isMangaInk ? .bold : .semibold))
+                    .font(.system(size: size.symbolSize, weight: isMangaInk ? .bold : .semibold))
             }
             title
                 .font(.system(
-                    size: isCompact ? 11.5 : 12,
+                    size: size.fontSize,
                     weight: isMangaInk ? .bold : fontWeight,
                     design: isMangaInk ? .rounded : .default
                 ))
@@ -1042,28 +1059,28 @@ struct SettingActionPillLabel: View {
             }
         }
         .foregroundStyle(isMangaInk ? mangaForegroundColor : foregroundColor)
-        .padding(.horizontal, isCompact ? 10 : 12)
-        .padding(.vertical, isCompact ? 4.5 : 5.5)
+        .padding(.horizontal, size.horizontalPadding)
+        .frame(minWidth: size.height * 2, minHeight: size.height, maxHeight: size.height)
         .background {
             if isMangaInk {
-                mangaBackgroundView(shape: mangaShape)
+                mangaBackgroundView(shape: Capsule())
             } else {
                 backgroundView
             }
         }
         .overlay {
             if isMangaInk {
-                mangaShape
-                    .strokeBorder(mangaBorderColor, lineWidth: 1.6)
-                    .allowsHitTesting(false)
-            } else {
                 Capsule()
-                    .strokeBorder(borderColor, lineWidth: 0.75)
+                    .strokeBorder(mangaBorderColor, lineWidth: 1.5)
+                    .allowsHitTesting(false)
+            } else if let borderColor {
+                Capsule()
+                    .strokeBorder(borderColor, lineWidth: 1)
                     .allowsHitTesting(false)
             }
         }
-        .contentShape(Rectangle())
-        .opacity(isEnabled ? 1 : 0.48)
+        .contentShape(Capsule())
+        .opacity(isEnabled ? 1 : 0.45)
         .onHover { hovering in
             withAnimation(SettingMotion.hover) {
                 isHovered = hovering
@@ -1083,8 +1100,8 @@ struct SettingActionPillLabel: View {
         switch role {
         case .primary:
             MangaInkPalette.invertedInk(for: colorScheme)
-        case let .tinted(tint):
-            tint.color
+        case .tinted:
+            MangaInkPalette.accent(for: colorScheme)
         case .secondary:
             MangaInkPalette.ink(for: colorScheme)
         case .destructive:
@@ -1114,61 +1131,59 @@ struct SettingActionPillLabel: View {
         }
     }
 
+    /// ui-standard §2: system blue accent, system red for destructive actions, solid fills only.
+    private var accent: Color { Color(nsColor: .systemBlue) }
+    private var danger: Color { Color(nsColor: .systemRed) }
+
     private var foregroundColor: Color {
         switch role {
         case .primary:
             .white
-        case let .tinted(tint):
-            tint.color
+        case .tinted:
+            accent
         case .secondary:
             .primary.opacity(0.88)
         case .destructive:
-            SettingTint.red.color
+            danger
         }
     }
 
-    private var borderColor: Color {
+    /// Only the secondary variant is outlined (ui-standard §4.2).
+    private var borderColor: Color? {
         switch role {
-        case .primary:
-            Color.white.opacity(0.18)
-        case let .tinted(tint):
-            tint.color.opacity(isHovered && isEnabled ? 0.36 : 0.22)
         case .secondary:
-            Color.primary.opacity(isHovered && isEnabled ? 0.16 : 0.1)
-        case .destructive:
-            SettingTint.red.color.opacity(isHovered && isEnabled ? 0.36 : 0.22)
+            Color.primary.opacity(isHovered && isEnabled ? 0.18 : 0.12)
+        default:
+            nil
         }
     }
 
     @ViewBuilder private var backgroundView: some View {
         switch role {
-        case let .primary(tint):
+        case .primary:
             Capsule()
-                .fill(tint.gradient)
+                .fill(accent)
                 .brightness(isHovered && isEnabled ? 0.04 : 0)
-                .shadow(
-                    color: tint.color.opacity(isEnabled ? (isHovered ? 0.36 : 0.24) : 0),
-                    radius: isHovered ? 6 : 4,
-                    y: 2
-                )
-        case let .tinted(tint):
+        case .tinted:
             Capsule()
-                .fill(tint.color.opacity(isHovered && isEnabled ? 0.2 : 0.12))
+                .fill(accent.opacity(isHovered && isEnabled ? 0.18 : 0.12))
         case .secondary:
             Capsule()
                 .fill(
                     colorScheme == .dark
-                        ? Color.white.opacity(isHovered && isEnabled ? 0.12 : 0.07)
-                        : Color.primary.opacity(isHovered && isEnabled ? 0.085 : 0.045)
+                        ? Color.white.opacity(isHovered && isEnabled ? 0.12 : 0.08)
+                        : Color.white
                 )
+                .overlay(Capsule()
+                    .fill(Color.black.opacity(colorScheme == .light && isHovered && isEnabled ? 0.04 : 0)))
         case .destructive:
             Capsule()
-                .fill(SettingTint.red.color.opacity(isHovered && isEnabled ? 0.19 : 0.11))
+                .fill(danger.opacity(isHovered && isEnabled ? 0.18 : 0.12))
         }
     }
 
     @ViewBuilder
-    private func mangaBackgroundView(shape: RoundedRectangle) -> some View {
+    private func mangaBackgroundView(shape: Capsule) -> some View {
         let shadowOffset: CGFloat = isHovered && isEnabled ? 3 : 2
         switch role {
         case .primary:
@@ -1179,15 +1194,15 @@ struct SettingActionPillLabel: View {
                 shape
                     .fill(MangaInkPalette.ink(for: colorScheme))
             }
-        case let .tinted(tint):
+        case .tinted:
             ZStack {
                 shape
-                    .fill(tint.color)
+                    .fill(MangaInkPalette.accent(for: colorScheme))
                     .offset(x: shadowOffset, y: shadowOffset)
                 shape
                     .fill(MangaInkPalette.cardPaper(for: colorScheme))
                 shape
-                    .fill(tint.color.opacity(isHovered && isEnabled ? 0.16 : 0.08))
+                    .fill(MangaInkPalette.accent(for: colorScheme).opacity(isHovered && isEnabled ? 0.16 : 0.08))
             }
         case .secondary:
             ZStack {
@@ -1275,6 +1290,64 @@ struct SettingActionButton: View {
             )
         }
         .buttonStyle(SettingPressButtonStyle())
+    }
+}
+
+// MARK: - SettingIconButton
+
+/// Icon-only button (ui-standard §4.1): a circle of the button height, transparent until hovered,
+/// always with a tooltip and an accessibility label.
+struct SettingIconButton: View {
+    // MARK: Lifecycle
+
+    init(
+        _ symbol: SFSymbol,
+        help: LocalizedStringKey,
+        size: SettingButtonSize = .small,
+        isDestructive: Bool = false,
+        action: @escaping () -> ()
+    ) {
+        self.symbol = symbol
+        self.help = help
+        self.size = size
+        self.isDestructive = isDestructive
+        self.action = action
+    }
+
+    // MARK: Internal
+
+    let symbol: SFSymbol
+    let help: LocalizedStringKey
+    var size: SettingButtonSize = .small
+    var isDestructive = false
+    let action: () -> ()
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemSymbol: symbol)
+                .font(.system(size: size.symbolSize, weight: .medium))
+                .foregroundStyle(foreground)
+                .frame(width: size.height, height: size.height)
+                .background(Circle().fill(Color.primary.opacity(isHovered && isEnabled ? 0.08 : 0)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(SettingPressButtonStyle())
+        .opacity(isEnabled ? 1 : 0.45)
+        .help(Text(help))
+        .accessibilityLabel(Text(help))
+        .onHover { hovering in
+            withAnimation(SettingMotion.hover) { isHovered = hovering }
+        }
+    }
+
+    // MARK: Private
+
+    @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    private var foreground: Color {
+        if isDestructive, isHovered { return Color(nsColor: .systemRed) }
+        return isHovered && isEnabled ? .primary : .secondary
     }
 }
 

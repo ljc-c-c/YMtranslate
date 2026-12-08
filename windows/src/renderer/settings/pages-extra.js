@@ -281,7 +281,7 @@
       control = h('div', { style: { display: 'flex', gap: '6px' } });
       const input = h('input', { class: 'field', value: current || models[0] || '', placeholder: models[0] || '', spellcheck: 'false' });
       input.addEventListener('change', () => persist(input.value.trim()));
-      const pk = h('button', { class: 'pill compact', text: '▾' });
+      const pk = h('button', { class: 'icon-button', text: '▾', title: label, 'aria-label': label });
       pk.addEventListener('click', () => YM.popupMenu(pk, opts2.map((o) => ({ ...o, checked: o.value === input.value })), (v) => { input.value = v; persist(v); }, { align: 'right' }));
       control.append(input, pk);
     } else if (f.type === 'backend') {
@@ -403,7 +403,8 @@
     }, { role: 'destructive' });
     const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
       x.card({ title: isNew ? 'service_page.ocr.add_vision' : 'service_page.ocr.vision.edit', footer: 'service_page.ocr.vision.hint', rows: [nameRow, endpointRow, keyRow, modelRow] }),
-      h('div', { class: 'sheet-actions' }, del, h('span', { style: { flex: '1' } }), x.pill(t('ocr_history.cancel'), close), saveBtn));
+      // Windows order: the primary action first, then cancel (ui-standard §4.4).
+      h('div', { class: 'sheet-actions' }, del, h('span', { style: { flex: '1' } }), saveBtn, x.pill(t('ocr_history.cancel'), close)));
     const back = h('div', { class: 'sheet-backdrop' }, sheet);
     back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
     const onKey = (e) => {

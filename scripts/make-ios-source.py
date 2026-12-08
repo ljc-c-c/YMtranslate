@@ -42,7 +42,7 @@ def main() -> None:
         "size": str(size),
         "icon": ICON,
         "iconURL": ICON,
-        "tintColor": "#C96442",
+        "tintColor": "#007AFF",
         "minIos": MIN_IOS,
     }
     source = {

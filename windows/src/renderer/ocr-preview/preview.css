@@ -8,12 +8,8 @@ header {
 html.system-glass header { background: color-mix(in srgb, var(--window) 88%, transparent); }
 header h1 { margin: 0; font-size: 16px; font-weight: 650; }
 header button { -webkit-app-region: no-drag; }
-#pin { color: var(--icon); width: 30px; height: 28px; font-size: 16px; }
-#pin svg { width: 16px; height: 16px; }
 #pin[aria-pressed="true"] { color: var(--accent); }
-.actions { display: flex; justify-content: flex-end; gap: 6px; padding-right: max(145px, calc(100vw - env(titlebar-area-width, 100vw))); }
-.actions button { padding: 4px 9px; border-radius: 6px; background: var(--chip); white-space: nowrap; }
-.actions button:hover, #pin:hover { background: var(--chip-hover); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; padding-right: max(145px, calc(100vw - env(titlebar-area-width, 100vw))); }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, var(--image-width, 45fr)) 5px minmax(0, var(--regions-width, 26fr)) 5px minmax(0, var(--text-width, 29fr)); background: var(--page); }
 section { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 14px; }
 .split { cursor: col-resize; touch-action: none; background: linear-gradient(90deg, transparent 2px, var(--divider) 2px 3px, transparent 3px); }

@@ -131,12 +131,12 @@ html.manga .picker { border-radius: 9px; box-shadow: 2px 2px 0 var(--hard-shadow
 html.manga .picker .chev { background: var(--text); color: var(--paper); }
 .picker:active { transform: scale(0.97); }
 
-.seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, 0.065); position: relative; }
+.seg { display: inline-flex; gap: 3px; padding: 3px; height: var(--btn-h-m); box-sizing: border-box; border-radius: 999px; background: rgba(0, 0, 0, 0.065); position: relative; }
 html.dark .seg { background: rgba(255, 255, 255, 0.08); }
 .seg.fill { display: flex; }
-.seg button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--text) 72%, transparent); isolation: isolate; transition: transform 0.1s ease-out, color 0.2s; }
-.seg.fill button { flex: 1; padding: 6px; }
-.seg button::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(135deg, var(--t1), var(--t2)); box-shadow: 0 2px 4px color-mix(in srgb, var(--t2) 35%, transparent); z-index: -1; opacity: 0; transform: scale(0.6); transition: opacity 0.25s, transform var(--spring-spring-ms) var(--spring-spring); }
+.seg button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--btn-gap-s); height: 100%; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--text) 72%, transparent); isolation: isolate; transition: transform 0.1s ease-out, color 0.2s; }
+.seg.fill button { flex: 1; padding: 0 6px; }
+.seg button::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--accent); box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent); z-index: -1; opacity: 0; transform: scale(0.6); transition: opacity 0.25s, transform var(--spring-spring-ms) var(--spring-spring); }
 .seg button.selected { color: #fff; }
 .seg button.selected::before { opacity: 1; transform: scale(1); }
 .seg button:active { transform: scale(0.96); }
@@ -149,23 +149,6 @@ html.manga .seg button::before { background: var(--text); box-shadow: 2px 2px 0 
 html.manga .seg button.selected { color: var(--paper); }
 html.manga .seg button:active { transform: scale(0.96) translate(1.5px, 1.5px); }
 
-.pill { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 5.5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; background: rgba(0, 0, 0, 0.045); box-shadow: inset 0 0 0 0.75px rgba(0, 0, 0, 0.1); transition: background 0.14s, box-shadow 0.14s, transform 0.1s; }
-html.dark .pill { background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.12); }
-.pill:hover { background: rgba(0, 0, 0, 0.085); }
-.pill:active { transform: scale(0.96); }
-.pill.compact { padding: 4.5px 10px; font-size: 11.5px; }
-.pill.primary { color: #fff; font-weight: 600; background: linear-gradient(135deg, var(--t1, #46B0FF), var(--t2, #0A74F0)); box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.18), 0 2px 4px color-mix(in srgb, var(--t2, #0A74F0) 24%, transparent); }
-.pill.primary:hover { filter: brightness(1.04); box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.18), 0 2px 6px color-mix(in srgb, var(--t2, #0A74F0) 36%, transparent); }
-.pill.tinted { color: var(--t2); background: color-mix(in srgb, var(--t2) 12%, transparent); box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--t2) 22%, transparent); }
-.pill.destructive { color: #E4433C; background: rgba(228, 67, 60, 0.11); box-shadow: inset 0 0 0 0.75px rgba(228, 67, 60, 0.22); }
-.pill:disabled { opacity: 0.48; pointer-events: none; }
-html.manga .pill { border-radius: 9px; font-weight: 700; background: var(--paper); border: 1.6px solid var(--ink-border); box-shadow: 2px 2px 0 var(--hard-shadow); color: var(--text); }
-html.manga .pill:hover { background: var(--tone); box-shadow: 3px 3px 0 var(--hard-shadow); }
-html.manga .pill.primary { background: var(--text); color: var(--paper); box-shadow: 2px 2px 0 var(--accent); }
-html.manga .pill.primary:hover { box-shadow: 3px 3px 0 var(--accent); }
-html.manga .pill.destructive { color: var(--accent); border-color: var(--accent); box-shadow: 2px 2px 0 var(--accent); }
-html.manga .pill.destructive:hover { background: var(--accent); color: var(--paper); border-color: var(--ink-border); }
-html.manga .pill:active { transform: scale(0.96) translate(1.5px, 1.5px); }
 
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 500; background: color-mix(in srgb, var(--t2) 13%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t2); }
@@ -276,7 +259,7 @@ html.manga .svc-item.selected { background: var(--text); color: var(--paper); bo
 .list-row .main { flex: 1; min-width: 0; }
 .list-row .main .t { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list-row .main .s { font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.list-row .icon-btn { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--text-2); opacity: 0; transition: opacity 0.14s, background 0.14s; }
+.list-row .icon-btn { width: var(--btn-h-s); height: var(--btn-h-s); border-radius: 50%; display: grid; place-items: center; color: var(--text-2); opacity: 0; transition: opacity 0.14s, background 0.14s; }
 .list-row:hover .icon-btn { opacity: 1; }
 .list-row .icon-btn:hover { background: var(--icon-hover-bg); color: var(--text); }
 .list-row.leaving { animation: leave 0.25s ease-in both; }
@@ -301,10 +284,9 @@ html.manga .svc-item.selected .switch.on { background: var(--accent); }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(-18px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes sheet-out { to { opacity: 0; transform: translateY(-10px) scale(0.98); } }
-.icon-btn { width: 26px; height: 26px; flex: none; border-radius: 7px; display: grid; place-items: center; font-size: 13px; color: var(--text-2); background: transparent; transition: background 0.14s, color 0.14s, transform 0.1s; }
-.icon-btn:hover { background: rgba(0, 0, 0, 0.06); color: var(--text); }
-html.dark .icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
-.icon-btn:active { transform: scale(0.92); }
+.icon-btn { width: var(--btn-h-m); height: var(--btn-h-m); flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13px; color: var(--icon); background: transparent; transition: background 0.14s, color 0.14s, transform 0.1s; }
+.icon-btn:hover { background: var(--icon-hover-bg); color: var(--text); }
+.icon-btn:active { background: var(--icon-press-bg); transform: scale(0.94); }
 
 /* Manga tutorial: a row that folds a numbered list open and closed. */
 .tutorial-chevron { display: inline-block; font-size: 17px; line-height: 1; color: var(--text-2); transform: rotate(90deg); transition: transform var(--spring-spring-ms, 0.34s) var(--spring-spring, ease); }

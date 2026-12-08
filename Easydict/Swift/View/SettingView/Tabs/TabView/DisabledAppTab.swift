@@ -156,10 +156,9 @@ struct DisabledAppTab: View {
     @ViewBuilder private var appList: some View {
         if disabledAppViewModel.appModelList.isEmpty {
             SettingEmptyState(glyph: .pageDisabled, tint: .red, title: "setting.disabled.empty") {
-                Button("setting.disabled.add_app") {
+                SettingActionButton("setting.disabled.add_app", role: .primary()) {
                     disabledAppViewModel.isImporting.toggle()
                 }
-                .buttonStyle(.borderedProminent)
             }
             .frame(maxHeight: .infinity)
         } else {

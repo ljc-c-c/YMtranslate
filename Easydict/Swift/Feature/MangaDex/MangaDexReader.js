@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v42';
+    const styleID = 'ym-reader-style-v43';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -431,7 +431,7 @@
 }
 #ym-reader-tools button.ym-dock-hide-hint {
     display: none; position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
-    align-items: center; gap: 3px; height: 20px; padding: 0 7px;
+    align-items: center; gap: 3px; height: 20px; padding: 0 7px; /* ui-standard: allow edge hint chip, not a button */
     font: 700 11px/1 ui-rounded, system-ui, -apple-system, "PingFang SC", sans-serif; letter-spacing: 0;
     color: #12121299; background: color-mix(in srgb, var(--ym-tone) 75%, transparent);
     border: 1px solid #12121224; border-radius: 999px; box-shadow: none; cursor: pointer;
@@ -556,7 +556,7 @@
 }
 #ym-reader-tools .ym-model-actions button {
     min-width: 0; height: auto; padding: 6px 7px; white-space: normal; line-height: 1.2;
-    font-weight: 700; border-width: 1px; border-radius: 7px; box-shadow: none;
+    font-weight: 700; border-width: 1px; border-radius: 7px; box-shadow: none; /* ui-standard: allow model picker uses the input radius */
 }
 #ym-reader-tools .ym-model-actions button::after {
     content: ""; flex: none; width: 5px; height: 5px; margin-block-start: -2px;
@@ -611,7 +611,7 @@
     height: 36px; padding: 0 13px 0 11px; white-space: nowrap; cursor: pointer;
     font: 800 13px/1 ui-rounded, system-ui, -apple-system, "PingFang SC", sans-serif; letter-spacing: .02em;
     color: var(--ym-ink); background: var(--ym-paper);
-    border: 2px solid var(--ym-ink); border-radius: 10px; box-shadow: 2px 2px 0 var(--ym-ink);
+    border: 2px solid var(--ym-ink); border-radius: 999px; box-shadow: 2px 2px 0 var(--ym-ink);
     transition: transform .14s var(--ym-out), box-shadow .14s var(--ym-out),
         background-color .2s ease, color .2s ease;
 }
@@ -628,8 +628,9 @@
 #ym-reader-tools .ym-cancel[data-mode="stop"]:not(:disabled):hover {
     color: var(--ym-paper); background: var(--ym-accent);
 }
-#ym-reader-tools .ym-close { width: 31px; padding: 0; }
-#ym-reader-tools .ym-add, #ym-reader-tools .ym-undo, #ym-reader-tools .ym-cancel[data-mode="cancel"] { width: 36px; padding: 0; }
+/* Icon-only buttons are 36 px circles; text buttons are 36 px capsules (ui-standard §4, size L). */
+#ym-reader-tools .ym-close, #ym-reader-tools .ym-add, #ym-reader-tools .ym-undo,
+#ym-reader-tools .ym-cancel[data-mode="cancel"] { width: 36px; padding: 0; border-radius: 50%; }
 #ym-reader-tools .ym-add > span:last-child, #ym-reader-tools .ym-undo > span:last-child,
 #ym-reader-tools .ym-cancel[data-mode="cancel"] > span:last-child { display: none; }
 #ym-reader-tools .ym-close > span:last-child { display: none; }
@@ -1122,7 +1123,7 @@
     background: var(--ym-c-grip-hover); width: 44px;
 }
 #ym-reader-tools[data-theme="classic"] button.ym-dock-hide-hint {
-    height: 20px; padding: 0 7px; border-radius: 999px;
+    height: 20px; padding: 0 7px; border-radius: 999px; /* ui-standard: allow edge hint chip, not a button */
     font: 500 11px/1 var(--ym-c-font); letter-spacing: 0;
     color: var(--ym-c-secondary); background: var(--ym-c-card);
     border: 1px solid var(--ym-c-control-border); box-shadow: none;
@@ -1202,7 +1203,7 @@
     border-block-end: 1px solid var(--ym-c-divider);
 }
 #ym-reader-tools[data-theme="classic"] .ym-model-actions button {
-    font-weight: 500; line-height: 1.25; border-width: 1px; border-radius: 9px;
+    font-weight: 500; line-height: 1.25; border-width: 1px; border-radius: 7px; /* ui-standard: allow model picker uses the input radius */
     padding: 6px 8px; box-shadow: var(--ym-c-control-shadow);
 }
 #ym-reader-tools[data-theme="classic"] .ym-model-actions button::after {
@@ -1300,7 +1301,7 @@
 #ym-reader-tools[data-theme="classic"] button {
     font: 500 13px/1 var(--ym-c-font); letter-spacing: 0;
     color: var(--ym-c-text); background: var(--ym-c-card);
-    border: 1px solid var(--ym-c-control-border); border-radius: 10px;
+    border: 1px solid var(--ym-c-control-border); border-radius: 999px;
     box-shadow: var(--ym-c-control-shadow);
     transition: transform .12s var(--ym-c-out), box-shadow .16s ease,
         background-color .14s ease, border-color .14s ease, color .14s ease, filter .14s ease;

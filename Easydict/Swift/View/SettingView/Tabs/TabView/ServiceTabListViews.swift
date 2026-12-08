@@ -73,7 +73,7 @@ private struct ServiceItemView: View {
                     .controlSize(.mini)
                     .allowsHitTesting(false)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.borderless) // ui-standard: allow the click target of a switch, not a button
             .frame(width: 40, alignment: .center)
         }
         .listRowSeparator(.hidden)
@@ -313,19 +313,17 @@ private struct AddServiceSheet: View {
                     ProgressView().controlSize(.small)
                         .accessibilityLabel(Text("setting.service.add"))
                 }
-                Button("cancel") {
+                SettingActionButton("cancel") {
                     additionTask?.cancel()
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
-                .frame(width: 76)
 
-                Button("ok") {
+                SettingActionButton("ok", role: .primary()) {
                     addSelectedServices()
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(selectedServiceItems.isEmpty || additionTask != nil)
-                .frame(width: 76)
             }
         }
         .padding(18)

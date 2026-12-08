@@ -236,14 +236,9 @@ private struct MangaReaderWebsiteSettings: View {
                         Text(verbatim: domain)
                             .textSelection(.enabled)
                         Spacer()
-                        Button {
+                        SettingIconButton(.minusCircle, help: "setting.manga.websites.remove", isDestructive: true) {
                             domains.removeAll { $0 == domain }
-                        } label: {
-                            Image(systemSymbol: .minusCircle)
                         }
-                        .buttonStyle(.borderless)
-                        .help(Text("setting.manga.websites.remove"))
-                        .accessibilityLabel(Text("setting.manga.websites.remove"))
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
@@ -254,7 +249,7 @@ private struct MangaReaderWebsiteSettings: View {
                 TextField("setting.manga.websites.domain", text: $input, prompt: Text(verbatim: "example.com"))
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(addDomain)
-                Button("service_page.add.confirm", action: addDomain)
+                SettingActionButton("service_page.add.confirm", role: .primary(), action: addDomain)
                     .disabled(candidate == nil || domains.contains(candidate ?? ""))
             }
             .padding(.horizontal, 16)

@@ -329,14 +329,9 @@ struct QueryRecordRow: View {
                         .labelStyle(.titleAndIcon)
                 }
 
-                Button(role: .destructive) {
+                SettingIconButton(.trash, help: "common.delete", isDestructive: true) {
                     onDelete()
-                } label: {
-                    Label("common.delete", systemImage: "trash")
-                        .labelStyle(.iconOnly)
-                        .foregroundStyle(isHovered ? Color.red : Color.secondary)
                 }
-                .buttonStyle(.borderless)
             }
             .opacity(isHovered ? 1 : 0.65)
         }

@@ -1,11 +1,22 @@
 /* Shared design tokens. Two themes (standard = system look, mangaInk = manga paper & ink),
-   each in light and dark. Values come from the Mac app's SettingTheme / EZGlassStyle. */
+   each in light and dark. Sizes, shapes and colors follow docs/design-docs/ui-standard.md:
+   buttons only use the --btn-* sizes below and the .btn / .icon-button components. */
 :root {
+  /* Buttons (ui-standard §4): S 24, M 28 (default), L 36. Text buttons are capsules, icon buttons
+     circles of the same height. Themes change colors, borders and shadows, never these. */
+  --btn-h-s: 24px; --btn-h-m: 28px; --btn-h-l: 36px;
+  --btn-px-s: 10px; --btn-px-m: 14px; --btn-px-l: 16px;
+  --btn-font-s: 12px; --btn-font-m: 13px; --btn-font-l: 13px;
+  --btn-icon-s: 14px; --btn-icon-m: 16px; --btn-icon-l: 17px;
+  --btn-gap-s: 4px; --btn-gap-m: 6px; --btn-gap-l: 7px;
+  --btn-disabled: 0.45;
+  --radius-menu: 10px; --radius-input: 7px;
+  --danger: #ff3b30; --success: #34c759; --warning: #ff9500;
   --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
   --font-rounded: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, monospace;
-  --accent: #0a74f0;
-  --accent-soft: rgba(10, 116, 240, 0.14);
+  --accent: #007aff;
+  --accent-soft: rgba(0, 122, 255, 0.12);
   --text: #1d1d1f;
   --text-2: rgba(60, 60, 67, 0.62);
   --text-3: rgba(60, 60, 67, 0.4);
@@ -35,13 +46,14 @@
   --paper: #ffffff;
   --tone: rgba(0, 0, 0, 0.06);
   --halftone: transparent;
-  --radius-card: 14px;
+  --radius-card: 12px;
   color-scheme: light;
 }
 
 html.dark {
   --accent: #0a84ff;
   --accent-soft: rgba(10, 132, 255, 0.22);
+  --danger: #ff453a; --success: #30d158; --warning: #ff9f0a;
   --text: #f2f2f7;
   --text-2: rgba(235, 235, 245, 0.6);
   --text-3: rgba(235, 235, 245, 0.35);
@@ -193,6 +205,55 @@ html.manga .tile.inactive > .shadow { opacity: 0; }
   mask-image: radial-gradient(circle at top right, #000 8%, rgba(0, 0, 0, 0.45) 42%, transparent 78%);
 }
 html:not(.manga) .halftone { display: none; }
+
+/* Buttons (ui-standard §4). Text button: <button class="btn [s|l] [primary|tinted|plain|destructive]">.
+   Icon button: <button class="icon-button [s|l]" title="…" aria-label="…">. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  gap: var(--btn-gap-m); height: var(--btn-h-m); min-width: calc(var(--btn-h-m) * 2); padding: 0 var(--btn-px-m);
+  border-radius: 999px; font-size: var(--btn-font-m); font-weight: 500; line-height: 1; white-space: nowrap;
+  color: var(--text); background: var(--control); box-shadow: inset 0 0 0 1px var(--control-border);
+  transition: background-color 0.14s, box-shadow 0.14s, transform 0.1s, filter 0.14s, color 0.14s;
+}
+.btn.s { gap: var(--btn-gap-s); height: var(--btn-h-s); min-width: calc(var(--btn-h-s) * 2); padding: 0 var(--btn-px-s); font-size: var(--btn-font-s); }
+.btn.l { gap: var(--btn-gap-l); height: var(--btn-h-l); min-width: calc(var(--btn-h-l) * 2); padding: 0 var(--btn-px-l); font-size: var(--btn-font-l); font-weight: 600; }
+.btn svg, .btn .glyph { width: var(--btn-icon-m); height: var(--btn-icon-m); flex: none; }
+.btn.s svg, .btn.s .glyph { width: var(--btn-icon-s); height: var(--btn-icon-s); }
+.btn.l svg, .btn.l .glyph { width: var(--btn-icon-l); height: var(--btn-icon-l); }
+.btn:hover { background-color: var(--chip-hover); }
+.btn:active { transform: scale(0.96); transition-duration: 0.1s; }
+.btn:focus-visible, .icon-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn:disabled, .icon-button:disabled { opacity: var(--btn-disabled); pointer-events: none; }
+.btn.primary { color: #fff; font-weight: 600; background: var(--accent); box-shadow: none; }
+.btn.primary:hover { background: var(--accent); filter: brightness(1.04); }
+.btn.tinted { color: var(--accent); background: var(--accent-soft); box-shadow: none; }
+.btn.tinted:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.btn.plain { color: var(--accent); background: transparent; box-shadow: none; }
+.btn.plain:hover { background: var(--hover); }
+.btn.destructive { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); box-shadow: none; }
+.btn.destructive:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.icon-button {
+  display: inline-grid; place-items: center; flex: none; width: var(--btn-h-m); height: var(--btn-h-m);
+  border-radius: 50%; color: var(--icon); background: transparent;
+  transition: background-color 0.12s, color 0.12s, transform 0.1s;
+}
+.icon-button.s { width: var(--btn-h-s); height: var(--btn-h-s); }
+.icon-button.l { width: var(--btn-h-l); height: var(--btn-h-l); }
+.icon-button svg, .icon-button .glyph { width: var(--btn-icon-m); height: var(--btn-icon-m); }
+.icon-button.s svg, .icon-button.s .glyph { width: var(--btn-icon-s); height: var(--btn-icon-s); }
+.icon-button.l svg, .icon-button.l .glyph { width: var(--btn-icon-l); height: var(--btn-icon-l); }
+.icon-button:hover { background: var(--icon-hover-bg); color: var(--text); }
+.icon-button:active { background: var(--icon-press-bg); transform: scale(0.94); }
+/* Manga Ink: paper, ink outline (drawn inside, so sizes stay), hard shadow. */
+html.manga .btn { font-weight: 700; color: var(--text); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink-border), 2px 2px 0 var(--hard-shadow); }
+html.manga .btn:hover { background: var(--tone); }
+html.manga .btn:active { transform: scale(0.96) translate(1.5px, 1.5px); }
+html.manga .btn.primary { color: var(--paper); background: var(--text); box-shadow: 2px 2px 0 var(--accent); }
+html.manga .btn.primary:hover { filter: none; box-shadow: 3px 3px 0 var(--accent); }
+html.manga .btn.tinted, html.manga .btn.plain { color: var(--accent); }
+html.manga .btn.destructive { color: var(--accent); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--accent), 2px 2px 0 var(--accent); }
+html.manga .btn.destructive:hover { color: var(--paper); background: var(--accent); }
+html.manga .icon-button:hover { background: var(--icon-hover-bg); box-shadow: inset 0 0 0 1.25px var(--ink-border); }
 
 /* Animated popup menu (replaces native menus, like the Mac app's EZPopupMenu). */
 .ym-menu {

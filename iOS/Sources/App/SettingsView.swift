@@ -431,8 +431,14 @@ private struct SettingLabel: View {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(AppPalette.accent)
-                .frame(width: 26, height: 26)
-                .background(AppPalette.accentSoft, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .frame(width: AppMetrics.Badge.row, height: AppMetrics.Badge.row)
+                .background(
+                    AppPalette.accentSoft,
+                    in: RoundedRectangle(
+                        cornerRadius: AppMetrics.Radius.badge(AppMetrics.Badge.row),
+                        style: .continuous
+                    )
+                )
             Text(title)
                 .foregroundStyle(AppPalette.textPrimary)
         }
@@ -489,10 +495,13 @@ private struct ServiceEditor: View {
                             Image(systemName: "square.stack.3d.down.right")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(canFetchModels ? AppPalette.accent : AppPalette.textTertiary)
-                                .frame(width: 26, height: 26)
+                                .frame(width: AppMetrics.Badge.row, height: AppMetrics.Badge.row)
                                 .background(
                                     canFetchModels ? AppPalette.accentSoft : AppPalette.surfaceSecondary,
-                                    in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    in: RoundedRectangle(
+                                        cornerRadius: AppMetrics.Radius.badge(AppMetrics.Badge.row),
+                                        style: .continuous
+                                    )
                                 )
                             Text(String(localized: "setting.service.fetch_models"))
                                 .fontWeight(.medium)

@@ -35,14 +35,9 @@ struct OCRServicePage: View {
                             OCRModeSwitcher.select(service.id, in: nil)
                         }
                         if service.metadata.serviceType == .customOpenAI {
-                            Button {
+                            SettingIconButton(.pencil, help: "service_page.ocr.vision.edit") {
                                 visionEditor = .edit(service.id)
-                            } label: {
-                                Label("service_page.ocr.vision.edit", systemSymbol: .pencil)
-                                    .labelStyle(.iconOnly)
                             }
-                            .buttonStyle(.borderless)
-                            .help(String(localized: "service_page.ocr.vision.edit"))
                         }
                     }
                 }
@@ -384,14 +379,17 @@ private struct OCRVisionModelSheet: View {
 
             HStack {
                 if !isNew {
-                    Button("common.delete", role: .destructive) {
+                    SettingActionButton("common.delete", role: .destructive) {
                         showDeleteConfirmation = true
                     }
                 }
                 Spacer()
-                Button(String(localized: "ocr_history.cancel")) { dismiss() }
+                SettingActionButton("ocr_history.cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(isNew ? "service_page.add.confirm" : "service_page.ocr.vision.save") {
+                SettingActionButton(
+                    isNew ? "service_page.add.confirm" : "service_page.ocr.vision.save",
+                    role: .primary()
+                ) {
                     save()
                 }
                 .keyboardShortcut(.defaultAction)

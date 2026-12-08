@@ -2,8 +2,7 @@ body { display: grid; grid-template-columns: 262px 1fr; background: var(--page);
 html.system-glass body { background: color-mix(in srgb, var(--page) 78%, transparent); }
 aside { display: flex; flex-direction: column; min-height: 0; background: var(--sidebar); border-right: 1px solid var(--divider); }
 .tools { display: grid; gap: 7px; padding: 12px; }
-input, select, header button { border-radius: 7px; padding: 6px 8px; border: 1px solid var(--divider); background: var(--control); }
-header button:hover { background: var(--chip-hover); }
+input, select { height: var(--btn-h-m); border-radius: var(--radius-input); padding: 0 8px; border: 1px solid var(--control-border); background: var(--control); }
 #records { min-height: 0; overflow: auto; padding: 0 8px 8px; }
 .record { display: grid; gap: 5px; padding: 9px; border-radius: 8px; text-align: left; width: 100%; }
 .record:hover, .record.selected { background: var(--chip-hover); }

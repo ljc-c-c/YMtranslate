@@ -93,8 +93,14 @@ struct StartPageView: View {
                     Image(systemName: "character.book.closed.fill")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(AppPalette.accent)
-                        .frame(width: 28, height: 28)
-                        .background(AppPalette.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .frame(width: AppMetrics.Badge.row, height: AppMetrics.Badge.row)
+                        .background(
+                            AppPalette.accentSoft,
+                            in: RoundedRectangle(
+                                cornerRadius: AppMetrics.Radius.badge(AppMetrics.Badge.row),
+                                style: .continuous
+                            )
+                        )
                     Text(String(localized: "start.badge"))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(AppPalette.textSecondary)
@@ -199,10 +205,10 @@ struct StartPageView: View {
         .padding(.vertical, 24)
         .padding(.horizontal, 16)
         .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: AppMetrics.Radius.card, style: .continuous)
                 .fill(AppPalette.surface)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppMetrics.Radius.card, style: .continuous)
                         .strokeBorder(AppPalette.separator, lineWidth: 0.5)
                 )
         }
@@ -238,10 +244,13 @@ struct StartPageView: View {
                                 Text(visit.monogram)
                                     .font(.system(size: 13, weight: .semibold, design: .serif))
                                     .foregroundStyle(visit.toneColor)
-                                    .frame(width: 30, height: 30)
+                                    .frame(width: AppMetrics.Badge.row, height: AppMetrics.Badge.row)
                                     .background(
                                         visit.toneColor.opacity(0.13),
-                                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        in: RoundedRectangle(
+                                            cornerRadius: AppMetrics.Radius.badge(AppMetrics.Badge.row),
+                                            style: .continuous
+                                        )
                                     )
 
                                 VStack(alignment: .leading, spacing: 2) {
@@ -274,8 +283,7 @@ struct StartPageView: View {
                             Image(systemName: bookmarked ? "star.fill" : "star")
                                 .font(.system(size: 14, weight: .medium))
                                 .foregroundStyle(bookmarked ? AppPalette.accent : AppPalette.textTertiary)
-                                .frame(width: 36, height: 36)
-                                .contentShape(Rectangle())
+                                .appIconButton()
                         }
                         .buttonStyle(TactileButtonStyle())
                         .accessibilityLabel(String(localized: bookmarked ? "browser.unbookmark" : "browser.bookmark"))
@@ -293,10 +301,10 @@ struct StartPageView: View {
                 }
             }
             .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: AppMetrics.Radius.card, style: .continuous)
                     .fill(AppPalette.surface)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppMetrics.Radius.card, style: .continuous)
                             .strokeBorder(AppPalette.separator, lineWidth: 0.5)
                     )
             }
@@ -318,8 +326,14 @@ struct StartPageView: View {
                     Image(systemName: "character.bubble")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(AppPalette.accent)
-                        .frame(width: 36, height: 36)
-                        .background(AppPalette.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .frame(width: AppMetrics.Badge.card, height: AppMetrics.Badge.card)
+                        .background(
+                            AppPalette.accentSoft,
+                            in: RoundedRectangle(
+                                cornerRadius: AppMetrics.Radius.badge(AppMetrics.Badge.card),
+                                style: .continuous
+                            )
+                        )
 
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
@@ -357,15 +371,15 @@ struct StartPageView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .background {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppMetrics.Radius.card, style: .continuous)
                         .fill(AppPalette.surface)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppMetrics.Radius.card, style: .continuous)
                                 .strokeBorder(AppPalette.separator, lineWidth: 0.5)
                         )
                 }
             }
-            .buttonStyle(CardButtonStyle(cornerRadius: 16))
+            .buttonStyle(CardButtonStyle(cornerRadius: AppMetrics.Radius.card))
         }
     }
 
@@ -396,14 +410,13 @@ struct StartPageView: View {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(AppPalette.textPrimary)
-                .frame(width: 36, height: 36)
+                .frame(width: AppMetrics.Button.small, height: AppMetrics.Button.small)
                 .background {
                     Circle()
                         .fill(AppPalette.surface)
                         .overlay(Circle().strokeBorder(AppPalette.separator, lineWidth: 0.5))
                 }
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                .appIconButton()
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityLabel(String(localized: label))
@@ -447,10 +460,13 @@ private struct BookmarkCard: View {
                     Text(bookmark.monogram)
                         .font(.system(size: 16, weight: .semibold, design: .serif))
                         .foregroundStyle(bookmark.toneColor)
-                        .frame(width: 36, height: 36)
+                        .frame(width: AppMetrics.Badge.card, height: AppMetrics.Badge.card)
                         .background(
                             bookmark.toneColor.opacity(0.13),
-                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            in: RoundedRectangle(
+                                cornerRadius: AppMetrics.Radius.badge(AppMetrics.Badge.card),
+                                style: .continuous
+                            )
                         )
 
                     Spacer()
@@ -477,16 +493,16 @@ private struct BookmarkCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: AppMetrics.Radius.card, style: .continuous)
                     .fill(AppPalette.surface)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppMetrics.Radius.card, style: .continuous)
                             .strokeBorder(AppPalette.separator, lineWidth: 0.5)
                     )
                     .shadow(color: .black.opacity(0.03), radius: 8, y: 2)
             }
         }
-        .buttonStyle(CardButtonStyle(cornerRadius: 16))
+        .buttonStyle(CardButtonStyle(cornerRadius: AppMetrics.Radius.card))
         .contextMenu {
             Button { onOpen() } label: {
                 Label(String(localized: "start.context.open"), systemImage: "safari")

@@ -8,6 +8,7 @@
 
 import Combine
 import Foundation
+import SFSafeSymbols
 import SwiftUI
 
 // MARK: - ServiceTab
@@ -580,14 +581,7 @@ private struct ServiceNameEditor: View {
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
                     .lineLimit(1)
                     .onTapGesture(count: 2, perform: beginEditing)
-                Button(action: beginEditing) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .help(Text("setting.service.rename"))
-                .accessibilityLabel(Text("setting.service.rename"))
+                SettingIconButton(.pencil, help: "setting.service.rename", action: beginEditing)
             }
         }
     }

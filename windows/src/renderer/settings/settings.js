@@ -108,11 +108,12 @@
     return el;
   }
 
-  function pill(title, onClick, { role = 'secondary', tint = 'blue', compact = false, icon } = {}) {
-    const [a, b] = YM.TINTS[tint];
-    const el = h('button', { class: `pill ${role}${compact ? ' compact' : ''}` }, icon ? h('span', { text: icon }) : null, h('span', { text: title }));
-    el.style.setProperty('--t1', a);
-    el.style.setProperty('--t2', b);
+  // A text button from the shared .btn component (docs/design-docs/ui-standard.md §4): compact is
+  // the S size, otherwise M. Roles map to the standard variants; colors come from the theme (the
+  // old per-button tint gradients are gone), so `tint` is accepted and ignored.
+  function pill(title, onClick, { role = 'secondary', compact = false, icon } = {}) {
+    const variant = { primary: ' primary', tinted: ' tinted', destructive: ' destructive', plain: ' plain' }[role] || '';
+    const el = h('button', { class: `btn${compact ? ' s' : ''}${variant}` }, icon ? h('span', { text: icon }) : null, h('span', { text: title }));
     el.addEventListener('click', (e) => { e.stopPropagation(); onClick(e); });
     return el;
   }
