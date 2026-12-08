@@ -520,7 +520,7 @@ function splitSeeds(strips, blocks, lines) {
     const rows = extra.filter((l) => l.h <= all[all.length >> 1] * 1.6);
     return rows.length < 2 ? [] : lineSeeds(rows, strips);
   };
-  if (found.length < 2) return found.length === 1 ? byLines() : [];
+  if (found.length < 2) return byLines();
   for (let i = 0; i < found.length; i += 1) {
     for (let j = i + 1; j < found.length; j += 1) if (together(found[i], found[j])) group[find(i)] = find(j);
   }
@@ -609,7 +609,10 @@ function lineSeeds(rows, strips = []) {
   if (seeds.length !== 2) return [];
   const [b1, b2] = seeds.map((g) => g.reduce((a, l) => union(a, l), null));
   const across = Math.min(maxX(b1), maxX(b2)) - Math.max(b1.x, b2.x);
-  return across < Math.min(b1.w, b2.w) * 0.5 || apart(seeds[0], seeds[1], b1, b2) ? seeds : [];
+  // Offset: overlapping little, or centred apart (two groups are already more than a line apart).
+  const narrow = Math.min(b1.w, b2.w);
+  const shift = Math.abs(b1.x + b1.w / 2 - b2.x - b2.w / 2);
+  return across < narrow * 0.5 || shift > narrow * 0.3 || apart(seeds[0], seeds[1], b1, b2) ? seeds : [];
 }
 
 // Gives every interior pixel to the nearest seed group, so the boundary runs through the neck
@@ -660,8 +663,9 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
       const strips = raster.interiorStrips(label);
       if (splitConnected && !raster.hasInk(strips)) continue;
       // The line detector's boxes: they bridge lines the block detector missed, seed the split when
-      // the block detector saw one block for two balloons, and give the pieces their lettering masks.
-      if (!refined && boxesInside(strips, blocks).length) {
+      // the block detector saw one block (or none) for two balloons, and give the pieces their
+      // lettering masks.
+      if (!refined && splitConnected) {
         pageLines = ((await detectLines?.(img)) || []).filter((l) => l.w >= 8 && l.h >= 8);
         refined = pageLines.map((l) => raster.pixelRect(normalize(l)));
       }

@@ -59,8 +59,10 @@ struct MangaBubbleDetector {
         guard seeds.count == 2 else { return [] }
         let boxes = seeds.map { $0.reduce(CGRect.null) { $0.union($1) } }
         let across = min(boxes[0].maxX, boxes[1].maxX) - max(boxes[0].minX, boxes[1].minX)
-        return across < min(boxes[0].width, boxes[1].width) * 0.5 || apart(seeds[0], seeds[1], boxes[0], boxes[1])
-            ? seeds : []
+        // Offset: overlapping little, or centred apart (two groups are already more than a line apart).
+        let narrow = min(boxes[0].width, boxes[1].width)
+        let offset = across < narrow * 0.5 || abs(boxes[0].midX - boxes[1].midX) > narrow * 0.3
+        return offset || apart(seeds[0], seeds[1], boxes[0], boxes[1]) ? seeds : []
     }
 
     func bubbles(
@@ -85,9 +87,10 @@ struct MangaBubbleDetector {
                 let strips = raster.interiorStrips(in: label)
                 if splitConnected, !raster.hasInk(in: strips) { return [] }
                 // The line detector's boxes: they bridge lines the block detector missed, seed the split
-                // when it saw one block for two balloons, and give the pieces their lettering masks.
+                // when it saw one block (or none) for two balloons, and give the pieces their lettering
+                // masks.
                 let blocksInside = boxesInside(strips: strips, boxes: blocks).count
-                if refinedLines == nil, blocksInside > 0 {
+                if refinedLines == nil, splitConnected {
                     let detected = ((try? MangaTextDetector().textLines(in: original)) ?? [])
                         .filter { $0.width >= 8 && $0.height >= 8 }
                     pageLines = detected
@@ -299,7 +302,7 @@ struct MangaBubbleDetector {
             let rows = extra.filter { $0.height <= all[all.count / 2] * 1.6 }
             return rows.count >= 2 ? Self.lineSeeds(rows, strips: strips) : []
         }
-        if found.count < 2 { return found.count == 1 ? byLines() : [] }
+        if found.count < 2 { return byLines() }
         // Lines of one balloon stack in a column, so horizontal blocks that overlap across and sit
         // within about a line (between their nearest text lines) stay together;
         // vertical blocks do the same side by side. Blocks that largely overlap stay together too.
