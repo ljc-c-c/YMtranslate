@@ -269,6 +269,11 @@
         }
         toolbar.cancel.dataset.mode = drawing ? 'cancel' : 'stop';
         labelControl(toolbar.cancel, toolbar.cancelLabel, drawing || !labels.cancelTranslation ? 'cancel' : 'cancelTranslation');
+        // While drawing, 取消 is an icon beside ↶ and the page-turn switch steps aside, so the row stays
+        // as narrow as before.
+        const cancelText = toolbar.cancelLabel.textContent;
+        if (toolbar.cancel.getAttribute('aria-label') !== cancelText) toolbar.cancel.setAttribute('aria-label', cancelText);
+        toolbar.autoTurn.parentElement.hidden = drawing;
         toolbar.close.hidden = automaticToolbar || working;
         toolbar.autoTurn.checked = autoTranslate;
         toolbar.models.hidden = Boolean(activePhase);
@@ -622,8 +627,9 @@
     color: var(--ym-paper); background: var(--ym-accent);
 }
 #ym-reader-tools .ym-close { width: 31px; padding: 0; }
-#ym-reader-tools .ym-add, #ym-reader-tools .ym-undo { width: 36px; padding: 0; }
-#ym-reader-tools .ym-add > span:last-child, #ym-reader-tools .ym-undo > span:last-child { display: none; }
+#ym-reader-tools .ym-add, #ym-reader-tools .ym-undo, #ym-reader-tools .ym-cancel[data-mode="cancel"] { width: 36px; padding: 0; }
+#ym-reader-tools .ym-add > span:last-child, #ym-reader-tools .ym-undo > span:last-child,
+#ym-reader-tools .ym-cancel[data-mode="cancel"] > span:last-child { display: none; }
 #ym-reader-tools .ym-close > span:last-child { display: none; }
 
 #ymtranslate-reader-button {

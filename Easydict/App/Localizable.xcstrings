@@ -6107,31 +6107,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translation ready. Run the same command again to restore the original."
+            "value": "Translation complete"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻译完成。再次使用漫画翻译可恢复原文。"
+            "value": "翻译完成"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻譯完成。再次使用漫畫翻譯可恢復原文。"
+            "value": "翻譯完成"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traducción lista. Vuelve a usar el mismo comando para restaurar el original."
+            "value": "Traducción completada"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "ترجمہ تیار ہے۔ اصل متن بحال کرنے کے لیے یہی کمانڈ دوبارہ استعمال کریں۔"
+            "value": "ترجمہ مکمل"
           }
         }
       }

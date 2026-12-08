@@ -272,6 +272,8 @@
         toolbar.cancel.dataset.mode = drawing ? 'cancel' : 'stop';
         const cancelText = drawing ? labels.cancel : (labels.cancelTranslation || labels.cancel);
         if (toolbar.cancelLabel.textContent !== cancelText) toolbar.cancelLabel.textContent = cancelText;
+        // The page-turn switch steps aside while drawing boxes.
+        toolbar.autoTurn.parentElement.hidden = drawing;
         toolbar.close.hidden = automaticToolbar || working;
         toolbar.autoTurn.checked = autoTranslate;
         toolbar.models.hidden = Boolean(activePhase);

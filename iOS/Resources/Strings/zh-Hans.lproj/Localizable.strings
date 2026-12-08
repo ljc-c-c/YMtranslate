@@ -23,7 +23,7 @@
 "mangadex.review.dock_drag_hint" = "拖动调整位置，贴近屏幕边缘松手可自动隐藏";
 "mangadex.review.dock_snap_hint" = "松手贴边隐藏";
 "mangadex.review.draw" = "可连续框选多个区域，画完后点「翻译选框」";
-"mangadex.review.finished" = "翻译完成。再次使用漫画翻译可恢复原文。";
+"mangadex.review.finished" = "翻译完成";
 "mangadex.review.recognizing" = "正在识别文字";
 "mangadex.review.retry_region" = "重新翻译这个气泡";
 "mangadex.review.scanning" = "正在定位文字";

@@ -23,7 +23,7 @@
 "mangadex.review.dock_drag_hint" = "Drag to move; drop near a screen edge to auto-hide";
 "mangadex.review.dock_snap_hint" = "Release to hide at edge";
 "mangadex.review.draw" = "Drag around each area, then translate the boxes";
-"mangadex.review.finished" = "Translation ready. Run the same command again to restore the original.";
+"mangadex.review.finished" = "Translation complete";
 "mangadex.review.recognizing" = "Reading selected text";
 "mangadex.review.retry_region" = "Retranslate this bubble";
 "mangadex.review.scanning" = "Finding text on the page";

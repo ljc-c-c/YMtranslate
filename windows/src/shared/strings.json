@@ -652,8 +652,8 @@
 "en": "Add or select a text region"
 },
 "mangadex.review.finished": {
-"zh": "翻译完成。再次使用漫画翻译可恢复原文。",
-"en": "Translation ready. Run the same command again to restore the original."
+"zh": "翻译完成",
+"en": "Translation complete"
 },
 "mangadex.review.locate": {
 "zh": "定位文字",
