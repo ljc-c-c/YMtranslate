@@ -175,7 +175,8 @@ struct MangaBubbleDetector {
                     }
                     let letters = captionCut ? group.blocks.map { $0.insetBy(dx: -4, dy: -4).intersection(group.part) }
                         .filter { $0.width >= 4 && $0.height >= 4 } : lined.map(\.mask)
-                    let lettering = captionCut ? letters : letters
+                    // Lines the detector missed count after a cut too: a cut piece's own seeds are only the lines read.
+                    let lettering = letters
                         // Blocks away from this piece's lettering are other texts (a sound effect by the balloon),
                         // with a little margin: the block detector's box can stop short of the glyphs.
                         + missedLines(
@@ -341,14 +342,16 @@ struct MangaBubbleDetector {
         // this piece's lettering.
         let reach = text.insetBy(dx: -lineHeight * 0.5, dy: -lineHeight * 1.3)
         let near = group.strips.map { $0.intersection(reach) }.filter { !$0.isNull && !$0.isEmpty }
-        // The rows the lettering itself takes (its boxes carry 4 px of padding).
-        let top = text.minY + 4, bottom = text.maxY - 4
+        // The rows each read line takes (its box carries 4 px of padding).
+        let rows = letters.map { ($0.minY + 4, $0.maxY - 4) }
         return raster.inkBands(in: near).compactMap { band -> CGRect? in
-            // A missed line stands apart from the lettering read, past a gap of white rows; ink running
-            // on into the lettering (a burst balloon's rays, the outline) is not a line of its own.
+            // A missed line stands apart from the lines read, past a gap of white rows (above, below or
+            // between them: a small page loses lines in the middle too); ink running on into the
+            // lettering (a burst balloon's rays, the outline) is not a line of its own.
             // A line of lettering sits in the text's column and is no wider than it by much; the rays
             // of a burst balloon or speed lines run the piece's whole width.
-            guard band.minY >= bottom || band.maxY <= top, band.height >= lineHeight * 0.3,
+            guard !rows.contains(where: { min($0.1, band.maxY) - max($0.0, band.minY) > 0 }),
+                  band.height >= lineHeight * 0.3,
                   band.width <= text.width * 1.5,
                   min(band.maxX, text.maxX) - max(band.minX, text.minX) >= band.width * 0.5,
                   // Ink on a detected line is someone's read lettering (a neighbour's, past the seam).

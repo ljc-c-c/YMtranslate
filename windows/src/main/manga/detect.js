@@ -563,7 +563,7 @@ function bridges(a, b, pitch = null) {
   return tall(a) && tall(b) && along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w);
 }
 
-// Rows of ink in the piece just above or below its lettering that no detected line covers: the line
+// Rows of ink in the piece above, below or between its lines that no detected line covers: the line
 // detector can miss a short line ("IDEA!", "THE JOB?"), which would then be cut from the OCR crop and
 // left showing under the translation. Only a line's reach counts: further ink (a neighbour's
 // outline, speed lines) is not this piece's lettering.
@@ -574,12 +574,13 @@ function missedLines(letters, g, raster, lines) {
   const text = letters.reduce((a, r) => union(a, r), null);
   const reach = inset(text, -lineHeight * 0.5, -lineHeight * 1.3);
   const near = g.strips.map((st) => inter(st, reach)).filter((r) => !isEmpty(r));
-  // The rows the lettering itself takes (its boxes carry 4 px of padding).
-  const top = text.y + 4; const bottom = maxY(text) - 4;
+  // The rows each read line takes (its box carries 4 px of padding).
+  const rows = letters.map((l) => [l.y + 4, maxY(l) - 4]);
   return raster.inkBands(near).map((band) => {
-    // A missed line stands apart from the lettering read, past a gap of white rows; ink running on
-    // into the lettering (a burst balloon's rays, the outline) is not a line of its own.
-    if (!(band.y >= bottom || maxY(band) <= top) || band.h < lineHeight * 0.3) return null;
+    // A missed line stands apart from the lines read, past a gap of white rows (above, below or
+    // between them: a small page loses lines in the middle too); ink running on into the lettering
+    // (a burst balloon's rays, the outline) is not a line of its own.
+    if (rows.some(([a, b]) => Math.min(b, maxY(band)) - Math.max(a, band.y) > 0) || band.h < lineHeight * 0.3) return null;
     const piece = band;
     // A line of lettering sits in the text's column and is no wider than it by much; the rays of a
     // burst balloon or speed lines run the piece's whole width.
@@ -904,7 +905,8 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         // Blocks away from this piece's lettering are other texts (a sound effect by the balloon),
         // with a little margin: the block detector's box can stop short of the glyphs.
         const others = [...(refined || []), ...blocks.filter((b) => !letters.some((l) => intersects(l, b))).map((b) => inset(b, -4, -4))];
-        const lettering = captionCut ? letters : [...letters, ...missedLines(letters, g, raster, others)];
+        // Lines the detector missed count after a cut too: a cut piece's own seeds are only the lines read.
+        const lettering = [...letters, ...missedLines(letters, g, raster, others)];
         const masks = lettering.length ? lettering : g.strips;
         // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle around
         // them reaches into the neighbour's joined row.
