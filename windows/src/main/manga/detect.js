@@ -896,7 +896,10 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
           reach.push(union(inter(R(from, box.y, to - from, box.h), integral(inset(g.part, 0, 0))), box));
           return box;
         }).filter(Boolean);
-        const lettering = captionCut ? letters : [...letters, ...missedLines(letters, g, raster, refined || [])];
+        // Blocks away from this piece's lettering are other texts (a sound effect by the balloon),
+        // with a little margin: the block detector's box can stop short of the glyphs.
+        const others = [...(refined || []), ...blocks.filter((b) => !letters.some((l) => intersects(l, b))).map((b) => inset(b, -4, -4))];
+        const lettering = captionCut ? letters : [...letters, ...missedLines(letters, g, raster, others)];
         const masks = lettering.length ? lettering : g.strips;
         // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle around
         // them reaches into the neighbour's joined row.
@@ -1093,7 +1096,8 @@ async function regions(img, { detectLines: findLines } = {}) {
     return [...found, ...outside];
   }
   const lines = (await detectLines?.(img)) || [];
-  const found = await bubbles(img, mask, lines, { detectLines });
+  // No blocks (lettering small for the page): the lines stand in for them, so joined balloons still split.
+  const found = await bubbles(img, mask, lines, { splitConnected: lines.length > 0, detectLines });
   const outsideLines = lines.filter((l) => !found.some((bb) => bb.masks.some((m) => intersects(m, norm(l)))));
   return [...found, ...groupLines(outsideLines).map((g) => narrationRegion(img, g)).filter(Boolean)];
 }

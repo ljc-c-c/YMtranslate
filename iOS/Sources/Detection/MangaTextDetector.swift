@@ -41,7 +41,10 @@ struct MangaTextDetector {
             }
         }
         let lines = try pageTextLines(in: image)
-        let bubbles = try MangaBubbleDetector().bubbles(in: image, lines: lines)
+        // No blocks (lettering small for the page): the lines stand in for them, so joined balloons still split.
+        let bubbles = try MangaBubbleDetector().bubbles(
+            in: image, lines: lines, splitConnected: !lines.isEmpty, pageLines: lines
+        )
         let canvas = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         let outsideBubbles = lines.filter { line in
             let area = normalized(line, in: canvas)

@@ -176,7 +176,16 @@ struct MangaBubbleDetector {
                     let letters = captionCut ? group.blocks.map { $0.insetBy(dx: -4, dy: -4).intersection(group.part) }
                         .filter { $0.width >= 4 && $0.height >= 4 } : lined.map(\.mask)
                     let lettering = captionCut ? letters : letters
-                        + missedLines(next: letters, in: group, raster: raster, lines: refinedLines ?? [])
+                        // Blocks away from this piece's lettering are other texts (a sound effect by the balloon),
+                        // with a little margin: the block detector's box can stop short of the glyphs.
+                        + missedLines(
+                            next: letters,
+                            in: group,
+                            raster: raster,
+                            lines: (refinedLines ?? []) + blocks.filter { block in
+                                !letters.contains { $0.intersects(block) }
+                            }.map { $0.insetBy(dx: -4, dy: -4) }
+                        )
                     let masks = lettering.isEmpty ? group.strips : lettering
                     // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle
                     // around them reaches into the neighbour's joined row.
