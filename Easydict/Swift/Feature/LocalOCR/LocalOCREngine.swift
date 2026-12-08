@@ -72,14 +72,22 @@ final class LocalOCREngine {
         let work = margin > 0 ? (Self.padded(image, by: margin) ?? image) : image
         // As PaddleOCR's pipeline does: detect at the image's own size (shrunk past 960 px, enlarged
         // only below 64 px). Enlarging a small crop such as one speech bubble to 960 px thickens the
-        // strokes until neighbouring lines merge into one box. A crop that reads nothing that way
-        // gets a second pass at the model's 960 px size.
+        // strokes until neighbouring lines merge into one box. A crop that reads nothing that way, or
+        // leaves whole rows of ink unread (lines the native pass missed), gets a second pass at the
+        // model's 960 px size; the reading that covers more of the ink wins.
         let longSide = Double(max(work.width, work.height)), shortSide = Double(min(work.width, work.height))
         let native = min(1, 960 / longSide) * max(1, 64 / shortSide)
         let lines = try readLines(in: work, ratio: native, detector: detector, session: session, characters: characters)
         let full = 960 / longSide
-        guard lines.isEmpty, abs(full - native) > 0.05 else { return lines }
-        return try readLines(in: work, ratio: full, detector: detector, session: session, characters: characters)
+        guard abs(full - native) > 0.05 else { return lines.map(\.text) }
+        let ink = Self.inkRows(work)
+        let heights = lines.map(\.box.height).sorted()
+        let missed = lines.isEmpty || Self
+            .unreadRun(ink, lines.map(\.box)) >= (heights.isEmpty ? 0 : heights[heights.count / 2]) * 0.4
+        guard missed else { return lines.map(\.text) }
+        let second = try readLines(in: work, ratio: full, detector: detector, session: session, characters: characters)
+        let better = lines.isEmpty || Self.coveredRows(ink, second.map(\.box)) > Self.coveredRows(ink, lines.map(\.box))
+        return (better ? second : lines).map(\.text)
     }
 
     // MARK: Private
@@ -90,6 +98,49 @@ final class LocalOCREngine {
     private var cachedGeneralSession: EZOnnxSession?
     private var cachedGeneralDetector: EZOnnxSession?
     private var cachedGeneralCharacters: [String]?
+
+    /// Rows of the image holding dark (lettering) pixels.
+    private static func inkRows(_ image: CGImage) -> [Bool] {
+        let width = image.width, height = image.height
+        let pixels = rgbaPixels(image, width: width, height: height)
+        let need = max(2, Int((Double(width) * 0.01).rounded()))
+        return (0 ..< height).map { row in
+            var dark = 0
+            for column in 0 ..< width {
+                let index = (row * width + column) * 4
+                if Int(pixels[index]) + Int(pixels[index + 1]) + Int(pixels[index + 2]) < 330 {
+                    dark += 1
+                    if dark >= need { return true }
+                }
+            }
+            return false
+        }
+    }
+
+    private static func covered(_ rows: [Bool], _ boxes: [CGRect]) -> [Bool] {
+        var mark = [Bool](repeating: false, count: rows.count)
+        for box in boxes {
+            let top = max(0, Int(box.minY.rounded(.down))), bottom = min(rows.count, Int(box.maxY.rounded(.up)))
+            if top < bottom { for row in top ..< bottom { mark[row] = true } }
+        }
+        return mark
+    }
+
+    private static func coveredRows(_ rows: [Bool], _ boxes: [CGRect]) -> Int {
+        let mark = covered(rows, boxes)
+        return rows.indices.filter { rows[$0] && mark[$0] }.count
+    }
+
+    /// The tallest run of ink rows no read line covers.
+    private static func unreadRun(_ rows: [Bool], _ boxes: [CGRect]) -> CGFloat {
+        let mark = covered(rows, boxes)
+        var best = 0, run = 0
+        for row in rows.indices {
+            run = rows[row] && !mark[row] ? run + 1 : 0
+            best = max(best, run)
+        }
+        return CGFloat(best)
+    }
 
     /// Resize (aspect kept) so the 16 px grid fits 256 cells, pad with the median border colour,
     /// and return raw 0–255 RGB as float32 NCHW.
@@ -465,11 +516,11 @@ final class LocalOCREngine {
         session: EZOnnxSession,
         characters: [String]
     ) throws
-        -> [String] {
+        -> [(text: String, box: CGRect)] {
         let bounds = CGRect(x: 0, y: 0, width: work.width, height: work.height)
         var boxes = try Self.textLineRects(in: work, ratio: ratio, detector: detector)
         if boxes.isEmpty { boxes = [bounds] }
-        var lines: [String] = []
+        var lines: [(text: String, box: CGRect)] = []
         for box in boxes {
             try Task.checkCancellation()
             let padding = max(2, min(box.width, box.height) * 0.12)
@@ -480,8 +531,12 @@ final class LocalOCREngine {
             let (text, confidence) = try Self.recognizeLine(crop, session: session, characters: characters)
             let trimmed = text.trimmingCharacters(in: .whitespaces)
             // Drop icon noise: low confidence, or a short, nearly square box read as one or two glyphs.
-            let iconLike = trimmed.count <= 2 && box.width < box.height * 2.2 && confidence < 0.9
-            if !trimmed.isEmpty, confidence >= 0.6, !iconLike { lines.append(trimmed) }
+            // A sliver of a balloon's outline or tail at the crop's edge reads as junk such as
+            // "(cid:)": a box narrower than tall, touching the side, read without confidence.
+            let edgeNoise = box.width < box.height && confidence < 0.9
+                && (box.minX <= bounds.width * 0.05 || box.maxX >= bounds.width * 0.95)
+            let iconLike = (trimmed.count <= 2 && box.width < box.height * 2.2 && confidence < 0.9) || edgeNoise
+            if !trimmed.isEmpty, confidence >= 0.6, !iconLike { lines.append((trimmed, box)) }
         }
         return lines
     }

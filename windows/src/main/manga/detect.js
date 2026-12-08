@@ -247,6 +247,28 @@ class WhiteRegions {
     return false;
   }
 
+  // Runs of rows holding ink inside the strips, each as the box of its dark pixels.
+  inkBands(strips) {
+    const bands = [];
+    let current = null;
+    const rows = [];
+    for (const st of strips) for (let y = Math.floor(st.y); y < Math.floor(maxY(st)); y += 1) rows.push([y, st]);
+    rows.sort((a, b) => a[0] - b[0]);
+    for (const [y, st] of rows) {
+      let dark = 0; let left = Infinity; let right = -Infinity;
+      for (let x = Math.floor(st.x); x < Math.floor(maxX(st)); x += 1) {
+        if (this.pixels[y * this.cols + x] < 128) { dark += 1; left = Math.min(left, x); right = Math.max(right, x + 1); }
+      }
+      if (dark >= 2) {
+        const box = R(left, y, right - left, 1);
+        if (current && y > maxY(current)) { bands.push(current); current = null; }
+        current = current ? union(current, box) : box;
+      } else if (current) { bands.push(current); current = null; }
+    }
+    if (current) bands.push(current);
+    return bands;
+  }
+
   inside(region, label, top, bottom, margin) {
     const firstRow = Math.ceil(top); const lastRow = Math.floor(bottom);
     if (firstRow < Math.floor(region.y) || lastRow > Math.floor(maxY(region)) || firstRow >= lastRow) return null;
@@ -449,6 +471,33 @@ function bridges(a, b, pitch = null) {
     return pitch == null ? -along <= Math.min(a.h, b.h) : Math.abs(midY(a) - midY(b)) <= pitch * 1.8;
   }
   return tall(a) && tall(b) && along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w);
+}
+
+// Rows of ink in the piece just above or below its lettering that no detected line covers: the line
+// detector can miss a short line ("IDEA!", "THE JOB?"), which would then be cut from the OCR crop and
+// left showing under the translation. Only a line's reach counts: further ink (a neighbour's
+// outline, speed lines) is not this piece's lettering.
+function missedLines(letters, g, raster, lines) {
+  if (!letters.length) return [];
+  const heights = letters.map((l) => l.h).sort((a, b) => a - b);
+  const lineHeight = heights[heights.length >> 1];
+  const text = letters.reduce((a, r) => union(a, r), null);
+  const reach = inset(text, -lineHeight * 0.5, -lineHeight * 1.3);
+  const near = g.strips.map((st) => inter(st, reach)).filter((r) => !isEmpty(r));
+  // The rows the lettering itself takes (its boxes carry 4 px of padding).
+  const top = text.y + 4; const bottom = maxY(text) - 4;
+  return raster.inkBands(near).map((band) => {
+    // A missed line stands apart from the lettering read, past a gap of white rows; ink running on
+    // into the lettering (a burst balloon's rays, the outline) is not a line of its own.
+    if (!(band.y >= bottom || maxY(band) <= top) || band.h < lineHeight * 0.3) return null;
+    const piece = band;
+    // A line of lettering sits in the text's column and is no wider than it by much; the rays of a
+    // burst balloon or speed lines run the piece's whole width.
+    if (piece.w > text.w * 1.5 || Math.min(maxX(piece), maxX(text)) - Math.max(piece.x, text.x) < piece.w * 0.5) return null;
+    // Ink on a detected line is someone's read lettering (a neighbour's, past the seam), not a miss.
+    if (lines.some((l) => area(inter(l, piece)) >= Math.min(area(l), area(piece)) * 0.15)) return null;
+    return inter(inset(piece, -4, -4), g.part);
+  }).filter((r) => r && !isEmpty(r));
 }
 
 // Line pitch: from each horizontal line to the next one below it in the same column (median).
@@ -698,10 +747,11 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
           const x0 = Math.min(...core.map((r) => r.x)); const x1 = Math.max(...core.map(maxX));
           return inter(R(x0, l.y - 4, x1 - x0, l.h + 8), integral(inset(g.part, 0, 0)));
         }).filter((r) => r && r.w >= 4 && r.h >= 4);
-        const masks = letters.length ? letters : g.strips;
+        const lettering = captionCut ? letters : [...letters, ...missedLines(letters, g, raster, refined || [])];
+        const masks = lettering.length ? lettering : g.strips;
         // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle around
         // them reaches into the neighbour's joined row.
-        const ocrMasks = !letters.length ? g.strips : captionCut ? letters : [letters.reduce((a, r) => union(a, r), null)];
+        const ocrMasks = !lettering.length ? g.strips : captionCut ? lettering : [lettering.reduce((a, r) => union(a, r), null)];
         return region(img, { area: raster.normalized(layout), masks: masks.map((m) => raster.normalized(m)), ocrMasks: ocrMasks.map((m) => raster.normalized(m)), fallbackMasks: g.strips.map((m) => raster.normalized(m)), usesPaperOverlay: true, limitsPaperToMasks: true });
       }).filter(Boolean);
       if (seededPieces.length && seededPieces.length === seeded.length) { found.push(...seededPieces); continue; }

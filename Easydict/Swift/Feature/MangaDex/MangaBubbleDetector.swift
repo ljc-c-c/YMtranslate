@@ -135,11 +135,13 @@ struct MangaBubbleDetector {
                                 .intersection(group.part)
                             return box.width >= 4 && box.height >= 4 ? box : nil
                         }
-                    let masks = letters.isEmpty ? group.strips : letters
+                    let lettering = captionCut ? letters : letters
+                        + missedLines(next: letters, in: group, raster: raster, lines: refinedLines ?? [])
+                    let masks = lettering.isEmpty ? group.strips : lettering
                     // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle
                     // around them reaches into the neighbour's joined row.
-                    let ocrMasks = letters.isEmpty ? group.strips
-                        : captionCut ? letters : [letters.reduce(CGRect.null) { $0.union($1) }]
+                    let ocrMasks = lettering.isEmpty ? group.strips
+                        : captionCut ? lettering : [lettering.reduce(CGRect.null) { $0.union($1) }]
                     return region(
                         in: original, area: raster.normalized(layout), masks: masks.map(raster.normalized),
                         ocrMasks: ocrMasks.map(raster.normalized), fallbackMasks: group.strips.map(raster.normalized),
@@ -252,6 +254,40 @@ struct MangaBubbleDetector {
         }
         return tall(lhs) && tall(rhs) && along >= min(lhs.height, rhs.height) * 0.4
             && -across <= min(lhs.width, rhs.width)
+    }
+
+    /// Rows of ink in the piece just above or below its lettering that no detected line covers: the
+    /// line detector can miss a short line ("IDEA!", "THE JOB?"), which would then be cut from the
+    /// OCR crop and left showing under the translation.
+    private func missedLines(
+        next letters: [CGRect], in group: (blocks: [CGRect], strips: [CGRect], part: CGRect), raster: WhiteRegions,
+        lines: [CGRect]
+    )
+        -> [CGRect] {
+        let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        guard !letters.isEmpty else { return [] }
+        let heights = letters.map(\.height).sorted()
+        let lineHeight = heights[heights.count / 2]
+        let text = letters.reduce(CGRect.null) { $0.union($1) }
+        // Only a line's reach above and below: further ink (a neighbour's outline, speed lines) is not
+        // this piece's lettering.
+        let reach = text.insetBy(dx: -lineHeight * 0.5, dy: -lineHeight * 1.3)
+        let near = group.strips.map { $0.intersection(reach) }.filter { !$0.isNull && !$0.isEmpty }
+        // The rows the lettering itself takes (its boxes carry 4 px of padding).
+        let top = text.minY + 4, bottom = text.maxY - 4
+        return raster.inkBands(in: near).compactMap { band -> CGRect? in
+            // A missed line stands apart from the lettering read, past a gap of white rows; ink running
+            // on into the lettering (a burst balloon's rays, the outline) is not a line of its own.
+            // A line of lettering sits in the text's column and is no wider than it by much; the rays
+            // of a burst balloon or speed lines run the piece's whole width.
+            guard band.minY >= bottom || band.maxY <= top, band.height >= lineHeight * 0.3,
+                  band.width <= text.width * 1.5,
+                  min(band.maxX, text.maxX) - max(band.minX, text.minX) >= band.width * 0.5,
+                  // Ink on a detected line is someone's read lettering (a neighbour's, past the seam).
+                  !lines.contains(where: { size($0.intersection(band)) >= min(size($0), size(band)) * 0.15 })
+            else { return nil }
+            return band.insetBy(dx: -4, dy: -4).intersection(group.part)
+        }.filter { !$0.isNull }
     }
 
     private func region(
@@ -627,6 +663,35 @@ private struct WhiteRegions {
             }
         }
         return false
+    }
+
+    /// Runs of rows holding ink inside the strips, each as the box of its dark pixels.
+    func inkBands(in strips: [CGRect]) -> [CGRect] {
+        var bands: [CGRect] = []
+        var current = CGRect.null
+        let rows = strips.flatMap { strip in (Int(strip.minY) ..< Int(strip.maxY)).map { ($0, strip) } }
+            .sorted { $0.0 < $1.0 }
+        for (row, strip) in rows {
+            var dark = 0, left = Int.max, right = Int.min
+            for x in Int(strip.minX) ..< Int(strip.maxX) where pixels[row * columns + x] < 128 {
+                dark += 1
+                left = min(left, x)
+                right = max(right, x + 1)
+            }
+            if dark >= 2 {
+                let box = CGRect(x: left, y: row, width: right - left, height: 1)
+                if !current.isNull, CGFloat(row) > current.maxY {
+                    bands.append(current)
+                    current = .null
+                }
+                current = current.union(box)
+            } else if !current.isNull {
+                bands.append(current)
+                current = .null
+            }
+        }
+        if !current.isNull { bands.append(current) }
+        return bands
     }
 
     /// Approximates the interior with strips kept inside the detected outline.

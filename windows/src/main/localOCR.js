@@ -148,6 +148,9 @@ function pad(img, p) {
 }
 
 // ------------------------------------------------------------------ detection (DB)
+// Whole pages are scanned near native size (small images still enlarged to 960 px): shrunk to
+// 960 px, the lettering of a 2000 px page is too small and whole lines go missing.
+const PAGE_LONG_SIDE = 2000;
 const DET = { longSide: 960, thresh: 0.3, boxThresh: 0.6, unclip: 1.5, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225] };
 
 async function detect(det, img, ratio = DET.longSide / Math.max(img.width, img.height)) {
@@ -323,8 +326,62 @@ async function recognize(img) {
   const native = Math.min(1, DET.longSide / longSide) * Math.max(1, 64 / shortSide);
   const full = DET.longSide / longSide;
   let lines = await readLines(det, rec, work, native, margin);
-  if (!lines.length && Math.abs(full - native) > 0.05) lines = await readLines(det, rec, work, full, margin);
+  if (Math.abs(full - native) > 0.05) {
+    // A crop that reads nothing, or leaves whole rows of ink unread (lines the native pass missed),
+    // gets the 960 px pass too; the reading that covers more of the ink wins.
+    const ink = inkRows(img);
+    const missed = !lines.length || unreadRun(ink, lines) >= median(lines.map((l) => l.h)) * 0.4;
+    if (missed) {
+      const second = await readLines(det, rec, work, full, margin);
+      if (!lines.length || coveredRows(ink, second) > coveredRows(ink, lines)) lines = second;
+    }
+  }
   return finishLines(lines, img);
+}
+
+// Rows of the image holding dark (lettering) pixels.
+function inkRows(img) {
+  const { data, width, height } = img;
+  const rows = new Uint8Array(height);
+  const need = Math.max(2, Math.round(width * 0.01));
+  for (let y = 0; y < height; y += 1) {
+    let dark = 0;
+    for (let x = 0, i = y * width * 4; x < width; x += 1, i += 4) {
+      if (data[i] + data[i + 1] + data[i + 2] < 330 && (dark += 1) >= need) break;
+    }
+    rows[y] = dark >= need ? 1 : 0;
+  }
+  return rows;
+}
+
+function covered(rows, lines) {
+  const mark = new Uint8Array(rows.length);
+  for (const l of lines) for (let y = Math.max(0, Math.floor(l.y)); y < Math.min(rows.length, Math.ceil(l.y + l.h)); y += 1) mark[y] = 1;
+  return mark;
+}
+
+function coveredRows(rows, lines) {
+  const mark = covered(rows, lines);
+  let n = 0;
+  for (let y = 0; y < rows.length; y += 1) if (rows[y] && mark[y]) n += 1;
+  return n;
+}
+
+// The tallest run of ink rows no read line covers.
+function unreadRun(rows, lines) {
+  const mark = covered(rows, lines);
+  let best = 0; let run = 0;
+  for (let y = 0; y < rows.length; y += 1) {
+    run = rows[y] && !mark[y] ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
+function median(values) {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[sorted.length >> 1];
 }
 
 async function readLines(det, rec, work, ratio, margin) {
@@ -339,7 +396,10 @@ async function readLines(det, rec, work, ratio, margin) {
     const r = await recognizeLine(rec, piece);
     // Drop icon noise: low confidence, or a short, nearly square box read as one or two glyphs.
     const t = r.text.trim();
-    const iconLike = [...t].length <= 2 && b.w < b.h * 2.2 && r.confidence < 0.9;
+    // A sliver of a balloon's outline or tail at the crop's edge reads as junk such as "(cid:)": a box
+    // narrower than tall, touching the side, read without confidence.
+    const edgeNoise = b.w < b.h && (b.x <= work.width * 0.05 || b.x + b.w >= work.width * 0.95) && r.confidence < 0.9;
+    const iconLike = ([...t].length <= 2 && b.w < b.h * 2.2 && r.confidence < 0.9) || edgeNoise;
     if (t && r.confidence >= 0.6 && !iconLike) lines.push({ text: r.text.trim(), x: b.x - margin, y: b.y - margin, w: b.w, h: b.h, confidence: r.confidence });
   }
   return lines;
@@ -429,4 +489,4 @@ async function recognizeManga(img, dir) {
   return { text, lines: text ? [{ text, x: 0, y: 0, w: img.width, h: img.height, confidence: 1 }] : [], width: img.width, height: img.height };
 }
 
-module.exports = { recognize, recognizeManga, setModelDir, parseCharacterDict, detectLines: async (img) => { const { det } = await sessions(); touch(); return mergeLines(await detect(det, img)); }, resize, crop };
+module.exports = { recognize, recognizeManga, setModelDir, parseCharacterDict, detectLines: async (img) => { const { det } = await sessions(); touch(); return mergeLines(await detect(det, img, Math.max(DET.longSide, Math.min(Math.max(img.width, img.height), PAGE_LONG_SIDE)) / Math.max(img.width, img.height))); }, resize, crop };
