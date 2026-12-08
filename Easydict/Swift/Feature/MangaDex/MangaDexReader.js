@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v41';
+    const styleID = 'ym-reader-style-v42';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -260,6 +260,12 @@
         toolbar.add.hidden = drawing || working || !canSupplement;
         toolbar.add.disabled = Boolean(pendingClick);
         toolbar.cancel.hidden = !drawing && !working;
+        toolbar.undo.hidden = !drawing || Boolean(capture.replacementID) || !capture.items.length;
+        const undoText = labels.undo || '撤销';
+        if (toolbar.undo.title !== undoText) {
+            toolbar.undo.title = undoText;
+            toolbar.undo.setAttribute('aria-label', undoText);
+        }
         toolbar.cancel.dataset.mode = drawing ? 'cancel' : 'stop';
         const cancelText = drawing ? labels.cancel : (labels.cancelTranslation || labels.cancel);
         if (toolbar.cancelLabel.textContent !== cancelText) toolbar.cancelLabel.textContent = cancelText;
@@ -333,7 +339,8 @@
         edit: [['path', {d: 'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 16l1-4 6-6 3 3-6 6z'}]],
         add: [['path', {d: 'M12 5v14M5 12h14'}]],
         submit: [['path', {d: 'm5 12 5 5 9-10'}]],
-        cancel: [['path', {d: 'M6.5 6.5l11 11M17.5 6.5l-11 11'}]]
+        cancel: [['path', {d: 'M6.5 6.5l11 11M17.5 6.5l-11 11'}]],
+        undo: [['path', {d: 'M9 14.5 4 9.5l5-5M4.5 9.5h10a5.5 5.5 0 0 1 0 11H11'}]]
     };
 
     function icon(name) {
@@ -615,8 +622,8 @@
     color: var(--ym-paper); background: var(--ym-accent);
 }
 #ym-reader-tools .ym-close { width: 31px; padding: 0; }
-#ym-reader-tools .ym-add { width: 36px; padding: 0; }
-#ym-reader-tools .ym-add > span:last-child { display: none; }
+#ym-reader-tools .ym-add, #ym-reader-tools .ym-undo { width: 36px; padding: 0; }
+#ym-reader-tools .ym-add > span:last-child, #ym-reader-tools .ym-undo > span:last-child { display: none; }
 #ym-reader-tools .ym-close > span:last-child { display: none; }
 
 #ymtranslate-reader-button {
@@ -1509,6 +1516,9 @@
         primary.id = 'ymtranslate-reader-button';
         const addButton = button('add', 'ym-secondary ym-add');
         const cancelButton = button('cancel', 'ym-secondary ym-cancel');
+        // While drawing: take back the last box (取消 would drop all of them).
+        const undoButton = button('undo', 'ym-secondary ym-undo');
+        const undo = undoButton.node;
         const close = button('cancel', 'ym-secondary ym-close').node;
         const add = addButton.node;
         const cancel = cancelButton.node;
@@ -1518,7 +1528,7 @@
         autoTurn.type = 'checkbox';
         const autoTurnCaption = document.createElement('span');
         autoTurnLabel.append(autoTurn, autoTurnCaption);
-        actions.append(autoTurnLabel, primary, add, cancel, close);
+        actions.append(autoTurnLabel, primary, add, undo, cancel, close);
         const ahead = document.createElement('div');
         ahead.className = 'ym-ahead';
         ahead.hidden = true;
@@ -1606,12 +1616,17 @@
             event.stopPropagation();
             cancelActiveTranslation();
         });
+        undo.addEventListener('click', event => {
+            if (!event.isTrusted) return;
+            event.stopPropagation();
+            undoLastBox();
+        });
         close.addEventListener('click', event => {
             if (!event.isTrusted || automaticToolbar) return;
             event.stopPropagation();
             dispose();
         });
-        return {root, detail, message, count, meter, bar, primary, add, cancel, close, autoTurn, autoTurnCaption,
+        return {root, detail, message, count, meter, bar, primary, add, undo, cancel, close, autoTurn, autoTurnCaption,
             models, ocrModel, translationModel, ahead, aheadLabel, aheadCount, aheadTrack,
             grip, dockHideText, icon: main.glyph, label: main.text, cancelLabel: cancelButton.text};
     }
@@ -2875,6 +2890,15 @@
             enableBoxAdjustment(request, item);
             request.update();
         }
+        updateReaderButton();
+    }
+
+    // Removes the box drawn last while choosing regions; the others keep their numbers.
+    function undoLastBox() {
+        if (capture?.phase !== 'drawing' || capture.replacementID || !capture.items.length) return;
+        const item = capture.items.pop();
+        item.node.remove();
+        capture.update();
         updateReaderButton();
     }
 

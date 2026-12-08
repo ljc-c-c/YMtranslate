@@ -24,6 +24,7 @@ const labelKeys = {
   edit: 'mangadex.review.adjust_region',
   adjust: 'mangadex.review.adjust_hint',
   submit: 'mangadex.review.submit_regions',
+  undo: 'mangadex.review.undo_region',
   cancel: 'cancel',
   cancelTranslation: 'mangadex.review.cancel_translation',
   close: 'mangadex.review.close',

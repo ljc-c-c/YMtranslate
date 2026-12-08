@@ -3454,5 +3454,9 @@
 "service.configuration.ai_tool.synced_all": {
 "zh": "已同步到润色、总结和这是什么",
 "en": "Synced to Polishing, Summary & Explain"
+},
+"mangadex.review.undo_region": {
+"zh": "撤销上一个框",
+"en": "Undo last box"
 }
 }

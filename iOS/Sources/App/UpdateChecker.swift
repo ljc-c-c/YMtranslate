@@ -91,7 +91,8 @@ final class UpdateChecker: ObservableObject {
     }
 
     private func latestRelease() async throws -> Release? {
-        guard let url = URL(string: "https://api.github.com/repos/ljc-c-c/YMtranslate/releases/latest") else { return nil }
+        guard let url = URL(string: "https://api.github.com/repos/ljc-c-c/YMtranslate/releases/latest")
+        else { return nil }
         var request = URLRequest(url: url, timeoutInterval: 15)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         let (data, response) = try await URLSession.shared.data(for: request)
