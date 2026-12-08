@@ -446,26 +446,43 @@ function bridges(a, b) {
   return tall(a) && tall(b) && along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w);
 }
 
-function seededSplit(strips, blocks, lines = []) {
-  if (blocks.length < 2 || !strips.length) return [];
-  const bounds = strips.reduce((a, st) => union(a, st), null);
-  const found = boxesInside(strips, blocks);
-  if (found.length < 2) return [];
+// Seeds for splitting one white region, as groups of boxes (one group per balloon):
+// - two or more comic-detector blocks: grouped by the column rules, line boxes bridging holes;
+// - one block (a whole page scanned at once often gives one block for neighbouring balloons):
+//   the line boxes stacked into columns, kept only as two groups offset side by side or staggered
+//   (stacked text is one balloon, or the straight cut's job).
+function splitSeeds(strips, blocks, lines) {
+  let found = boxesInside(strips, blocks);
   const extra = boxesInside(strips, lines);
-  const inside = [...found, ...extra];
-  const minGap = Math.max(8, Math.min(bounds.w, bounds.h) * 0.05);
-  const group = inside.map((_, i) => i);
-  const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
   // Lines of one balloon stack in a column (or stand side by side as vertical columns), so blocks
-  // that overlap along that axis and sit within about a line and a half stay together. Balloons
-  // stacked straight above each other are left to the straight cut in splitBubble.
+  // that overlap along that axis and sit within about a line and a half stay together, as do blocks
+  // that largely overlap. Mere nearness does not count: on a whole page the text of two balloons can
+  // be a few pixels apart. Balloons stacked straight above each other are left to the straight cut.
   const together = (a, b) => {
-    if (rectGap(a, b) < minGap) return true;
+    if (area(inter(a, b)) >= Math.min(area(a), area(b)) * 0.3) return true;
     const across = Math.min(maxX(a), maxX(b)) - Math.max(a.x, b.x);
     const along = Math.min(maxY(a), maxY(b)) - Math.max(a.y, b.y);
     if (across >= Math.min(a.w, b.w) * 0.4 && -along <= Math.min(a.h, b.h) * 1.5) return true;
     return along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w) * 1.5;
   };
+  // A whole-page scan can also return one block wrapping the text of two balloons beside the blocks
+  // of each: a block covering two blocks that are not together is that wrapper, and is dropped.
+  found = found.filter((outer) => {
+    const covered = found.filter((b) => b !== outer && area(inter(b, outer)) >= area(b) * 0.8 && area(outer) >= area(b) * 1.5);
+    return !covered.some((a, i) => covered.some((b, j) => j > i && !together(a, b)));
+  });
+  const inside = [...found, ...extra];
+  const group = inside.map((_, i) => i);
+  const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
+  if (found.length < 2) {
+    if (found.length !== 1 || extra.length < 2) return [];
+    // A box spanning two rows (the line detector sometimes returns one) would glue the columns.
+    const heights = extra.map((l) => l.h).sort((a, b) => a - b);
+    const lineHeight = heights[heights.length >> 1];
+    const rows = extra.filter((l) => l.h <= lineHeight * 1.6);
+    if (rows.length < 2) return [];
+    return lineSeeds(rows);
+  }
   for (let i = 0; i < found.length; i += 1) {
     for (let j = i + 1; j < found.length; j += 1) if (together(found[i], found[j])) group[find(i)] = find(j);
   }
@@ -484,7 +501,50 @@ function seededSplit(strips, blocks, lines = []) {
   // Groups are seeded by detected blocks; a group of bridging lines alone does not count.
   const roots = [...new Set(found.map((_, i) => find(i)))];
   if (roots.length < 2) return [];
-  const groups = roots.map((root) => ({ blocks: inside.filter((_, i) => (i < found.length || usable[i - found.length]) && find(i) === root), strips: [] }));
+  return roots.map((root) => inside.filter((_, i) => (i < found.length || usable[i - found.length]) && find(i) === root));
+}
+
+// Gives every interior pixel to the nearest seed group, so the boundary runs through the neck
+// between joined balloons even where no straight cut separates their text.
+// Line boxes stacked into columns; two groups offset side by side or staggered, or nothing.
+function lineSeeds(rows) {
+  const group = rows.map((_, i) => i);
+  const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
+  rows.forEach((line, k) => rows.forEach((other, m) => { if (m > k && bridges(line, other)) group[find(k)] = find(m); }));
+  const byRoot = new Map();
+  rows.forEach((line, k) => {
+    const root = find(k);
+    if (!byRoot.has(root)) byRoot.set(root, []);
+    byRoot.get(root).push(line);
+  });
+  // Groups sharing a column belong together even across a gap (a skipped or missed line).
+  let groups = [...byRoot.values()];
+  for (let merged = true; merged;) {
+    merged = false;
+    const boxes = groups.map((g) => g.reduce((a, l) => union(a, l), null));
+    outer: for (let i = 0; i < groups.length; i += 1) {
+      for (let j = i + 1; j < groups.length; j += 1) {
+        const across = Math.min(maxX(boxes[i]), maxX(boxes[j])) - Math.max(boxes[i].x, boxes[j].x);
+        if (across >= Math.min(boxes[i].w, boxes[j].w) * 0.4) {
+          groups[i] = [...groups[i], ...groups[j]];
+          groups.splice(j, 1);
+          merged = true;
+          break outer;
+        }
+      }
+    }
+  }
+  const total = rows.reduce((a, l) => a + area(l), 0);
+  const seeds = groups.filter((g) => g.reduce((a, l) => a + area(l), 0) >= total * 0.12);
+  if (seeds.length !== 2) return [];
+  const [b1, b2] = seeds.map((g) => g.reduce((a, l) => union(a, l), null));
+  const across = Math.min(maxX(b1), maxX(b2)) - Math.max(b1.x, b2.x);
+  return across < Math.min(b1.w, b2.w) * 0.5 ? seeds : [];
+}
+
+function seededSplit(strips, seeds) {
+  if (!strips.length || seeds.length < 2) return [];
+  const groups = seeds.map((blocks) => ({ blocks, strips: [] }));
   const nearest = (x, y) => {
     let best = 0; let bestGap = Infinity;
     groups.forEach((g, k) => {
@@ -509,7 +569,7 @@ function seededSplit(strips, blocks, lines = []) {
   const total = strips.reduce((a, st) => a + area(st), 0);
   if (groups.some((g) => !g.strips.length || g.strips.reduce((a, st) => a + area(st), 0) < total * 0.12)) return [];
   // The strips stop a few pixels inside the outline; let line boxes keep their padding.
-  return groups.map((g) => ({ ...g, part: inset(g.strips.reduce((a, st) => union(a, st), null), -6, -6) }));
+  return groups.map((g) => ({ ...g, nearest, part: inset(g.strips.reduce((a, st) => union(a, st), null), -6, -6) }));
 }
 
 // MangaBubbleDetector.bubbles
@@ -522,21 +582,48 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
     const raster = new WhiteRegions(img, mask);
     const blocks = splitConnected ? nLines.map((l) => raster.pixelRect(l)) : [];
     let refined = null;
+    let pageLines = null;
     for (const label of raster.regionIDs()) {
       const strips = raster.interiorStrips(label);
       if (splitConnected && !raster.hasInk(strips)) continue;
-      // The line detector's boxes are needed as soon as a balloon holds two blocks: to bridge lines
-      // the block detector missed, and for the lettering masks of the pieces.
-      if (!refined && boxesInside(strips, blocks).length >= 2) {
-        refined = ((await detectLines?.(img)) || []).map((l) => raster.pixelRect(normalize(l)));
+      // The line detector's boxes: they bridge lines the block detector missed, seed the split when
+      // the block detector saw one block for two balloons, and give the pieces their lettering masks.
+      if (!refined && boxesInside(strips, blocks).length) {
+        pageLines = ((await detectLines?.(img)) || []).filter((l) => l.w >= 8 && l.h >= 8);
+        refined = pageLines.map((l) => raster.pixelRect(normalize(l)));
       }
-      const seeded = seededSplit(strips, blocks, refined || []);
+      let seeds = splitSeeds(strips, blocks, refined || []);
+      let captionCut = false;
+      if (!seeds.length && pageLines && boxesInside(strips, blocks).length) {
+        // Two caption-like boxes overlapping like steps: their shared rows come back joined.
+        const b = strips.reduce((a, st) => union(a, st), null);
+        const sx = W / raster.cols; const sy = H / raster.rows;
+        const imageBox = R(b.x * sx, b.y * sy, b.w * sx, b.h * sy);
+        const parts = splitCaptions(img, imageBox, pageLines, { pieces: true });
+        if (parts.length === 2 && Array.isArray(parts[0])) {
+          seeds = parts.map((g) => g.map((r) => raster.pixelRect(normalize(r))));
+          captionCut = true;
+        }
+      }
+      const seeded = seededSplit(strips, seeds);
       const seededPieces = seeded.map((g) => {
         const layout = raster.textArea(label, g.strips, g.part, true);
         if (!layout) return null;
-        const letters = lettering(g.part, g.blocks, refined || []);
+        // Lettering: lines touching this piece's seeds, cut at the piece's edge, so a row the line
+        // detector joined across two captions gives each piece its own half.
+        const own = (refined || []).filter((l) => g.blocks.some((b) => !isEmpty(inter(l, b))));
+        // Only the strips across the line's own rows decide where it is cut; padding reaches into
+        // the rows above and below, where the border can run elsewhere.
+        const letters = own.map((l) => {
+          const core = g.strips.filter((st) => midY(st) >= l.y && midY(st) <= maxY(l)).map((st) => inter(integral(inset(l, -4, 0)), st)).filter((r) => !isEmpty(r));
+          if (!core.length) return null;
+          const x0 = Math.min(...core.map((r) => r.x)); const x1 = Math.max(...core.map(maxX));
+          return inter(R(x0, l.y - 4, x1 - x0, l.h + 8), integral(inset(g.part, 0, 0)));
+        }).filter((r) => r && r.w >= 4 && r.h >= 4);
         const masks = letters.length ? letters : g.strips;
-        const ocrMasks = letters.length ? [letters.reduce((a, r) => union(a, r), null)] : g.strips;
+        // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle around
+        // them reaches into the neighbour's joined row.
+        const ocrMasks = !letters.length ? g.strips : captionCut ? letters : [letters.reduce((a, r) => union(a, r), null)];
         return region(img, { area: raster.normalized(layout), masks: masks.map((m) => raster.normalized(m)), ocrMasks: ocrMasks.map((m) => raster.normalized(m)), fallbackMasks: g.strips.map((m) => raster.normalized(m)), usesPaperOverlay: true, limitsPaperToMasks: true });
       }).filter(Boolean);
       if (seededPieces.length && seededPieces.length === seeded.length) { found.push(...seededPieces); continue; }
@@ -633,7 +720,7 @@ function inkGaps(img, line) {
   return gaps.filter((g) => g.start > r.x && g.end < maxX(r));
 }
 
-function splitCaptions(img, block, pageLines) {
+function splitCaptions(img, block, pageLines, { pieces = false } = {}) {
   const grown = inset(block, -block.h * 0.1, -block.h * 0.1);
   const lines = pageLines.filter((l) => containsPt(grown, midX(l), midY(l)));
   if (lines.length < 4) return [block];
@@ -660,7 +747,11 @@ function splitCaptions(img, block, pageLines) {
     rightParts.push(R(gap.end, line.y, maxX(line) - gap.end, line.h));
   }
   const page = R(0, 0, img.width, img.height);
-  return [leftParts, rightParts].map((parts) => inter(integral(parts.reduce((a, l) => union(a, l), null)), page));
+  const halves = [leftParts, rightParts].map((parts) => inter(integral(parts.reduce((a, l) => union(a, l), null)), page));
+  // Two captions' text barely overlaps; halves that do were not two captions.
+  if (area(inter(halves[0], halves[1])) > Math.min(area(halves[0]), area(halves[1])) * 0.1) return [block];
+  // pieces: the line pieces of each caption, to seed a split along the cut itself.
+  return pieces ? [leftParts, rightParts] : halves;
 }
 
 // MangaTextDetector.regions
@@ -884,4 +975,4 @@ function erasure(reg, img) {
   return { patch: { bgra: patch, width: pw, height: ph }, patchArea: normalize(R(minX, minY, pw, ph)), shape };
 }
 
-module.exports = { splitCaptions, setModelDir, regions, erasure, release, comicBlocks, bubbleMask, models, toHalf, fromHalf };
+module.exports = { splitCaptions, bubbles, setModelDir, regions, erasure, release, comicBlocks, bubbleMask, models, toHalf, fromHalf };

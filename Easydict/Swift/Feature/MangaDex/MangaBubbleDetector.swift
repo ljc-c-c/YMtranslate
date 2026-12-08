@@ -28,16 +28,35 @@ struct MangaBubbleDetector {
             let raster = try WhiteRegions(image: original, mask: mask)
             let blocks = splitConnected ? normalizedLines.map(raster.pixelRect) : []
             var refinedLines: [CGRect]?
+            var pageLines: [CGRect]?
             bubbles = raster.regionIDs.flatMap { label -> [MangaTextRegion] in
                 let strips = raster.interiorStrips(in: label)
                 if splitConnected, !raster.hasInk(in: strips) { return [] }
-                // The line detector's boxes are needed as soon as a balloon holds two blocks: to bridge
-                // lines the block detector missed, and for the lettering masks of the pieces.
-                if refinedLines == nil, boxesInside(strips: strips, boxes: blocks).count >= 2 {
-                    let detected = (try? MangaTextDetector().textLines(in: original)) ?? []
+                // The line detector's boxes: they bridge lines the block detector missed, seed the split
+                // when it saw one block for two balloons, and give the pieces their lettering masks.
+                let blocksInside = boxesInside(strips: strips, boxes: blocks).count
+                if refinedLines == nil, blocksInside > 0 {
+                    let detected = ((try? MangaTextDetector().textLines(in: original)) ?? [])
+                        .filter { $0.width >= 8 && $0.height >= 8 }
+                    pageLines = detected
                     refinedLines = detected.map { raster.pixelRect(for: normalize($0)) }
                 }
-                let seeded = seededSplit(strips: strips, around: blocks, lines: refinedLines ?? [])
+                var seeds = splitSeeds(strips: strips, around: blocks, lines: refinedLines ?? [])
+                var captionCut = false
+                if seeds.isEmpty, blocksInside > 0, let pageLines {
+                    // Two caption-like boxes overlapping like steps: their shared rows come back joined.
+                    let box = strips.reduce(CGRect.null) { $0.union($1) }
+                    let scaleX = width / raster.width, scaleY = height / raster.height
+                    let imageBox = CGRect(
+                        x: box.minX * scaleX, y: box.minY * scaleY, width: box.width * scaleX,
+                        height: box.height * scaleY
+                    )
+                    if let pieces = CaptionSplitter.pieces(imageBox, lines: pageLines, in: original) {
+                        seeds = pieces.map { $0.map { raster.pixelRect(for: normalize($0)) } }
+                        captionCut = true
+                    }
+                }
+                let seeded = seededSplit(strips: strips, seeds: seeds)
                 let seededPieces = seeded.compactMap { group -> MangaTextRegion? in
                     guard let layout = raster.textArea(
                         in: label,
@@ -46,9 +65,23 @@ struct MangaBubbleDetector {
                         stripsOnly: true
                     )
                     else { return nil }
-                    let letters = lettering(in: group.part, blocks: group.blocks, lineBoxes: refinedLines ?? [])
+                    // Lettering: lines touching this piece's seeds, cut where the piece's own strips end on
+                    // the line's rows, so a row joined across two captions gives each piece its half.
+                    let letters = (refinedLines ?? []).filter { line in
+                        group.blocks.contains { !line.intersection($0).isNull }
+                    }.compactMap { line -> CGRect? in
+                        let core = group.strips.filter { $0.midY >= line.minY && $0.midY <= line.maxY }
+                            .map { line.insetBy(dx: -4, dy: 0).integral.intersection($0) }.filter { !$0.isNull }
+                        guard let left = core.map(\.minX).min(), let right = core.map(\.maxX).max() else { return nil }
+                        let box = CGRect(x: left, y: line.minY - 4, width: right - left, height: line.height + 8)
+                            .intersection(group.part)
+                        return box.width >= 4 && box.height >= 4 ? box : nil
+                    }
                     let masks = letters.isEmpty ? group.strips : letters
-                    let ocrMasks = letters.isEmpty ? group.strips : [letters.reduce(CGRect.null) { $0.union($1) }]
+                    // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle
+                    // around them reaches into the neighbour's joined row.
+                    let ocrMasks = letters.isEmpty ? group.strips
+                        : captionCut ? letters : [letters.reduce(CGRect.null) { $0.union($1) }]
                     return region(
                         in: original, area: raster.normalized(layout), masks: masks.map(raster.normalized),
                         ocrMasks: ocrMasks.map(raster.normalized), fallbackMasks: group.strips.map(raster.normalized),
@@ -109,6 +142,53 @@ struct MangaBubbleDetector {
 
     // MARK: Private
 
+    /// Line boxes stacked into columns; two groups offset side by side or staggered, or nothing.
+    private static func lineSeeds(_ rows: [CGRect]) -> [[CGRect]] {
+        let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        var parent = Array(rows.indices)
+        func root(_ index: Int) -> Int {
+            var index = index
+            while parent[index] != index { index = parent[index] }
+            return index
+        }
+        for lhs in rows.indices {
+            for rhs in rows.indices where rhs > lhs && bridges(rows[lhs], rows[rhs]) { parent[root(lhs)] = root(rhs) }
+        }
+        var groups = Dictionary(grouping: rows.indices, by: root).values.map { $0.map { rows[$0] } }
+        // Groups sharing a column belong together even across a gap (a skipped or missed line).
+        var merged = true
+        while merged {
+            merged = false
+            let boxes = groups.map { $0.reduce(CGRect.null) { $0.union($1) } }
+            search: for i in groups.indices {
+                for j in groups.indices where j > i {
+                    let across = min(boxes[i].maxX, boxes[j].maxX) - max(boxes[i].minX, boxes[j].minX)
+                    if across >= min(boxes[i].width, boxes[j].width) * 0.4 {
+                        groups[i] += groups[j]
+                        groups.remove(at: j)
+                        merged = true
+                        break search
+                    }
+                }
+            }
+        }
+        let total = rows.reduce(CGFloat.zero) { $0 + area($1) }
+        let seeds = groups.filter { $0.reduce(CGFloat.zero) { $0 + area($1) } >= total * 0.12 }
+        guard seeds.count == 2 else { return [] }
+        let boxes = seeds.map { $0.reduce(CGRect.null) { $0.union($1) } }
+        let across = min(boxes[0].maxX, boxes[1].maxX) - max(boxes[0].minX, boxes[1].minX)
+        return across < min(boxes[0].width, boxes[1].width) * 0.5 ? seeds : []
+    }
+
+    private static func distance(_ line: CGRect, to seeds: [CGRect]) -> CGFloat {
+        seeds.map { seed in
+            hypot(
+                max(0, seed.minX - line.midX, line.midX - seed.maxX),
+                max(0, seed.minY - line.midY, line.midY - seed.maxY)
+            )
+        }.min() ?? .infinity
+    }
+
     private static func bridges(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
         let across = min(lhs.maxX, rhs.maxX) - max(lhs.minX, rhs.minX)
         let along = min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY)
@@ -149,42 +229,56 @@ struct MangaBubbleDetector {
             .filter { !$0.isEmpty }
     }
 
-    /// Joined balloons (outlines touching, side by side or staggered) form one white region. Group
-    /// the text blocks inside it (blocks closer than a small gap belong together) and give every
-    /// interior pixel to the nearest group, so the boundary runs through the neck between the
-    /// balloons even where no straight cut separates their text.
-    /// `lines` (the line detector's boxes) only bridge: the block detector can miss lines in the
-    /// middle of one balloon ("THIS KIND … …?"), and the hole left must not split it in two.
-    private func seededSplit(strips: [CGRect], around blocks: [CGRect], lines: [CGRect])
-        -> [(blocks: [CGRect], strips: [CGRect], part: CGRect)] {
-        guard blocks.count >= 2, !strips.isEmpty else { return [] }
-        let bounds = strips.reduce(CGRect.null) { $0.union($1) }
+    /// Seeds for splitting one white region, as groups of boxes (one group per balloon):
+    /// - two or more comic-detector blocks: grouped by the column rules, line boxes bridging holes
+    ///   the block detector left ("THIS KIND … …?");
+    /// - one block (a whole page scanned at once often gives one block for neighbouring balloons):
+    ///   the line boxes stacked into columns, kept only as two groups offset side by side or
+    ///   staggered (stacked text is one balloon, or the straight cut's job).
+    private func splitSeeds(strips: [CGRect], around blocks: [CGRect], lines: [CGRect]) -> [[CGRect]] {
+        guard !strips.isEmpty else { return [] }
         let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
-        let found = boxesInside(strips: strips, boxes: blocks)
-        guard found.count >= 2 else { return [] }
+        var found = boxesInside(strips: strips, boxes: blocks)
         let extra = boxesInside(strips: strips, boxes: lines)
-        let inside = found + extra
-        func gap(_ lhs: CGRect, _ rhs: CGRect) -> CGFloat {
-            let dx = max(0, max(lhs.minX, rhs.minX) - min(lhs.maxX, rhs.maxX))
-            let dy = max(0, max(lhs.minY, rhs.minY) - min(lhs.maxY, rhs.maxY))
-            return hypot(dx, dy)
+        if found.count < 2 {
+            guard found.count == 1, extra.count >= 2 else { return [] }
+            // A box spanning two rows (the line detector sometimes returns one) would glue the columns.
+            let heights = extra.map(\.height).sorted()
+            let lineHeight = heights[heights.count / 2]
+            let rows = extra.filter { $0.height <= lineHeight * 1.6 }
+            return rows.count >= 2 ? Self.lineSeeds(rows) : []
         }
-        let minimumGap = max(8, min(bounds.width, bounds.height) * 0.05)
+        // Lines of one balloon stack in a column (or stand side by side as vertical columns), so
+        // blocks that overlap along that axis and sit within about a line and a half stay together,
+        // as do blocks that largely overlap. Mere nearness does not count: on a whole page the text
+        // of two balloons can be a few pixels apart. Balloons stacked straight above each other are
+        // left to the straight cut in splitBubble.
+        func together(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
+            if area(lhs.intersection(rhs)) >= min(area(lhs), area(rhs)) * 0.3 { return true }
+            let across = min(lhs.maxX, rhs.maxX) - max(lhs.minX, rhs.minX)
+            let along = min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY)
+            if across >= min(lhs.width, rhs.width) * 0.4, -along <= min(lhs.height, rhs.height) * 1.5 { return true }
+            return along >= min(lhs.height, rhs.height) * 0.4 && -across <= min(lhs.width, rhs.width) * 1.5
+        }
+        // A whole-page scan can also return one block wrapping the text of two balloons beside the
+        // blocks of each: a block covering two blocks that are not together is that wrapper.
+        let wrappers = found.filter { outer in
+            let covered = found.filter { inner in
+                inner != outer && area(inner.intersection(outer)) >= area(inner) * 0.8 && area(outer) >= area(inner) *
+                    1.5
+            }
+            return covered.indices.contains { i in covered.indices.contains { j in j > i && !together(
+                covered[i],
+                covered[j]
+            ) } }
+        }
+        found.removeAll { wrappers.contains($0) }
+        let inside = found + extra
         var parent = Array(inside.indices)
         func root(_ index: Int) -> Int {
             var index = index
             while parent[index] != index { index = parent[index] }
             return index
-        }
-        // Lines of one balloon stack in a column (or stand side by side as vertical columns), so
-        // blocks that overlap along that axis and sit within about a line and a half stay together.
-        // Balloons stacked straight above each other are left to the straight cut in splitBubble.
-        func together(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
-            if gap(lhs, rhs) < minimumGap { return true }
-            let across = min(lhs.maxX, rhs.maxX) - max(lhs.minX, rhs.minX)
-            let along = min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY)
-            if across >= min(lhs.width, rhs.width) * 0.4, -along <= min(lhs.height, rhs.height) * 1.5 { return true }
-            return along >= min(lhs.height, rhs.height) * 0.4 && -across <= min(lhs.width, rhs.width) * 1.5
         }
         for lhs in found.indices {
             for rhs in found.indices where rhs > lhs && together(found[lhs], found[rhs]) {
@@ -210,10 +304,18 @@ struct MangaBubbleDetector {
         // Groups are seeded by detected blocks; a group of bridging lines alone does not count.
         let roots = Array(Set(found.indices.map(root))).sorted()
         guard roots.count >= 2 else { return [] }
-        let groups = roots.map { group in
+        return roots.map { group in
             inside.indices.filter { ($0 < found.count || usable[$0 - found.count]) && root($0) == group }
                 .map { inside[$0] }
         }
+    }
+
+    /// Gives every interior pixel to the nearest seed group, so the boundary runs through the neck
+    /// between joined balloons even where no straight cut separates their text.
+    private func seededSplit(strips: [CGRect], seeds groups: [[CGRect]])
+        -> [(blocks: [CGRect], strips: [CGRect], part: CGRect)] {
+        guard groups.count >= 2, !strips.isEmpty else { return [] }
+        let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
         func distance(_ x: CGFloat, _ y: CGFloat, _ rect: CGRect) -> CGFloat {
             hypot(max(0, rect.minX - x, x - rect.maxX), max(0, rect.minY - y, y - rect.maxY))
         }

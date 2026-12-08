@@ -229,20 +229,27 @@ struct MangaTextDetector {
 /// and the line detector joins the rows they share into one long line ("ACCORDING TO THE COMING
 /// OVER TO"). The rows that belong to one caption only show where the border runs; each joined row
 /// is cut at its word gap nearest that border. Anything less clear-cut keeps the block whole.
-private enum CaptionSplitter {
+enum CaptionSplitter {
     // MARK: Internal
 
     static func split(_ block: CGRect, lines pageLines: [CGRect], in image: CGImage) -> [CGRect] {
+        guard let pieces = pieces(block, lines: pageLines, in: image) else { return [block] }
+        let canvas = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        return pieces.map { $0.reduce(CGRect.null) { $0.union($1) }.integral.intersection(canvas) }
+    }
+
+    /// The line pieces of each of the two captions, or nil when the block is not two captions.
+    static func pieces(_ block: CGRect, lines pageLines: [CGRect], in image: CGImage) -> [[CGRect]]? {
         let grown = block.insetBy(dx: -block.height * 0.1, dy: -block.height * 0.1)
         let lines = pageLines.filter { grown.contains(CGPoint(x: $0.midX, y: $0.midY)) }
-        guard lines.count >= 4, let widest = lines.map(\.width).max() else { return [block] }
+        guard lines.count >= 4, let widest = lines.map(\.width).max() else { return nil }
         let joined = lines.filter { $0.width >= widest * 0.8 }
         let single = lines.filter { $0.width < widest * 0.8 }
-        guard !joined.isEmpty, single.count >= 2 else { return [block] }
+        guard !joined.isEmpty, single.count >= 2 else { return nil }
         let span = joined.reduce(CGRect.null) { $0.union($1) }
         let left = single.filter { $0.midX < span.midX }, right = single.filter { $0.midX >= span.midX }
         guard let leftEdge = left.map(\.maxX).max(), let rightEdge = right.map(\.minX).min(),
-              leftEdge - rightEdge <= span.width * 0.15 else { return [block] }
+              leftEdge - rightEdge <= span.width * 0.15 else { return nil }
         let border = (leftEdge + rightEdge) / 2
         var leftParts = left, rightParts = right
         for line in joined {
@@ -254,7 +261,7 @@ private enum CaptionSplitter {
                     abs(($0.lowerBound + $0.upperBound) / 2 - border) <
                         abs(($1.lowerBound + $1.upperBound) / 2 - border)
                 }
-            guard let gap else { return [block] }
+            guard let gap else { return nil }
             leftParts.append(CGRect(x: line.minX, y: line.minY, width: gap.lowerBound - line.minX, height: line.height))
             rightParts.append(CGRect(
                 x: gap.upperBound,
@@ -263,8 +270,12 @@ private enum CaptionSplitter {
                 height: line.height
             ))
         }
-        let canvas = CGRect(x: 0, y: 0, width: image.width, height: image.height)
-        return [leftParts, rightParts].map { $0.reduce(CGRect.null) { $0.union($1) }.integral.intersection(canvas) }
+        // Two captions' text barely overlaps; halves that do were not two captions.
+        let halves = [leftParts, rightParts].map { $0.reduce(CGRect.null) { $0.union($1) } }
+        let overlap = halves[0].intersection(halves[1])
+        let smaller = min(halves[0].width * halves[0].height, halves[1].width * halves[1].height)
+        guard overlap.isNull || overlap.width * overlap.height <= smaller * 0.1 else { return nil }
+        return [leftParts, rightParts]
     }
 
     // MARK: Private
