@@ -67,16 +67,19 @@ struct MangaBubbleDetector {
                     else { return nil }
                     // Lettering: lines touching this piece's seeds, cut where the piece's own strips end on
                     // the line's rows, so a row joined across two captions gives each piece its half.
-                    let letters = (refinedLines ?? []).filter { line in
-                        group.blocks.contains { !line.intersection($0).isNull }
-                    }.compactMap { line -> CGRect? in
-                        let core = group.strips.filter { $0.midY >= line.minY && $0.midY <= line.maxY }
-                            .map { line.insetBy(dx: -4, dy: 0).integral.intersection($0) }.filter { !$0.isNull }
-                        guard let left = core.map(\.minX).min(), let right = core.map(\.maxX).max() else { return nil }
-                        let box = CGRect(x: left, y: line.minY - 4, width: right - left, height: line.height + 8)
-                            .intersection(group.part)
-                        return box.width >= 4 && box.height >= 4 ? box : nil
-                    }
+                    // After a caption cut the seeds are this piece's lines, already cut between the captions.
+                    let letters = captionCut ? group.blocks.map { $0.insetBy(dx: -4, dy: -4).intersection(group.part) }
+                        .filter { $0.width >= 4 && $0.height >= 4 } : (refinedLines ?? []).filter { line in
+                            group.blocks.contains { !line.intersection($0).isNull }
+                        }.compactMap { line -> CGRect? in
+                            let core = group.strips.filter { $0.midY >= line.minY && $0.midY <= line.maxY }
+                                .map { line.insetBy(dx: -4, dy: 0).integral.intersection($0) }.filter { !$0.isNull }
+                            guard let left = core.map(\.minX).min(),
+                                  let right = core.map(\.maxX).max() else { return nil }
+                            let box = CGRect(x: left, y: line.minY - 4, width: right - left, height: line.height + 8)
+                                .intersection(group.part)
+                            return box.width >= 4 && box.height >= 4 ? box : nil
+                        }
                     let masks = letters.isEmpty ? group.strips : letters
                     // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle
                     // around them reaches into the neighbour's joined row.
@@ -142,6 +145,18 @@ struct MangaBubbleDetector {
 
     // MARK: Private
 
+    /// Line pitch: from each horizontal line to the next one below it in the same column (median).
+    private static func linePitch(_ lines: [CGRect]) -> CGFloat? {
+        let flat = lines.filter { $0.width > $0.height }
+        let pitches = flat.compactMap { line -> CGFloat? in
+            flat.filter { other in
+                other.midY > line.midY + min(line.height, other.height) * 0.5
+                    && min(line.maxX, other.maxX) - max(line.minX, other.minX) >= min(line.width, other.width) * 0.4
+            }.map { $0.midY - line.midY }.min()
+        }.sorted()
+        return pitches.isEmpty ? nil : pitches[pitches.count / 2]
+    }
+
     /// Line boxes stacked into columns; two groups offset side by side or staggered, or nothing.
     private static func lineSeeds(_ rows: [CGRect]) -> [[CGRect]] {
         let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
@@ -151,8 +166,11 @@ struct MangaBubbleDetector {
             while parent[index] != index { index = parent[index] }
             return index
         }
+        let pitch = linePitch(rows)
         for lhs in rows.indices {
-            for rhs in rows.indices where rhs > lhs && bridges(rows[lhs], rows[rhs]) { parent[root(lhs)] = root(rhs) }
+            for rhs in rows.indices where rhs > lhs && bridges(rows[lhs], rows[rhs], pitch: pitch) {
+                parent[root(lhs)] = root(rhs)
+            }
         }
         var groups = Dictionary(grouping: rows.indices, by: root).values.map { $0.map { rows[$0] } }
         // Groups sharing a column belong together even across a gap (a skipped or missed line).
@@ -189,12 +207,16 @@ struct MangaBubbleDetector {
         }.min() ?? .infinity
     }
 
-    private static func bridges(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
+    /// With the line pitch known, two horizontal lines link when their centres are under two pitches
+    /// apart: line boxes carry detector padding, so edges mislead.
+    private static func bridges(_ lhs: CGRect, _ rhs: CGRect, pitch: CGFloat? = nil) -> Bool {
         let across = min(lhs.maxX, rhs.maxX) - max(lhs.minX, rhs.minX)
         let along = min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY)
         let tall = { (rect: CGRect) in rect.height >= rect.width * 1.5 }
         if !tall(lhs), !tall(rhs) {
-            return across >= min(lhs.width, rhs.width) * 0.4 && -along <= min(lhs.height, rhs.height)
+            guard across >= min(lhs.width, rhs.width) * 0.4 else { return false }
+            guard let pitch else { return -along <= min(lhs.height, rhs.height) }
+            return abs(lhs.midY - rhs.midY) <= pitch * 1.8
         }
         return tall(lhs) && tall(rhs) && along >= min(lhs.height, rhs.height) * 0.4
             && -across <= min(lhs.width, rhs.width)
@@ -248,23 +270,48 @@ struct MangaBubbleDetector {
             let rows = extra.filter { $0.height <= lineHeight * 1.6 }
             return rows.count >= 2 ? Self.lineSeeds(rows) : []
         }
-        // Lines of one balloon stack in a column (or stand side by side as vertical columns), so
-        // blocks that overlap along that axis and sit within about a line and a half stay together,
-        // as do blocks that largely overlap. Mere nearness does not count: on a whole page the text
-        // of two balloons can be a few pixels apart. Balloons stacked straight above each other are
-        // left to the straight cut in splitBubble.
+        // Lines of one balloon stack in a column, so horizontal blocks that overlap across and sit
+        // within about a line (between their nearest text lines) stay together;
+        // vertical blocks do the same side by side. Blocks that largely overlap stay together too.
+        // Mere nearness does not count: on a whole page the text of two balloons can be a few pixels
+        // apart, and two caption boxes of horizontal text standing side by side are not columns of one
+        // balloon. Balloons stacked straight above each other are left to the straight cut.
+        // Rows of text: a box over twice the usual height (the line detector can join a row with a
+        // bracket or the next row) would throw the pitch and the distances off.
+        let heights = extra.filter { $0.width > $0.height }.map(\.height).sorted()
+        let rowLines = heights.isEmpty ? [] : extra.filter { $0.height <= heights[heights.count / 2] * 1.6 }
+        let pitch = Self.linePitch(rowLines)
+        func horizontal(_ box: CGRect) -> Bool {
+            let hits = extra.filter { !$0.intersection(box).isNull }
+            guard !hits.isEmpty else { return box.width >= box.height }
+            return hits.filter { $0.width > $0.height }.count * 2 >= hits.count
+        }
         func together(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
             if area(lhs.intersection(rhs)) >= min(area(lhs), area(rhs)) * 0.3 { return true }
             let across = min(lhs.maxX, rhs.maxX) - max(lhs.minX, rhs.minX)
             let along = min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY)
-            if across >= min(lhs.width, rhs.width) * 0.4, -along <= min(lhs.height, rhs.height) * 1.5 { return true }
+            let flat = horizontal(lhs)
+            guard flat == horizontal(rhs) else { return false }
+            if flat {
+                guard across >= min(lhs.width, rhs.width) * 0.4 else { return false }
+                // The distance between the nearest lines of the two blocks, in line pitches: next lines
+                // of one balloon are one pitch apart, a missed line makes two, and a block's own margin
+                // varies.
+                let upper = rowLines.filter { !$0.intersection(lhs).isNull }
+                let lower = rowLines.filter { !$0.intersection(rhs).isNull }
+                guard let pitch, !upper.isEmpty, !lower.isEmpty else {
+                    return -along <= min(lhs.height, rhs.height) * 1.2
+                }
+                let distance = upper.flatMap { top in lower.map { abs($0.midY - top.midY) } }.min() ?? 0
+                return distance <= pitch * 1.8
+            }
             return along >= min(lhs.height, rhs.height) * 0.4 && -across <= min(lhs.width, rhs.width) * 1.5
         }
         // A whole-page scan can also return one block wrapping the text of two balloons beside the
         // blocks of each: a block covering two blocks that are not together is that wrapper.
         let wrappers = found.filter { outer in
             let covered = found.filter { inner in
-                inner != outer && area(inner.intersection(outer)) >= area(inner) * 0.8 && area(outer) >= area(inner) *
+                inner != outer && area(inner.intersection(outer)) >= area(inner) * 0.4 && area(outer) >= area(inner) *
                     1.5
             }
             return covered.indices.contains { i in covered.indices.contains { j in j > i && !together(
@@ -295,9 +342,17 @@ struct MangaBubbleDetector {
         }
         for (offset, line) in extra.enumerated() where usable[offset] {
             let node = found.count + offset
-            for index in found.indices where Self.bridges(line, found[index]) { parent[root(node)] = root(index) }
+            // A line joins a block it overlaps; one in a gap reaches the block through the block's own
+            // lines (by edges only when the block has none).
+            for index in found.indices {
+                let block = found[index]
+                let own = extra.contains { !$0.intersection(block).isNull }
+                if !line.intersection(block).isNull || (!own && Self.bridges(line, block)) {
+                    parent[root(node)] = root(index)
+                }
+            }
             for (other, candidate) in extra.enumerated()
-                where other != offset && usable[other] && Self.bridges(line, candidate) {
+                where other != offset && usable[other] && Self.bridges(line, candidate, pitch: pitch) {
                 parent[root(node)] = root(found.count + other)
             }
         }

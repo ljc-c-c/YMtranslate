@@ -92,13 +92,7 @@ struct MangaTextDetector {
         // Two caption boxes side by side (overlapping like steps) can come back as one block.
         var pageLines: [CGRect]?
         let candidates = blocks.flatMap { block -> [CGRect] in
-            let area = normalized(block, in: canvas)
-            let inBubble = bubbles.contains { bubble in
-                bubble.masks.reduce(CGFloat.zero) { total, mask in
-                    let overlap = mask.intersection(area)
-                    return total + (overlap.isNull ? 0 : overlap.width * overlap.height)
-                } >= area.width * area.height * 0.4
-            }
+            let inBubble = coversBubble(normalized(block, in: canvas), bubbles: bubbles)
             guard !inBubble, block.width > block.height * 0.6,
                   block.width * block.height > canvas.width * canvas.height * 0.01 else { return [block] }
             if pageLines == nil { pageLines = ((try? textLines(in: image)) ?? []).filter { $0.height >= 8 } }
@@ -106,14 +100,7 @@ struct MangaTextDetector {
         }
         let outside = candidates.compactMap { block -> MangaTextRegion? in
             let area = normalized(block, in: canvas)
-            let isInBubble = bubbles.contains { bubble in
-                let representedArea = bubble.masks.reduce(CGFloat.zero) { overlap, mask in
-                    let intersection = mask.intersection(area)
-                    return overlap + intersection.width * intersection.height
-                }
-                return representedArea >= area.width * area.height * 0.4
-            }
-            guard !isInBubble else { return nil }
+            guard !coversBubble(area, bubbles: bubbles) else { return nil }
             // The predicted block can clip ascenders at the first line or ruby beside a column.
             let margin = min(block.width, block.height) * 0.13
             let bounds = block.insetBy(dx: -margin, dy: -margin).integral.intersection(canvas)
@@ -126,6 +113,17 @@ struct MangaTextDetector {
             )
         }
         return bubbles + outside.sorted { $0.textArea.midY < $1.textArea.midY }
+    }
+
+    /// A block mostly on a bubble's lettering is that bubble's text; so is one wrapping the whole
+    /// lettering of a bubble (a whole-page scan can add a block around two neighbouring balloons).
+    private func coversBubble(_ area: CGRect, bubbles: [MangaTextRegion]) -> Bool {
+        let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        return bubbles.contains { bubble in
+            let lettering = bubble.masks.reduce(CGFloat.zero) { $0 + size($1.intersection(area)) }
+            return lettering >= size(area) * 0.4 || lettering >= bubble.masks
+                .reduce(CGFloat.zero) { $0 + size($1) } * 0.6
+        }
     }
 
     private func pageTextLines(in image: CGImage) throws -> [CGRect] {

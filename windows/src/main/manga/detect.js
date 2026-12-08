@@ -438,12 +438,28 @@ function boxesInside(strips, boxes) {
 
 // `lines` (the line detector's boxes) only bridge: the comic text detector can miss lines in the
 // middle of one balloon ("THIS KIND … …?"), and the hole left must not split it in two.
-function bridges(a, b) {
+// With the line pitch known, two horizontal lines link when their centres are under two pitches
+// apart: line boxes carry detector padding (much more on some detectors), so edges mislead.
+function bridges(a, b, pitch = null) {
   const across = Math.min(maxX(a), maxX(b)) - Math.max(a.x, b.x);
   const along = Math.min(maxY(a), maxY(b)) - Math.max(a.y, b.y);
   const tall = (r) => r.h >= r.w * 1.5;
-  if (!tall(a) && !tall(b)) return across >= Math.min(a.w, b.w) * 0.4 && -along <= Math.min(a.h, b.h);
+  if (!tall(a) && !tall(b)) {
+    if (across < Math.min(a.w, b.w) * 0.4) return false;
+    return pitch == null ? -along <= Math.min(a.h, b.h) : Math.abs(midY(a) - midY(b)) <= pitch * 1.8;
+  }
   return tall(a) && tall(b) && along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w);
+}
+
+// Line pitch: from each horizontal line to the next one below it in the same column (median).
+function linePitch(lines) {
+  const flat = lines.filter((l) => l.w > l.h);
+  const pitches = flat.map((l) => {
+    const below = flat.filter((m) => midY(m) > midY(l) + Math.min(l.h, m.h) * 0.5
+      && Math.min(maxX(l), maxX(m)) - Math.max(l.x, m.x) >= Math.min(l.w, m.w) * 0.4);
+    return below.length ? Math.min(...below.map((m) => midY(m) - midY(l))) : null;
+  }).filter((d) => d != null).sort((a, b) => a - b);
+  return pitches.length ? pitches[pitches.length >> 1] : null;
 }
 
 // Seeds for splitting one white region, as groups of boxes (one group per balloon):
@@ -454,21 +470,43 @@ function bridges(a, b) {
 function splitSeeds(strips, blocks, lines) {
   let found = boxesInside(strips, blocks);
   const extra = boxesInside(strips, lines);
-  // Lines of one balloon stack in a column (or stand side by side as vertical columns), so blocks
-  // that overlap along that axis and sit within about a line and a half stay together, as do blocks
-  // that largely overlap. Mere nearness does not count: on a whole page the text of two balloons can
-  // be a few pixels apart. Balloons stacked straight above each other are left to the straight cut.
+  // Lines of one balloon stack in a column, so horizontal blocks that overlap across and sit within
+  // about a line (between their nearest text lines) stay together; vertical
+  // blocks do the same side by side. Blocks that largely overlap stay together too. Mere nearness
+  // does not count: on a whole page the text of two balloons can be a few pixels apart, and two
+  // caption boxes of horizontal text standing side by side are not columns of one balloon. Balloons
+  // stacked straight above each other are left to the straight cut.
+  // Rows of text: a box over twice the usual height (the line detector can join a row with a
+  // bracket or the next row) would throw the pitch and the distances off.
+  const heights = extra.filter((l) => l.w > l.h).map((l) => l.h).sort((a, b) => a - b);
+  const rowLines = heights.length ? extra.filter((l) => l.h <= heights[heights.length >> 1] * 1.6) : [];
+  const pitch = linePitch(rowLines);
+  const horizontal = (box) => {
+    const hits = extra.filter((l) => area(inter(l, box)) > 0);
+    return hits.length ? hits.filter((l) => l.w > l.h).length * 2 >= hits.length : box.w >= box.h;
+  };
   const together = (a, b) => {
     if (area(inter(a, b)) >= Math.min(area(a), area(b)) * 0.3) return true;
     const across = Math.min(maxX(a), maxX(b)) - Math.max(a.x, b.x);
     const along = Math.min(maxY(a), maxY(b)) - Math.max(a.y, b.y);
-    if (across >= Math.min(a.w, b.w) * 0.4 && -along <= Math.min(a.h, b.h) * 1.5) return true;
+    const flat = horizontal(a);
+    if (flat !== horizontal(b)) return false;
+    if (flat) {
+      if (across < Math.min(a.w, b.w) * 0.4) return false;
+      // The distance between the nearest lines of the two blocks, in line pitches: next lines of one
+      // balloon are one pitch apart, a missed line makes two, and a block's own margin varies.
+      const upper = rowLines.filter((l) => area(inter(l, a)) > 0);
+      const lower = rowLines.filter((l) => area(inter(l, b)) > 0);
+      if (pitch == null || !upper.length || !lower.length) return -along <= Math.min(a.h, b.h) * 1.2;
+      const distance = Math.min(...upper.flatMap((t) => lower.map((l) => Math.abs(midY(l) - midY(t)))));
+      return distance <= pitch * 1.8;
+    }
     return along >= Math.min(a.h, b.h) * 0.4 && -across <= Math.min(a.w, b.w) * 1.5;
   };
   // A whole-page scan can also return one block wrapping the text of two balloons beside the blocks
   // of each: a block covering two blocks that are not together is that wrapper, and is dropped.
   found = found.filter((outer) => {
-    const covered = found.filter((b) => b !== outer && area(inter(b, outer)) >= area(b) * 0.8 && area(outer) >= area(b) * 1.5);
+    const covered = found.filter((b) => b !== outer && area(inter(b, outer)) >= area(b) * 0.4 && area(outer) >= area(b) * 1.5);
     return !covered.some((a, i) => covered.some((b, j) => j > i && !together(a, b)));
   });
   const inside = [...found, ...extra];
@@ -495,8 +533,13 @@ function splitSeeds(strips, blocks, lines) {
   extra.forEach((line, k) => {
     if (!usable[k]) return;
     const i = found.length + k;
-    found.forEach((b, j) => { if (bridges(line, b)) group[find(i)] = find(j); });
-    extra.forEach((other, m) => { if (m !== k && usable[m] && bridges(line, other)) group[find(i)] = find(found.length + m); });
+    // A line joins a block it overlaps; one in a gap reaches the block through the block's own lines
+    // (by edges only when the block has none).
+    found.forEach((b, j) => {
+      const own = extra.some((l) => !isEmpty(inter(l, b)));
+      if (!isEmpty(inter(line, b)) || (!own && bridges(line, b))) group[find(i)] = find(j);
+    });
+    extra.forEach((other, m) => { if (m !== k && usable[m] && bridges(line, other, pitch)) group[find(i)] = find(found.length + m); });
   });
   // Groups are seeded by detected blocks; a group of bridging lines alone does not count.
   const roots = [...new Set(found.map((_, i) => find(i)))];
@@ -510,7 +553,8 @@ function splitSeeds(strips, blocks, lines) {
 function lineSeeds(rows) {
   const group = rows.map((_, i) => i);
   const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
-  rows.forEach((line, k) => rows.forEach((other, m) => { if (m > k && bridges(line, other)) group[find(k)] = find(m); }));
+  const pitch = linePitch(rows);
+  rows.forEach((line, k) => rows.forEach((other, m) => { if (m > k && bridges(line, other, pitch)) group[find(k)] = find(m); }));
   const byRoot = new Map();
   rows.forEach((line, k) => {
     const root = find(k);
@@ -614,7 +658,8 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         const own = (refined || []).filter((l) => g.blocks.some((b) => !isEmpty(inter(l, b))));
         // Only the strips across the line's own rows decide where it is cut; padding reaches into
         // the rows above and below, where the border can run elsewhere.
-        const letters = own.map((l) => {
+        // After a caption cut the seeds are this piece's lines, already cut at the gap between captions.
+        const letters = captionCut ? g.blocks.map((r) => inter(R(r.x - 4, r.y - 4, r.w + 8, r.h + 8), g.part)).filter((r) => r.w >= 4 && r.h >= 4) : own.map((l) => {
           const core = g.strips.filter((st) => midY(st) >= l.y && midY(st) <= maxY(l)).map((st) => inter(integral(inset(l, -4, 0)), st)).filter((r) => !isEmpty(r));
           if (!core.length) return null;
           const x0 = Math.min(...core.map((r) => r.x)); const x1 = Math.max(...core.map(maxX));
@@ -770,7 +815,11 @@ async function regions(img, { detectLines } = {}) {
     const outsideBlocks = [];
     for (const block of blocks) {
       const ar = norm(block);
-      if (found.some((bb) => bb.masks.reduce((a, m) => a + area(inter(m, ar)), 0) >= area(ar) * 0.4)) continue;
+      // A block mostly on a bubble's lettering is that bubble's text; so is one wrapping the whole
+      // lettering of a bubble (a whole-page scan can add a block around two neighbouring balloons).
+      const lettering = (bb) => bb.masks.reduce((a, m) => a + area(inter(m, ar)), 0);
+      if (found.some((bb) => lettering(bb) >= area(ar) * 0.4
+        || lettering(bb) >= bb.masks.reduce((a, m) => a + area(m), 0) * 0.6)) continue;
       // Two caption boxes side by side (overlapping like steps) can come back as one block.
       if (block.w > block.h * 0.6 && block.w * block.h > W * H * 0.01) {
         if (!pageLines) pageLines = ((await detectLines?.(img)) || []).filter((l) => l.h >= 8);
