@@ -141,6 +141,15 @@ enum MangaTextEraser {
         var inside = [Bool](repeating: false, count: width * height)
         if leaks || limitsPaperToSeeds {
             for pixel in seedPixels { inside[pixel] = true }
+            strayMarks(
+                &inside,
+                paperArea: paperArea,
+                gray: canvas.gray,
+                width: width,
+                height: height,
+                paper: Int(paper),
+                lines: seeds
+            )
         } else {
             // Everything not reachable from the crop's edge without crossing paper is inside the
             // outline: the paper plus the letters on it. The outline and the tail's line stay outside.
@@ -174,6 +183,86 @@ enum MangaTextEraser {
         pyramidFill(&canvas.rgba, width: width, height: height, fill: fill, source: source)
         let outline = leaks || limitsPaperToSeeds ? nil : shape(of: inside, width: width, height: height)
         return (fill, outline)
+    }
+
+    /// Small marks just beside a line, wholly on paper (the last dot of a "…" the line detector left
+    /// out): given to the inside so they are covered too. Anything running on past that reach or
+    /// touching anything but the balloon's paper, like the outline, is left alone.
+    private static func strayMarks(
+        _ inside: inout [Bool], paperArea: [Bool], gray: [UInt8], width: Int, height: Int, paper: Int,
+        lines: [CGRect]
+    ) {
+        let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+        var zone = [Bool](repeating: false, count: width * height)
+        for line in lines {
+            let reach = line.insetBy(dx: -line.height * 0.6, dy: 0).integral.intersection(bounds)
+            guard !reach.isNull else { continue }
+            for y in Int(reach.minY) ..< Int(reach.maxY) {
+                for x in Int(reach.minX) ..< Int(reach.maxX) { zone[y * width + x] = true }
+            }
+        }
+        let dark = { (pixel: Int) in Int(gray[pixel]) < paper - 28 }
+        let cap = max(16, Int(lines.map { $0.height * $0.height * 0.25 }.max() ?? 0))
+        var seen = [Bool](repeating: false, count: width * height)
+        for start in 0 ..< width * height where zone[start] && !inside[start] && !seen[start] && dark(start) {
+            var mark = [start]
+            seen[start] = true
+            var escapes = false
+            var head = 0
+            search: while head < mark.count {
+                let pixel = mark[head]
+                head += 1
+                let x = pixel % width, y = pixel / width
+                for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                    guard nx >= 0, ny >= 0, nx < width, ny < height else { escapes = true; break search }
+                    let next = ny * width + nx
+                    guard !seen[next] else { continue }
+                    // Wholly on the balloon's paper: a fragment of the outline has the page on one side.
+                    guard dark(next) else {
+                        if !paperArea[next] { escapes = true; break search }
+                        continue
+                    }
+                    if !zone[next], !inside[next] { escapes = true; break search }
+                    seen[next] = true
+                    mark.append(next)
+                }
+                if mark.count > cap { escapes = true; break }
+            }
+            guard !escapes else { continue }
+            // A dot is round and well under a letter's height; a sliver of a thin outline is long.
+            let xs = mark.map { $0 % width }, ys = mark.map { $0 / width }
+            let box = CGRect(
+                x: xs.min()!,
+                y: ys.min()!,
+                width: xs.max()! - xs.min()! + 1,
+                height: ys.max()! - ys.min()! + 1
+            )
+            let lineHeight = lines.filter { line in
+                box.minX >= line.minX - line.height && box.maxX <= line.maxX + line.height
+                    && box.minY >= line.minY - 2 && box.maxY <= line.maxY + 2
+            }.map(\.height).max() ?? 0
+            let long = max(box.width, box.height), short = min(box.width, box.height)
+            // Specks (screentone, a jagged outline's anti-aliasing) are a pixel or two; a printed dot is not.
+            guard lineHeight > 0, long <= lineHeight * 0.4, long <= short * 2, short >= max(3, lineHeight * 0.1)
+            else { continue }
+            // A printed dot stands alone on clean paper: a ring 2-3 px out is white (or lettering already
+            // covered). The tip of an outline or a screentone dot has more strokes or dots beside it.
+            let inner = box.insetBy(dx: -1, dy: -1), outer = box.insetBy(dx: -3, dy: -3)
+            let clean = (Int(outer.minY) ..< Int(outer.maxY)).allSatisfy { y in
+                (Int(outer.minX) ..< Int(outer.maxX)).allSatisfy { x in
+                    if inner.contains(CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5)) { return true }
+                    guard x >= 0, y >= 0, x < width, y < height else { return false }
+                    return Int(gray[y * width + x]) >= paper - 20 || inside[y * width + x]
+                }
+            }
+            guard clean else { continue }
+            for pixel in mark {
+                let x = pixel % width, y = pixel / width
+                for ny in max(0, y - 3) ... min(height - 1, y + 3) {
+                    for nx in max(0, x - 3) ... min(width - 1, x + 3) { inside[ny * width + nx] = true }
+                }
+            }
+        }
     }
 
     /// Usable width band by band, so the translation follows a round balloon instead of a rectangle.

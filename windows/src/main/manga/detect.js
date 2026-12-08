@@ -1032,6 +1032,64 @@ function shapeOf(inside, w, h) {
 }
 
 // Returns { patch: { bgra, width, height } | null, patchArea, shape } in page-normalised units.
+// Small marks just beside a line, wholly on paper (the last dot of a "…" the line detector left
+// out): given to the inside so they are covered too. Anything running on past that reach or
+// touching anything but the balloon's paper, like the outline, is left alone.
+function strayMarks(inside, paperArea, gray, w, h, paper, lines) {
+  const zone = new Uint8Array(w * h);
+  for (const l of lines) {
+    const r = inter(integral(R(l.x - l.h * 0.6, l.y, l.w + l.h * 1.2, l.h)), R(0, 0, w, h));
+    for (let y = r.y; y < maxY(r); y += 1) for (let x = r.x; x < maxX(r); x += 1) zone[y * w + x] = 1;
+  }
+  const dark = (i) => gray[i] < paper - 28;
+  const seen = new Uint8Array(w * h);
+  const cap = Math.max(16, ...lines.map((l) => l.h * l.h * 0.25));
+  for (let start = 0; start < w * h; start += 1) {
+    if (!zone[start] || inside[start] || seen[start] || !dark(start)) continue;
+    const comp = [start]; seen[start] = 1;
+    let escapes = false;
+    for (let qi = 0; qi < comp.length && !escapes; qi += 1) {
+      const p = comp[qi]; const x = p % w; const y = (p / w) | 0;
+      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) { escapes = true; break; }
+        const q = ny * w + nx;
+        if (seen[q]) continue;
+        // Wholly on the balloon's paper: a fragment of the outline has the page on one side.
+        if (!dark(q)) { if (!paperArea[q]) { escapes = true; break; } continue; }
+        if (!zone[q] && !inside[q]) { escapes = true; break; }
+        seen[q] = 1; comp.push(q);
+      }
+      if (comp.length > cap) escapes = true;
+    }
+    if (escapes) continue;
+    // A dot is round and well under a letter's height; a sliver of a thin outline is long.
+    let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
+    for (const p of comp) { const x = p % w; const y = (p / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const cw = x1 - x0 + 1; const ch = y1 - y0 + 1;
+    const lineH = Math.max(...lines.filter((l) => x0 >= l.x - l.h && x1 <= maxX(l) + l.h && y0 >= l.y - 2 && y1 <= maxY(l) + 2).map((l) => l.h), 0);
+    if (!lineH || Math.max(cw, ch) > lineH * 0.4 || Math.max(cw, ch) > Math.min(cw, ch) * 2) continue;
+    // Specks (screentone, a jagged outline's anti-aliasing) are a pixel or two; a printed dot is not.
+    if (Math.min(cw, ch) < Math.max(3, lineH * 0.1)) continue;
+    // A printed dot stands alone on clean paper: a ring 2-3 px out is white (or lettering already
+    // covered). The tip of an outline or a screentone dot has more strokes or dots right beside it.
+    let clean = true;
+    for (let y = y0 - 3; y <= y1 + 3 && clean; y += 1) {
+      for (let x = x0 - 3; x <= x1 + 3; x += 1) {
+        if (x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1) continue;
+        if (x < 0 || y < 0 || x >= w || y >= h || (gray[y * w + x] < paper - 20 && !inside[y * w + x])) { clean = false; break; }
+      }
+    }
+    if (!clean) continue;
+    for (const p of comp) {
+      const x = p % w; const y = (p / w) | 0;
+      for (let dy = -3; dy <= 3; dy += 1) for (let dx = -3; dx <= 3; dx += 1) {
+        const nx = x + dx; const ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h) inside[ny * w + nx] = 1;
+      }
+    }
+  }
+}
+
 function erasure(reg, img) {
   if (!reg.usesPaperOverlay) return null;
   const W = img.width; const H = img.height;
@@ -1081,8 +1139,10 @@ function erasure(reg, img) {
   }
   let inside = new Uint8Array(n);
   const limits = leaks || reg.limitsPaperToMasks;
-  if (limits) { for (const p of seeds) inside[p] = 1; }
-  else {
+  if (limits) {
+    for (const p of seeds) inside[p] = 1;
+    strayMarks(inside, paperArea, gray, w, h, paper, reg.masks.map((m) => R(px(m).x - bounds.x, px(m).y - bounds.y, px(m).w, px(m).h)));
+  } else {
     const outside = new Uint8Array(n);
     const border = [];
     for (let x = 0; x < w; x += 1) border.push(x, (h - 1) * w + x);
