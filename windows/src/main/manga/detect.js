@@ -617,8 +617,8 @@ function stackedApart(upper, lower, strips, pitch, distance) {
   return neck < Math.min(widest(upper.y, maxY(upper)), widest(lower.y, maxY(lower))) * 0.8;
 }
 
-// Line boxes stacked into columns: two groups offset side by side or staggered, or stacked apart
-// with a neck between them (strips given), or nothing.
+// Line boxes stacked into columns: groups offset side by side or staggered, or stacked apart with a
+// neck between them (strips given), or nothing.
 function lineSeeds(rows, strips = []) {
   const group = rows.map((_, i) => i);
   const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
@@ -655,13 +655,20 @@ function lineSeeds(rows, strips = []) {
   }
   const total = rows.reduce((a, l) => a + area(l), 0);
   const seeds = groups.filter((g) => g.reduce((a, l) => a + area(l), 0) >= total * 0.12);
-  if (seeds.length !== 2) return [];
-  const [b1, b2] = seeds.map((g) => g.reduce((a, l) => union(a, l), null));
-  const across = Math.min(maxX(b1), maxX(b2)) - Math.max(b1.x, b2.x);
-  // Offset: overlapping little, or centred apart (two groups are already more than a line apart).
-  const narrow = Math.min(b1.w, b2.w);
-  const shift = Math.abs(b1.x + b1.w / 2 - b2.x - b2.w / 2);
-  return across < narrow * 0.5 || shift > narrow * 0.3 || apart(seeds[0], seeds[1], b1, b2) ? seeds : [];
+  if (seeds.length < 2) return [];
+  // A chain of balloons (two, three...) top to bottom: each next one offset from the one before (or
+  // stacked apart with a neck between).
+  seeds.sort((g1, g2) => Math.min(...g1.map((l) => l.y)) - Math.min(...g2.map((l) => l.y)));
+  const boxes = seeds.map((g) => g.reduce((a, l) => union(a, l), null));
+  for (let i = 1; i < seeds.length; i += 1) {
+    const b1 = boxes[i - 1]; const b2 = boxes[i];
+    const across = Math.min(maxX(b1), maxX(b2)) - Math.max(b1.x, b2.x);
+    // Offset: overlapping little, or centred apart (the groups are already more than a line apart).
+    const narrow = Math.min(b1.w, b2.w);
+    const shift = Math.abs(b1.x + b1.w / 2 - b2.x - b2.w / 2);
+    if (!(across < narrow * 0.5 || shift > narrow * 0.3 || apart(seeds[i - 1], seeds[i], b1, b2))) return [];
+  }
+  return seeds;
 }
 
 // Gives every interior pixel to the nearest seed group, so the boundary runs through the neck
@@ -882,15 +889,15 @@ function splitCaptions(img, block, pageLines, { pieces = false } = {}) {
   return pieces ? [leftParts, rightParts] : halves;
 }
 
-// One block over the text of two balloons (or boxes) offset side by side or staggered, outside any
-// detected bubble: the block of each text column, or the block itself.
+// One block over the text of two or more balloons (or boxes) offset side by side or staggered,
+// outside any detected bubble: the block of each text column, or the block itself.
 function splitColumns(block, pageLines) {
   const lines = pageLines.filter((l) => area(inter(l, block)) >= area(l) * 0.6);
   if (lines.length < 2) return [block];
   const all = lines.map((l) => l.h).sort((a, b) => a - b);
   const rows = lines.filter((l) => l.h <= all[all.length >> 1] * 1.6);
   const seeds = rows.length < 2 ? [] : lineSeeds(rows);
-  if (seeds.length !== 2) return [block];
+  if (seeds.length < 2) return [block];
   return seeds.map((g) => {
     const box = g.reduce((a, l) => union(a, l), null);
     const pad = Math.min(...g.map((l) => l.h)) * 0.3;

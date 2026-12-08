@@ -116,8 +116,8 @@ struct MangaTextDetector {
         return bubbles + outside.sorted { $0.textArea.midY < $1.textArea.midY }
     }
 
-    /// One block over the text of two balloons (or boxes) offset side by side or staggered, outside
-    /// any detected bubble: the block of each text column, or the block itself.
+    /// One block over the text of two or more balloons (or boxes) offset side by side or staggered,
+    /// outside any detected bubble: the block of each text column, or the block itself.
     private func splitColumns(_ block: CGRect, lines pageLines: [CGRect]) -> [CGRect] {
         let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
         let lines = pageLines.filter { size($0.intersection(block)) >= size($0) * 0.6 }
@@ -125,7 +125,7 @@ struct MangaTextDetector {
         let all = lines.map(\.height).sorted()
         let rows = lines.filter { $0.height <= all[all.count / 2] * 1.6 }
         let seeds = rows.count >= 2 ? MangaBubbleDetector.lineSeeds(rows) : []
-        guard seeds.count == 2 else { return [block] }
+        guard seeds.count >= 2 else { return [block] }
         return seeds.map { group in
             let pad = (group.map(\.height).min() ?? 0) * 0.3
             return group.reduce(CGRect.null) { $0.union($1) }.insetBy(dx: -pad, dy: -pad).intersection(block)

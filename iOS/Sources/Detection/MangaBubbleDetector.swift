@@ -11,8 +11,8 @@ import Foundation
 struct MangaBubbleDetector {
     // MARK: Internal
 
-    /// Line boxes stacked into columns: two groups offset side by side or staggered, or stacked
-    /// apart with a neck between them (strips given), or nothing.
+    /// Line boxes stacked into columns: groups offset side by side or staggered, or stacked apart with
+    /// a neck between them (strips given), or nothing.
     static func lineSeeds(_ rows: [CGRect], strips: [CGRect] = []) -> [[CGRect]] {
         let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
         var parent = Array(rows.indices)
@@ -56,13 +56,20 @@ struct MangaBubbleDetector {
         }
         let total = rows.reduce(CGFloat.zero) { $0 + area($1) }
         let seeds = groups.filter { $0.reduce(CGFloat.zero) { $0 + area($1) } >= total * 0.12 }
-        guard seeds.count == 2 else { return [] }
-        let boxes = seeds.map { $0.reduce(CGRect.null) { $0.union($1) } }
-        let across = min(boxes[0].maxX, boxes[1].maxX) - max(boxes[0].minX, boxes[1].minX)
-        // Offset: overlapping little, or centred apart (two groups are already more than a line apart).
-        let narrow = min(boxes[0].width, boxes[1].width)
-        let offset = across < narrow * 0.5 || abs(boxes[0].midX - boxes[1].midX) > narrow * 0.3
-        return offset || apart(seeds[0], seeds[1], boxes[0], boxes[1]) ? seeds : []
+        guard seeds.count >= 2 else { return [] }
+        // A chain of balloons (two, three...) top to bottom: each next one offset from the one before
+        // (or stacked apart with a neck between).
+        let chain = seeds.sorted { ($0.map(\.minY).min() ?? 0) < ($1.map(\.minY).min() ?? 0) }
+        let boxes = chain.map { $0.reduce(CGRect.null) { $0.union($1) } }
+        for index in 1 ..< chain.count {
+            let upper = boxes[index - 1], lower = boxes[index]
+            let across = min(upper.maxX, lower.maxX) - max(upper.minX, lower.minX)
+            // Offset: overlapping little, or centred apart (the groups are already more than a line apart).
+            let narrow = min(upper.width, lower.width)
+            let offset = across < narrow * 0.5 || abs(upper.midX - lower.midX) > narrow * 0.3
+            guard offset || apart(chain[index - 1], chain[index], upper, lower) else { return [] }
+        }
+        return chain
     }
 
     func bubbles(
