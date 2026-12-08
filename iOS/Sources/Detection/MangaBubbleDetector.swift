@@ -766,10 +766,15 @@ private struct WhiteRegions {
         }
         let best = pick { _ in true } ?? pick(row)
         guard let cut = best?.x else { return nil }
-        // A real gutter opens wide somewhere; aligned word spaces stay narrow.
+        // A real gutter opens wide somewhere; aligned word spaces stay narrow...
         let widest = boxes.indices.compactMap { i in runs[i].first { $0.contains(cut) } }
             .map { $0.upperBound - $0.lowerBound }.max() ?? 0
-        guard widest >= lineHeight * 0.6 else { return nil }
+        // ...and wider than a word space in the rows it cuts: the gaps after aligned words in one
+        // balloon stay under half a line, while lineHeight can be small from a neighbour's tiny lettering.
+        let cutHeights = boxes.filter { $0.minX < cut && $0.maxX > cut && $0.width > $0.height }.map(\.height).sorted()
+        let cutRows = cutHeights.filter { $0 <= (cutHeights.first ?? 0) * 2 }
+        let rowHeight = cutRows.isEmpty ? lineHeight : cutRows[cutRows.count / 2]
+        guard widest >= lineHeight * 0.6, widest >= rowHeight * 0.55 else { return nil }
         var left: [CGRect] = [], right: [CGRect] = []
         for (i, box) in boxes.enumerated() {
             if box.maxX <= cut { left.append(box); continue }

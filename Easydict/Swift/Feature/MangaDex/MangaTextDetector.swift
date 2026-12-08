@@ -63,9 +63,11 @@ struct MangaTextDetector {
             }
         }
         let lines = try pageTextLines(in: image)
-        // No blocks (lettering small for the page): the lines stand in for them, so joined balloons still split.
+        // No blocks (lettering small for the page): the lines, grouped into texts, stand in for them, so
+        // joined balloons still split (single lines would split a balloon between its own lines).
+        let texts = groups(of: lines).map { $0.reduce(CGRect.null) { $0.union($1) } }
         let bubbles = try MangaBubbleDetector().bubbles(
-            in: image, model: models.bubbles, lines: lines, splitConnected: !lines.isEmpty, pageLines: lines
+            in: image, model: models.bubbles, lines: texts, splitConnected: !texts.isEmpty, pageLines: lines
         )
         let canvas = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         let outsideBubbles = lines.filter { line in

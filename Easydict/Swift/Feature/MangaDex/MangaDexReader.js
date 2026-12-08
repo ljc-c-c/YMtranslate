@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v45';
+    const styleID = 'ym-reader-style-v46';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -3320,11 +3320,13 @@
             const label = bubble.showOriginal ? labels.cached : labels.original;
             if (viewButton.textContent !== label) {
                 viewButton.textContent = label;
-                target.viewButtonWidth = viewButton.offsetWidth;
+                // The wider label sets the clamping, so the button stays put when its label changes.
+                target.viewButtonWidth = Math.max(target.viewButtonWidth ?? 0, viewButton.offsetWidth);
             }
             const padding = Math.min(target.viewButtonWidth / 2, (bounds.right - bounds.left) / 2);
             const center = Math.min(bounds.right - padding, Math.max(bounds.left + padding, (left + right) / 2));
-            const height = bubble.showOriginal ? Math.min(top + 13, bounds.bottom - 13) : (top + bottom) / 2;
+            // One spot for both labels: the top edge, clear of the lettering either way.
+            const height = Math.min(top + 13, bounds.bottom - 13);
             viewButton.style.left = `${center}px`;
             viewButton.style.top = `${height}px`;
         }

@@ -269,9 +269,14 @@ class WhiteRegions {
     const best = pick(() => true) || pick(row);
     if (!best) return null;
     const cut = best.x;
-    // A real gutter opens wide somewhere; aligned word spaces stay narrow.
+    // A real gutter opens wide somewhere; aligned word spaces stay narrow...
     const widest = Math.max(0, ...boxes.map((b, i) => runAt(i, cut)).filter(Boolean).map(([lo, hi]) => hi - lo));
-    if (widest < lineHeight * 0.6) return null;
+    // ...and wider than a word space in the rows it cuts: the gaps after aligned words in one
+    // balloon stay under half a line, while lineHeight can be small from a neighbour's tiny lettering.
+    const cutHeights = boxes.filter((b) => b.x < cut && maxX(b) > cut && b.w > b.h).map((b) => b.h).sort((a, b) => a - b);
+    const cutRows = cutHeights.filter((h) => h <= cutHeights[0] * 2);
+    const rowHeight = cutRows.length ? cutRows[cutRows.length >> 1] : lineHeight;
+    if (widest < lineHeight * 0.6 || widest < rowHeight * 0.55) return null;
     const left = []; const right = [];
     for (let i = 0; i < boxes.length; i += 1) {
       const b = boxes[i];
@@ -1096,8 +1101,10 @@ async function regions(img, { detectLines: findLines } = {}) {
     return [...found, ...outside];
   }
   const lines = (await detectLines?.(img)) || [];
-  // No blocks (lettering small for the page): the lines stand in for them, so joined balloons still split.
-  const found = await bubbles(img, mask, lines, { splitConnected: lines.length > 0, detectLines });
+  // No blocks (lettering small for the page): the lines, grouped into texts, stand in for them, so
+  // joined balloons still split (single lines would split a balloon between its own lines).
+  const texts = groupLines(lines).map((g) => g.reduce((a, r) => union(a, r), null));
+  const found = await bubbles(img, mask, texts, { splitConnected: texts.length > 0, detectLines });
   const outsideLines = lines.filter((l) => !found.some((bb) => bb.masks.some((m) => intersects(m, norm(l)))));
   return [...found, ...groupLines(outsideLines).map((g) => narrationRegion(img, g)).filter(Boolean)];
 }
