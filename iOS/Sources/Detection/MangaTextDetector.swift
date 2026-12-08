@@ -32,7 +32,28 @@ struct MangaTextRegion {
 struct MangaTextDetector {
     // MARK: Internal
 
+    /// A small page enlarged for detection: the detectors' pixel thresholds (an outline's width, the
+    /// least line height) are tuned on pages about 2000 px tall, and a data-saver page (700 px wide)
+    /// reads a letter's stroke as a gutter. The regions are in unit coordinates, so they fit the
+    /// original page as they are.
+    static func detectionImage(_ image: CGImage) -> CGImage {
+        // Only a whole page: a small crop (a strip, one balloon) does not gain from it.
+        let long = CGFloat(max(image.width, image.height)), short = CGFloat(min(image.width, image.height))
+        guard long >= 600, long < 1_600, short >= 500 else { return image }
+        let scale = min(3, 1_900 / long)
+        let width = Int((CGFloat(image.width) * scale).rounded()),
+            height = Int((CGFloat(image.height) * scale).rounded())
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return image }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage() ?? image
+    }
+
     func regions(in image: CGImage, detector: ComicTextDetector? = .bundled) throws -> [MangaTextRegion] {
+        let image = Self.detectionImage(image)
         if let detector {
             let blocks = try? detector.blocks(in: image)
             try Task.checkCancellation()

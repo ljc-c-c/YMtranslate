@@ -84,9 +84,14 @@ function imageData(buf, crop) {
     width: Math.max(1, Math.floor(box.w * size.width)), height: Math.max(1, Math.floor(box.h * size.height)),
   }) : image;
   const { width, height } = cropped.getSize();
-  const scale = Math.min(1, 1900 / Math.max(width, height));
+  // Large pages are scaled down; small ones (a data-saver page, 700 px wide) are scaled up, as the
+  // detectors' pixel thresholds are tuned on pages about 2000 px tall. Regions are in unit coordinates.
+  const long = Math.max(width, height);
+  // Only a whole page is scaled up: a small crop (a strip, one balloon) does not gain from it.
+  const page = long >= 600 && Math.min(width, height) >= 500;
+  const scale = long > 1900 ? 1900 / long : long < 1600 && page ? Math.min(3, 1900 / long) : 1;
   const resized = scale === 1 ? cropped : cropped.resize({
-    width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)),
+    width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)), quality: 'best',
   });
   return { ...resized.getSize(), data: resized.toBitmap() };
 }
