@@ -512,15 +512,15 @@ function splitSeeds(strips, blocks, lines) {
   const inside = [...found, ...extra];
   const group = inside.map((_, i) => i);
   const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
-  if (found.length < 2) {
-    if (found.length !== 1 || extra.length < 2) return [];
-    // A box spanning two rows (the line detector sometimes returns one) would glue the columns.
-    const heights = extra.map((l) => l.h).sort((a, b) => a - b);
-    const lineHeight = heights[heights.length >> 1];
-    const rows = extra.filter((l) => l.h <= lineHeight * 1.6);
-    if (rows.length < 2) return [];
-    return lineSeeds(rows);
-  }
+  // The line boxes alone, for when the blocks give one group: a box spanning two rows (the line
+  // detector sometimes returns one) would glue the columns.
+  const byLines = () => {
+    if (extra.length < 2) return [];
+    const all = extra.map((l) => l.h).sort((a, b) => a - b);
+    const rows = extra.filter((l) => l.h <= all[all.length >> 1] * 1.6);
+    return rows.length < 2 ? [] : lineSeeds(rows, strips);
+  };
+  if (found.length < 2) return found.length === 1 ? byLines() : [];
   for (let i = 0; i < found.length; i += 1) {
     for (let j = i + 1; j < found.length; j += 1) if (together(found[i], found[j])) group[find(i)] = find(j);
   }
@@ -542,15 +542,35 @@ function splitSeeds(strips, blocks, lines) {
     extra.forEach((other, m) => { if (m !== k && usable[m] && bridges(line, other, pitch)) group[find(i)] = find(found.length + m); });
   });
   // Groups are seeded by detected blocks; a group of bridging lines alone does not count.
+  // One group can still be two balloons when one block wraps both (beside a block of one of them).
   const roots = [...new Set(found.map((_, i) => find(i)))];
-  if (roots.length < 2) return [];
+  if (roots.length < 2) return byLines();
   return roots.map((root) => inside.filter((_, i) => (i < found.length || usable[i - found.length]) && find(i) === root));
 }
 
-// Gives every interior pixel to the nearest seed group, so the boundary runs through the neck
-// between joined balloons even where no straight cut separates their text.
-// Line boxes stacked into columns; two groups offset side by side or staggered, or nothing.
-function lineSeeds(rows) {
+// Interior width (in strips) on row y.
+function widthAt(strips, y) {
+  return strips.reduce((a, st) => a + (st.y <= y && y < maxY(st) ? st.w : 0), 0);
+}
+
+// Two text groups stacked in one column are two balloons when they sit apart (not next lines)
+// and the white region narrows between them: one tall balloon is widest mid-way.
+function stackedApart(upper, lower, strips, pitch, distance) {
+  if (upper.y > lower.y) [upper, lower] = [lower, upper];
+  if (pitch == null || distance <= pitch * 1.8 || !strips.length) return false;
+  const widest = (from, to) => {
+    let best = 0;
+    for (let y = Math.floor(from); y < to; y += 1) best = Math.max(best, widthAt(strips, y));
+    return best;
+  };
+  let neck = Infinity;
+  for (let y = Math.floor(maxY(upper)); y < lower.y; y += 1) neck = Math.min(neck, widthAt(strips, y));
+  return neck < Math.min(widest(upper.y, maxY(upper)), widest(lower.y, maxY(lower))) * 0.8;
+}
+
+// Line boxes stacked into columns: two groups offset side by side or staggered, or stacked apart
+// with a neck between them (strips given), or nothing.
+function lineSeeds(rows, strips = []) {
   const group = rows.map((_, i) => i);
   const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
   const pitch = linePitch(rows);
@@ -561,15 +581,21 @@ function lineSeeds(rows) {
     if (!byRoot.has(root)) byRoot.set(root, []);
     byRoot.get(root).push(line);
   });
-  // Groups sharing a column belong together even across a gap (a skipped or missed line).
+  // Groups sharing a column belong together even across a gap (a skipped or missed line), unless
+  // they are stacked apart.
   let groups = [...byRoot.values()];
+  const apart = (g1, g2, b1, b2) => stackedApart(b1, b2, strips, pitch,
+    Math.min(...g1.flatMap((t) => g2.map((l) => Math.abs(midY(l) - midY(t))))));
   for (let merged = true; merged;) {
     merged = false;
     const boxes = groups.map((g) => g.reduce((a, l) => union(a, l), null));
     outer: for (let i = 0; i < groups.length; i += 1) {
       for (let j = i + 1; j < groups.length; j += 1) {
         const across = Math.min(maxX(boxes[i]), maxX(boxes[j])) - Math.max(boxes[i].x, boxes[j].x);
-        if (across >= Math.min(boxes[i].w, boxes[j].w) * 0.4) {
+        // One column: overlapping and centred alike (line boxes are padded, so overlap alone misleads).
+        const narrow = Math.min(boxes[i].w, boxes[j].w);
+        const shift = Math.abs(boxes[i].x + boxes[i].w / 2 - boxes[j].x - boxes[j].w / 2);
+        if (across >= narrow * 0.4 && shift <= narrow * 0.3 && !apart(groups[i], groups[j], boxes[i], boxes[j])) {
           groups[i] = [...groups[i], ...groups[j]];
           groups.splice(j, 1);
           merged = true;
@@ -583,8 +609,11 @@ function lineSeeds(rows) {
   if (seeds.length !== 2) return [];
   const [b1, b2] = seeds.map((g) => g.reduce((a, l) => union(a, l), null));
   const across = Math.min(maxX(b1), maxX(b2)) - Math.max(b1.x, b2.x);
-  return across < Math.min(b1.w, b2.w) * 0.5 ? seeds : [];
+  return across < Math.min(b1.w, b2.w) * 0.5 || apart(seeds[0], seeds[1], b1, b2) ? seeds : [];
 }
+
+// Gives every interior pixel to the nearest seed group, so the boundary runs through the neck
+// between joined balloons even where no straight cut separates their text.
 
 function seededSplit(strips, seeds) {
   if (!strips.length || seeds.length < 2) return [];
@@ -799,6 +828,22 @@ function splitCaptions(img, block, pageLines, { pieces = false } = {}) {
   return pieces ? [leftParts, rightParts] : halves;
 }
 
+// One block over the text of two balloons (or boxes) offset side by side or staggered, outside any
+// detected bubble: the block of each text column, or the block itself.
+function splitColumns(block, pageLines) {
+  const lines = pageLines.filter((l) => area(inter(l, block)) >= area(l) * 0.6);
+  if (lines.length < 2) return [block];
+  const all = lines.map((l) => l.h).sort((a, b) => a - b);
+  const rows = lines.filter((l) => l.h <= all[all.length >> 1] * 1.6);
+  const seeds = rows.length < 2 ? [] : lineSeeds(rows);
+  if (seeds.length !== 2) return [block];
+  return seeds.map((g) => {
+    const box = g.reduce((a, l) => union(a, l), null);
+    const pad = Math.min(...g.map((l) => l.h)) * 0.3;
+    return inter(inset(box, -pad, -pad), block);
+  });
+}
+
 // MangaTextDetector.regions
 async function regions(img, { detectLines } = {}) {
   const { comic: c, bubble: b } = await models();
@@ -823,7 +868,8 @@ async function regions(img, { detectLines } = {}) {
       // Two caption boxes side by side (overlapping like steps) can come back as one block.
       if (block.w > block.h * 0.6 && block.w * block.h > W * H * 0.01) {
         if (!pageLines) pageLines = ((await detectLines?.(img)) || []).filter((l) => l.h >= 8);
-        outsideBlocks.push(...splitCaptions(img, block, pageLines));
+        const captions = splitCaptions(img, block, pageLines);
+        outsideBlocks.push(...(captions.length > 1 ? captions : splitColumns(block, pageLines)));
       } else outsideBlocks.push(block);
     }
     const outside = outsideBlocks.map((block) => {

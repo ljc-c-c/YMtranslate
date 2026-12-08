@@ -118,7 +118,8 @@ struct MangaTextDetector {
             guard !inBubble, block.width > block.height * 0.6,
                   block.width * block.height > canvas.width * canvas.height * 0.01 else { return [block] }
             if pageLines == nil { pageLines = ((try? textLines(in: image)) ?? []).filter { $0.height >= 8 } }
-            return CaptionSplitter.split(block, lines: pageLines ?? [], in: image)
+            let captions = CaptionSplitter.split(block, lines: pageLines ?? [], in: image)
+            return captions.count > 1 ? captions : splitColumns(block, lines: pageLines ?? [])
         }
         let outside = candidates.compactMap { block -> MangaTextRegion? in
             let area = normalized(block, in: canvas)
@@ -135,6 +136,22 @@ struct MangaTextDetector {
             )
         }
         return bubbles + outside.sorted { $0.textArea.midY < $1.textArea.midY }
+    }
+
+    /// One block over the text of two balloons (or boxes) offset side by side or staggered, outside
+    /// any detected bubble: the block of each text column, or the block itself.
+    private func splitColumns(_ block: CGRect, lines pageLines: [CGRect]) -> [CGRect] {
+        let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        let lines = pageLines.filter { size($0.intersection(block)) >= size($0) * 0.6 }
+        guard lines.count >= 2 else { return [block] }
+        let all = lines.map(\.height).sorted()
+        let rows = lines.filter { $0.height <= all[all.count / 2] * 1.6 }
+        let seeds = rows.count >= 2 ? MangaBubbleDetector.lineSeeds(rows) : []
+        guard seeds.count == 2 else { return [block] }
+        return seeds.map { group in
+            let pad = (group.map(\.height).min() ?? 0) * 0.3
+            return group.reduce(CGRect.null) { $0.union($1) }.insetBy(dx: -pad, dy: -pad).intersection(block)
+        }
     }
 
     /// A block mostly on a bubble's lettering is that bubble's text; so is one wrapping the whole

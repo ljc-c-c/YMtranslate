@@ -11,6 +11,58 @@ import Foundation
 struct MangaBubbleDetector {
     // MARK: Internal
 
+    /// Line boxes stacked into columns: two groups offset side by side or staggered, or stacked
+    /// apart with a neck between them (strips given), or nothing.
+    static func lineSeeds(_ rows: [CGRect], strips: [CGRect] = []) -> [[CGRect]] {
+        let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        var parent = Array(rows.indices)
+        func root(_ index: Int) -> Int {
+            var index = index
+            while parent[index] != index { index = parent[index] }
+            return index
+        }
+        let pitch = linePitch(rows)
+        for lhs in rows.indices {
+            for rhs in rows.indices where rhs > lhs && bridges(rows[lhs], rows[rhs], pitch: pitch) {
+                parent[root(lhs)] = root(rhs)
+            }
+        }
+        var groups = Dictionary(grouping: rows.indices, by: root).values.map { $0.map { rows[$0] } }
+        // Groups sharing a column belong together even across a gap (a skipped or missed line), unless
+        // they are stacked apart.
+        func apart(_ lhs: [CGRect], _ rhs: [CGRect], _ lhsBox: CGRect, _ rhsBox: CGRect) -> Bool {
+            let distance = lhs.flatMap { top in rhs.map { abs($0.midY - top.midY) } }.min() ?? 0
+            return stackedApart(lhsBox, rhsBox, strips: strips, pitch: pitch, distance: distance)
+        }
+        var merged = true
+        while merged {
+            merged = false
+            let boxes = groups.map { $0.reduce(CGRect.null) { $0.union($1) } }
+            search: for i in groups.indices {
+                for j in groups.indices where j > i {
+                    let across = min(boxes[i].maxX, boxes[j].maxX) - max(boxes[i].minX, boxes[j].minX)
+                    // One column: overlapping and centred alike (line boxes are padded, so overlap
+                    // alone misleads).
+                    let narrow = min(boxes[i].width, boxes[j].width)
+                    if across >= narrow * 0.4, abs(boxes[i].midX - boxes[j].midX) <= narrow * 0.3,
+                       !apart(groups[i], groups[j], boxes[i], boxes[j]) {
+                        groups[i] += groups[j]
+                        groups.remove(at: j)
+                        merged = true
+                        break search
+                    }
+                }
+            }
+        }
+        let total = rows.reduce(CGFloat.zero) { $0 + area($1) }
+        let seeds = groups.filter { $0.reduce(CGFloat.zero) { $0 + area($1) } >= total * 0.12 }
+        guard seeds.count == 2 else { return [] }
+        let boxes = seeds.map { $0.reduce(CGRect.null) { $0.union($1) } }
+        let across = min(boxes[0].maxX, boxes[1].maxX) - max(boxes[0].minX, boxes[1].minX)
+        return across < min(boxes[0].width, boxes[1].width) * 0.5 || apart(seeds[0], seeds[1], boxes[0], boxes[1])
+            ? seeds : []
+    }
+
     func bubbles(
         in original: CGImage,
         model: BubblePop? = BubblePop.bundled,
@@ -157,45 +209,22 @@ struct MangaBubbleDetector {
         return pitches.isEmpty ? nil : pitches[pitches.count / 2]
     }
 
-    /// Line boxes stacked into columns; two groups offset side by side or staggered, or nothing.
-    private static func lineSeeds(_ rows: [CGRect]) -> [[CGRect]] {
-        let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
-        var parent = Array(rows.indices)
-        func root(_ index: Int) -> Int {
-            var index = index
-            while parent[index] != index { index = parent[index] }
-            return index
+    /// Two text groups stacked in one column are two balloons when they sit apart (not next lines)
+    /// and the white region narrows between them: one tall balloon is widest mid-way.
+    private static func stackedApart(
+        _ first: CGRect, _ second: CGRect, strips: [CGRect], pitch: CGFloat?, distance: CGFloat
+    )
+        -> Bool {
+        let (upper, lower) = first.minY <= second.minY ? (first, second) : (second, first)
+        guard let pitch, distance > pitch * 1.8, !strips.isEmpty else { return false }
+        func width(at row: CGFloat) -> CGFloat {
+            strips.reduce(CGFloat.zero) { $0 + ($1.minY <= row && row < $1.maxY ? $1.width : 0) }
         }
-        let pitch = linePitch(rows)
-        for lhs in rows.indices {
-            for rhs in rows.indices where rhs > lhs && bridges(rows[lhs], rows[rhs], pitch: pitch) {
-                parent[root(lhs)] = root(rhs)
-            }
+        func widest(_ box: CGRect) -> CGFloat {
+            stride(from: box.minY.rounded(.down), to: box.maxY, by: 1).map(width).max() ?? 0
         }
-        var groups = Dictionary(grouping: rows.indices, by: root).values.map { $0.map { rows[$0] } }
-        // Groups sharing a column belong together even across a gap (a skipped or missed line).
-        var merged = true
-        while merged {
-            merged = false
-            let boxes = groups.map { $0.reduce(CGRect.null) { $0.union($1) } }
-            search: for i in groups.indices {
-                for j in groups.indices where j > i {
-                    let across = min(boxes[i].maxX, boxes[j].maxX) - max(boxes[i].minX, boxes[j].minX)
-                    if across >= min(boxes[i].width, boxes[j].width) * 0.4 {
-                        groups[i] += groups[j]
-                        groups.remove(at: j)
-                        merged = true
-                        break search
-                    }
-                }
-            }
-        }
-        let total = rows.reduce(CGFloat.zero) { $0 + area($1) }
-        let seeds = groups.filter { $0.reduce(CGFloat.zero) { $0 + area($1) } >= total * 0.12 }
-        guard seeds.count == 2 else { return [] }
-        let boxes = seeds.map { $0.reduce(CGRect.null) { $0.union($1) } }
-        let across = min(boxes[0].maxX, boxes[1].maxX) - max(boxes[0].minX, boxes[1].minX)
-        return across < min(boxes[0].width, boxes[1].width) * 0.5 ? seeds : []
+        let neck = stride(from: upper.maxY.rounded(.down), to: lower.minY, by: 1).map(width).min() ?? .infinity
+        return neck < min(widest(upper), widest(lower)) * 0.8
     }
 
     private static func distance(_ line: CGRect, to seeds: [CGRect]) -> CGFloat {
@@ -262,14 +291,15 @@ struct MangaBubbleDetector {
         let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
         var found = boxesInside(strips: strips, boxes: blocks)
         let extra = boxesInside(strips: strips, boxes: lines)
-        if found.count < 2 {
-            guard found.count == 1, extra.count >= 2 else { return [] }
-            // A box spanning two rows (the line detector sometimes returns one) would glue the columns.
-            let heights = extra.map(\.height).sorted()
-            let lineHeight = heights[heights.count / 2]
-            let rows = extra.filter { $0.height <= lineHeight * 1.6 }
-            return rows.count >= 2 ? Self.lineSeeds(rows) : []
+        // The line boxes alone, for when the blocks give one group: a box spanning two rows (the line
+        // detector sometimes returns one) would glue the columns.
+        func byLines() -> [[CGRect]] {
+            guard extra.count >= 2 else { return [] }
+            let all = extra.map(\.height).sorted()
+            let rows = extra.filter { $0.height <= all[all.count / 2] * 1.6 }
+            return rows.count >= 2 ? Self.lineSeeds(rows, strips: strips) : []
         }
+        if found.count < 2 { return found.count == 1 ? byLines() : [] }
         // Lines of one balloon stack in a column, so horizontal blocks that overlap across and sit
         // within about a line (between their nearest text lines) stay together;
         // vertical blocks do the same side by side. Blocks that largely overlap stay together too.
@@ -356,9 +386,10 @@ struct MangaBubbleDetector {
                 parent[root(node)] = root(found.count + other)
             }
         }
-        // Groups are seeded by detected blocks; a group of bridging lines alone does not count.
+        // Groups are seeded by detected blocks; a group of bridging lines alone does not count. One
+        // group can still be two balloons when one block wraps both (beside a block of one of them).
         let roots = Array(Set(found.indices.map(root))).sorted()
-        guard roots.count >= 2 else { return [] }
+        guard roots.count >= 2 else { return byLines() }
         return roots.map { group in
             inside.indices.filter { ($0 < found.count || usable[$0 - found.count]) && root($0) == group }
                 .map { inside[$0] }
