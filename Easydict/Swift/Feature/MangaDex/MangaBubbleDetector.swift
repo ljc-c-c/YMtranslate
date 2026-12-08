@@ -120,7 +120,16 @@ struct MangaBubbleDetector {
                         captionCut = true
                     }
                 }
-                let seeded = seededSplit(strips: strips, seeds: seeds)
+                // Texts side by side whose rows came back joined: cut each group at the gutter between.
+                if !captionCut {
+                    let groups = seeds.isEmpty ? [boxesInside(strips: strips, boxes: refinedLines ?? [])] : seeds
+                    let cut = groups.map { raster.splitAtGutter($0) }
+                    if cut.contains(where: { $0 != nil }) {
+                        seeds = zip(groups, cut).flatMap { group, halves in halves ?? [group] }
+                        captionCut = true
+                    }
+                }
+                let seeded = seededSplit(strips: strips, seeds: seeds, minShare: captionCut ? 0.04 : 0.12)
                 let seededPieces = seeded.compactMap { group -> MangaTextRegion? in
                     guard let layout = raster.textArea(
                         in: label,
@@ -132,25 +141,48 @@ struct MangaBubbleDetector {
                     // Lettering: lines touching this piece's seeds, cut where the piece's own strips end on
                     // the line's rows, so a row joined across two captions gives each piece its half.
                     // After a caption cut the seeds are this piece's lines, already cut between the captions.
-                    let letters = captionCut ? group.blocks.map { $0.insetBy(dx: -4, dy: -4).intersection(group.part) }
-                        .filter { $0.width >= 4 && $0.height >= 4 } : (refinedLines ?? []).filter { line in
-                            group.blocks.contains { !line.intersection($0).isNull }
-                        }.compactMap { line -> CGRect? in
-                            let core = group.strips.filter { $0.midY >= line.minY && $0.midY <= line.maxY }
-                                .map { line.insetBy(dx: -4, dy: 0).integral.intersection($0) }.filter { !$0.isNull }
-                            guard let left = core.map(\.minX).min(),
-                                  let right = core.map(\.maxX).max() else { return nil }
-                            let box = CGRect(x: left, y: line.minY - 4, width: right - left, height: line.height + 8)
-                                .intersection(group.part)
-                            return box.width >= 4 && box.height >= 4 ? box : nil
+                    // Each row also gives the reach of the OCR crop: the line inside the piece, up to a
+                    // letter past the strips, as lettering outlined in white can run onto dark ground.
+                    let own = captionCut ? [] : (refinedLines ?? []).filter { line in
+                        group.blocks.contains { !line.intersection($0).isNull }
+                    }
+                    let rowHeight = own.map(\.height).sorted().dropFirst(own.count / 2).first ?? 0
+                    let lined = own.compactMap { full -> (mask: CGRect, reach: CGRect)? in
+                        guard let line = Self.trim(full, toNeighboursOf: group.blocks, in: seeded.map(\.blocks))
+                        else { return nil }
+                        let core = group.strips.filter { $0.midY >= line.minY && $0.midY <= line.maxY }
+                            .map { line.insetBy(dx: -4, dy: 0).integral.intersection($0) }.filter { !$0.isNull }
+                        guard let left = core.map(\.minX).min(),
+                              let right = core.map(\.maxX).max() else { return nil }
+                        let box = CGRect(x: left, y: line.minY - 4, width: right - left, height: line.height + 8)
+                            .intersection(group.part)
+                        // Only onto dark ground: past the strips on a white side lies the neighbour's text.
+                        let slack = line.width > line.height && line.height <= rowHeight * 1.6 ? line.height * 0.6 : 0
+                        let dark = { (from: CGFloat, to: CGFloat) in
+                            to - from >= 1 && raster.inkShare(CGRect(
+                                x: from,
+                                y: line.minY,
+                                width: to - from,
+                                height: line.height
+                            )) >= 0.5
                         }
+                        let lower = max(line.minX, box.minX - slack), upper = min(line.maxX, box.maxX + slack)
+                        let from = dark(lower, box.minX) ? lower : box.minX,
+                            to = dark(box.maxX, upper) ? upper : box.maxX
+                        let reach = CGRect(x: from, y: box.minY, width: to - from, height: box.height)
+                            .intersection(group.part).union(box)
+                        return box.width >= 4 && box.height >= 4 ? (box, reach) : nil
+                    }
+                    let letters = captionCut ? group.blocks.map { $0.insetBy(dx: -4, dy: -4).intersection(group.part) }
+                        .filter { $0.width >= 4 && $0.height >= 4 } : lined.map(\.mask)
                     let lettering = captionCut ? letters : letters
                         + missedLines(next: letters, in: group, raster: raster, lines: refinedLines ?? [])
                     let masks = lettering.isEmpty ? group.strips : lettering
                     // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle
                     // around them reaches into the neighbour's joined row.
                     let ocrMasks = lettering.isEmpty ? group.strips
-                        : captionCut ? lettering : [lettering.reduce(CGRect.null) { $0.union($1) }]
+                        : captionCut ? lettering :
+                        [(lettering + lined.map(\.reach)).reduce(CGRect.null) { $0.union($1) }]
                     return region(
                         in: original, area: raster.normalized(layout), masks: masks.map(raster.normalized),
                         ocrMasks: ocrMasks.map(raster.normalized), fallbackMasks: group.strips.map(raster.normalized),
@@ -210,6 +242,24 @@ struct MangaBubbleDetector {
     }
 
     // MARK: Private
+
+    /// A line the detector joined across two pieces' text (a caption beside a balloon) is cut where the
+    /// other piece's text begins on its rows, so neither piece reads the other's words.
+    private static func trim(_ line: CGRect, toNeighboursOf own: [CGRect], in groups: [[CGRect]]) -> CGRect? {
+        let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
+        var left = line.minX, right = line.maxX
+        // Which side a neighbour is on: against this piece's own boxes on the line, not the line's
+        // middle, since a joined row can reach far past the neighbour.
+        let anchor = own.filter { !$0.intersection(line).isNull }.reduce(CGRect.null) { $0.union($1) }
+        let middle = anchor.isNull ? line.midX : anchor.midX
+        for other in groups where other != own {
+            for box in other where min(box.maxY, line.maxY) - max(box.minY, line.minY) > 0 {
+                guard size(box.intersection(line)) < size(line) * 0.8 else { continue }
+                if box.midX < middle { left = max(left, box.maxX) } else { right = min(right, box.minX) }
+            }
+        }
+        return right - left >= 4 ? CGRect(x: left, y: line.minY, width: right - left, height: line.height) : nil
+    }
 
     /// Line pitch: from each horizontal line to the next one below it in the same column (median).
     private static func linePitch(_ lines: [CGRect]) -> CGFloat? {
@@ -446,7 +496,9 @@ struct MangaBubbleDetector {
 
     /// Gives every interior pixel to the nearest seed group, so the boundary runs through the neck
     /// between joined balloons even where no straight cut separates their text.
-    private func seededSplit(strips: [CGRect], seeds groups: [[CGRect]])
+    /// `minShare`: the least part of the interior each piece must own; a gutter cut (`captionCut`) has
+    /// its text to vouch for it, and that text can sit mostly off the white region (a caption on the art).
+    private func seededSplit(strips: [CGRect], seeds groups: [[CGRect]], minShare: CGFloat = 0.12)
         -> [(blocks: [CGRect], strips: [CGRect], part: CGRect)] {
         guard groups.count >= 2, !strips.isEmpty else { return [] }
         let area = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
@@ -481,9 +533,21 @@ struct MangaBubbleDetector {
             }
         }
         let total = strips.reduce(CGFloat.zero) { $0 + area($1) }
-        guard owned.allSatisfy({ !$0.isEmpty && $0.reduce(CGFloat.zero) { $0 + area($1) } >= total * 0.12 }) else {
-            return []
-        }
+        // A piece of real text can own little of the interior: a caption mostly on the art beside the
+        // balloon, or text squeezed into a narrow end of it. Such a piece (text at least a quarter of
+        // the largest piece's, mostly off the region or with room for its text) only has to be more
+        // than a sliver; a stray mark ("!?") still needs its share.
+        let text = groups.map { $0.reduce(CGFloat.zero) { $0 + area($1) } }
+        let largest = text.max() ?? 0
+        guard groups.indices.allSatisfy({ index in
+            let share = owned[index].reduce(CGFloat.zero) { $0 + area($1) }
+            let inside = groups[index].reduce(CGFloat.zero) { sum, seed in
+                sum + strips.reduce(0) { $0 + area(seed.intersection($1)) }
+            }
+            let real = text[index] > 0
+                && (inside < text[index] * 0.5 || (text[index] >= largest * 0.25 && share >= inside * 1.5))
+            return !owned[index].isEmpty && share >= total * (real ? 0.02 : minShare)
+        }) else { return [] }
         // The strips stop a few pixels inside the outline; let line boxes keep their padding.
         return groups.indices.map { index in
             (groups[index], owned[index], owned[index].reduce(CGRect.null) { $0.union($1) }.insetBy(dx: -6, dy: -6))
@@ -661,6 +725,66 @@ private struct WhiteRegions {
     var height: CGFloat { CGFloat(rows) }
     var regionIDs: Dictionary<Int32, CGRect>.Keys { regions.keys }
 
+    /// Two texts side by side whose rows the line detector joined into one box (a caption beside a
+    /// balloon, two joined balloons): cut the boxes at the gutter between them, an x where every box
+    /// crossing it has a run of white columns. Nil when there is no such gutter.
+    func splitAtGutter(_ boxes: [CGRect]) -> [[CGRect]]? {
+        let heights = boxes.filter { $0.width > $0.height }.map(\.height).sorted()
+        guard boxes.count >= 2, !heights.isEmpty else { return nil }
+        let lineHeight = heights[heights.count / 2]
+        let runs = boxes.map { whiteColumns(in: $0, minWidth: max(3, lineHeight * 0.35)) }
+        let span = boxes.reduce(CGRect.null) { $0.union($1) }
+        let row = { (index: Int) in boxes[index].height <= lineHeight * 1.6 }
+        // The best x: the most boxes crossed, every one white there, then the widest gap. Failing that,
+        // only single rows have to be white: a block or a box over two rows is cut with them.
+        func pick(_ counts: (Int) -> Bool) -> (x: CGFloat, score: [CGFloat])? {
+            var best: (x: CGFloat, score: [CGFloat])?
+            for x in stride(from: span.minX + lineHeight, to: span.maxX - lineHeight, by: 1) {
+                let crossing = boxes.indices.filter { counts($0) && boxes[$0].minX < x && boxes[$0].maxX > x }
+                guard crossing.count >= 2,
+                      crossing.allSatisfy({ i in runs[i].contains { $0.contains(x) } }) else { continue }
+                let open = boxes.indices.compactMap { i in runs[i].first { $0.contains(x) } }
+                let score = [
+                    CGFloat(crossing.count),
+                    CGFloat(open.count),
+                    open.map { $0.upperBound - $0.lowerBound }.max() ?? 0,
+                ]
+                if best.map({ score.lexicographicallyPrecedes($0.score) == false && score != $0.score }) ?? true {
+                    best = (x, score)
+                }
+            }
+            return best
+        }
+        let best = pick { _ in true } ?? pick(row)
+        guard let cut = best?.x else { return nil }
+        // A real gutter opens wide somewhere; aligned word spaces stay narrow.
+        let widest = boxes.indices.compactMap { i in runs[i].first { $0.contains(cut) } }
+            .map { $0.upperBound - $0.lowerBound }.max() ?? 0
+        guard widest >= lineHeight * 0.6 else { return nil }
+        var left: [CGRect] = [], right: [CGRect] = []
+        for (i, box) in boxes.enumerated() {
+            if box.maxX <= cut { left.append(box); continue }
+            if box.minX >= cut { right.append(box); continue }
+            guard let run = runs[i].first(where: { $0.contains(cut) }) ?? (row(i) ? nil : cut ... cut)
+            else { return nil }
+            left.append(CGRect(x: box.minX, y: box.minY, width: run.lowerBound - box.minX, height: box.height))
+            right.append(CGRect(x: run.upperBound, y: box.minY, width: box.maxX - run.upperBound, height: box.height))
+        }
+        let wide = { (side: [CGRect]) in side.reduce(CGRect.null) { $0.union($1) }.width >= lineHeight * 1.2 }
+        guard wide(left), wide(right) else { return nil }
+        return [left, right]
+    }
+
+    /// The part of the pixels in `rect` that are ink.
+    func inkShare(_ rect: CGRect) -> CGFloat {
+        let left = max(0, Int(rect.minX)), right = min(columns, Int(rect.maxX.rounded(.up)))
+        let top = max(0, Int(rect.minY)), bottom = min(rows, Int(rect.maxY.rounded(.up)))
+        guard left < right, top < bottom else { return 0 }
+        var ink = 0
+        for y in top ..< bottom { for x in left ..< right where pixels[y * columns + x] < 128 { ink += 1 } }
+        return CGFloat(ink) / CGFloat((right - left) * (bottom - top))
+    }
+
     func hasInk(in strips: [CGRect]) -> Bool {
         var dark = 0
         for strip in strips {
@@ -809,6 +933,35 @@ private struct WhiteRegions {
     private let labels: [Int32]
     private let regions: [Int32: CGRect]
     private let pixels: [UInt8]
+
+    /// Runs of columns inside `box` with no ink, away from its ends. A stroke at most three columns
+    /// wide between white columns counts as white: a balloon's outline running through the gutter.
+    private func whiteColumns(in box: CGRect, minWidth: CGFloat) -> [ClosedRange<CGFloat>] {
+        let left = max(0, Int(box.minX)), right = min(columns, Int(box.maxX.rounded(.up)))
+        let top = max(0, Int(box.minY)), bottom = min(rows, Int(box.maxY.rounded(.up)))
+        guard left < right, top < bottom else { return [] }
+        var ink = (left ..< right).map { x in (top ..< bottom).contains { pixels[$0 * columns + x] < 128 } }
+        var index = 0
+        while index < ink.count {
+            guard ink[index] else { index += 1; continue }
+            var end = index
+            while end < ink.count, ink[end] { end += 1 }
+            if end - index <= 3, index > 0, end < ink.count { for k in index ..< end { ink[k] = false } }
+            index = end
+        }
+        var found: [ClosedRange<CGFloat>] = []
+        index = 0
+        while index < ink.count {
+            guard !ink[index] else { index += 1; continue }
+            var end = index
+            while end < ink.count, !ink[end] { end += 1 }
+            if index > 0, end < ink.count, CGFloat(end - index) >= minWidth {
+                found.append(CGFloat(left + index) ... CGFloat(left + end))
+            }
+            index = end
+        }
+        return found
+    }
 
     private func inside(_ region: CGRect, label: Int32, top: CGFloat, bottom: CGFloat, margin: Int) -> CGRect? {
         let firstRow = Int(ceil(top)), lastRow = Int(floor(bottom))

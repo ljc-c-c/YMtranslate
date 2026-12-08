@@ -241,6 +241,91 @@ class WhiteRegions {
   normalized(r) { return R(r.x / this.cols, r.y / this.rows, r.w / this.cols, r.h / this.rows); }
   pixelRect(r) { return inter(integral(R(r.x * this.cols, r.y * this.rows, r.w * this.cols, r.h * this.rows)), R(0, 0, this.cols, this.rows)); }
 
+  // Two texts side by side whose rows the line detector joined into one box (a caption beside a
+  // balloon, two joined balloons): cut the boxes at the gutter between them, an x where every box
+  // crossing it has a run of white columns. Null when there is no such gutter.
+  splitAtGutter(boxes) {
+    const heights = boxes.filter((b) => b.w > b.h).map((b) => b.h).sort((a, b) => a - b);
+    if (boxes.length < 2 || !heights.length) return null;
+    const lineHeight = heights[heights.length >> 1];
+    const runs = boxes.map((b) => this.whiteColumns(b, Math.max(3, lineHeight * 0.35)));
+    const span = boxes.reduce((a, b) => union(a, b), null);
+    const runAt = (i, x) => runs[i].find(([lo, hi]) => lo <= x && x <= hi);
+    const row = (i) => boxes[i].h <= lineHeight * 1.6;
+    // The best x: the most boxes crossed, every one white there, then the widest gap. Failing that,
+    // only single rows have to be white: a block or a box over two rows is cut with them.
+    const better = (a, b) => { for (let k = 0; k < a.length; k += 1) if (a[k] !== b[k]) return a[k] > b[k]; return false; };
+    const pick = (counts) => {
+      let found = null;
+      for (let x = span.x + lineHeight; x < maxX(span) - lineHeight; x += 1) {
+        const crossing = boxes.map((b, i) => i).filter((i) => counts(i) && boxes[i].x < x && maxX(boxes[i]) > x);
+        if (crossing.length < 2 || !crossing.every((i) => runAt(i, x))) continue;
+        const open = boxes.map((b, i) => runAt(i, x)).filter(Boolean);
+        const score = [crossing.length, open.length, Math.max(0, ...open.map(([lo, hi]) => hi - lo))];
+        if (!found || better(score, found.score)) found = { x, score };
+      }
+      return found;
+    };
+    const best = pick(() => true) || pick(row);
+    if (!best) return null;
+    const cut = best.x;
+    // A real gutter opens wide somewhere; aligned word spaces stay narrow.
+    const widest = Math.max(0, ...boxes.map((b, i) => runAt(i, cut)).filter(Boolean).map(([lo, hi]) => hi - lo));
+    if (widest < lineHeight * 0.6) return null;
+    const left = []; const right = [];
+    for (let i = 0; i < boxes.length; i += 1) {
+      const b = boxes[i];
+      if (maxX(b) <= cut) { left.push(b); continue; }
+      if (b.x >= cut) { right.push(b); continue; }
+      const run = runAt(i, cut) || (row(i) ? null : [cut, cut]);
+      if (!run) return null;
+      left.push(R(b.x, b.y, run[0] - b.x, b.h));
+      right.push(R(run[1], b.y, maxX(b) - run[1], b.h));
+    }
+    const wide = (side) => side.reduce((a, b) => union(a, b), null).w >= lineHeight * 1.2;
+    return wide(left) && wide(right) ? [left, right] : null;
+  }
+
+  // The part of the pixels in `rect` that are ink.
+  inkShare(rect) {
+    const left = Math.max(0, Math.floor(rect.x)); const right = Math.min(this.cols, Math.ceil(maxX(rect)));
+    const top = Math.max(0, Math.floor(rect.y)); const bottom = Math.min(this.rows, Math.ceil(maxY(rect)));
+    if (left >= right || top >= bottom) return 0;
+    let ink = 0;
+    for (let y = top; y < bottom; y += 1) for (let x = left; x < right; x += 1) if (this.pixels[y * this.cols + x] < 128) ink += 1;
+    return ink / ((right - left) * (bottom - top));
+  }
+
+  // Runs of columns inside `box` with no ink, away from its ends. A stroke at most three columns
+  // wide between white columns counts as white: a balloon's outline running through the gutter.
+  whiteColumns(box, minWidth) {
+    const left = Math.max(0, Math.floor(box.x)); const right = Math.min(this.cols, Math.ceil(maxX(box)));
+    const top = Math.max(0, Math.floor(box.y)); const bottom = Math.min(this.rows, Math.ceil(maxY(box)));
+    if (left >= right || top >= bottom) return [];
+    const ink = [];
+    for (let x = left; x < right; x += 1) {
+      let dark = false;
+      for (let y = top; y < bottom && !dark; y += 1) dark = this.pixels[y * this.cols + x] < 128;
+      ink.push(dark);
+    }
+    for (let i = 0; i < ink.length;) {
+      if (!ink[i]) { i += 1; continue; }
+      let end = i;
+      while (end < ink.length && ink[end]) end += 1;
+      if (end - i <= 3 && i > 0 && end < ink.length) for (let k = i; k < end; k += 1) ink[k] = false;
+      i = end;
+    }
+    const found = [];
+    for (let i = 0; i < ink.length;) {
+      if (ink[i]) { i += 1; continue; }
+      let end = i;
+      while (end < ink.length && !ink[end]) end += 1;
+      if (i > 0 && end < ink.length && end - i >= minWidth) found.push([left + i, left + end]);
+      i = end;
+    }
+    return found;
+  }
+
   hasInk(strips) {
     let dark = 0;
     for (const s of strips) for (let y = Math.floor(s.y); y < Math.floor(maxY(s)); y += 1) for (let x = Math.floor(s.x); x < Math.floor(maxX(s)); x += 1) if (this.pixels[y * this.cols + x] < 180 && (dark += 1) >= 8) return true;
@@ -500,6 +585,26 @@ function missedLines(letters, g, raster, lines) {
   }).filter((r) => r && !isEmpty(r));
 }
 
+// A line the detector joined across two pieces' text (a caption beside a balloon) is cut where the
+// other piece's text begins on its rows, so neither piece reads the other's words.
+function trimToNeighbours(line, g, groups) {
+  let left = line.x; let right = maxX(line);
+  // Which side a neighbour is on: against this piece's own boxes on the line, not the line's
+  // middle, since a joined row can reach far past the neighbour.
+  const anchor = g.blocks.filter((b) => !isEmpty(inter(b, line))).reduce((a, b) => union(a, b), null);
+  const middle = anchor ? midX(anchor) : line.x + line.w / 2;
+  for (const other of groups) {
+    if (other === g) continue;
+    for (const b of other.blocks) {
+      if (Math.min(maxY(b), maxY(line)) - Math.max(b.y, line.y) <= 0) continue;
+      if (area(inter(b, line)) >= area(line) * 0.8) continue;
+      if (b.x + b.w / 2 < middle) left = Math.max(left, maxX(b));
+      else right = Math.min(right, b.x);
+    }
+  }
+  return right - left >= 4 ? R(left, line.y, right - left, line.h) : null;
+}
+
 // Line pitch: from each horizontal line to the next one below it in the same column (median).
 function linePitch(lines) {
   const flat = lines.filter((l) => l.w > l.h);
@@ -674,7 +779,9 @@ function lineSeeds(rows, strips = []) {
 // Gives every interior pixel to the nearest seed group, so the boundary runs through the neck
 // between joined balloons even where no straight cut separates their text.
 
-function seededSplit(strips, seeds) {
+// `minShare`: the least part of the interior each piece must own; a gutter cut has its text to vouch
+// for it, and that text can sit mostly off the white region (a caption on the art).
+function seededSplit(strips, seeds, minShare = 0.12) {
   if (!strips.length || seeds.length < 2) return [];
   const groups = seeds.map((blocks) => ({ blocks, strips: [] }));
   const nearest = (x, y) => {
@@ -699,7 +806,19 @@ function seededSplit(strips, seeds) {
     }
   }
   const total = strips.reduce((a, st) => a + area(st), 0);
-  if (groups.some((g) => !g.strips.length || g.strips.reduce((a, st) => a + area(st), 0) < total * 0.12)) return [];
+  // A piece of real text can own little of the interior: a caption mostly on the art beside the
+  // balloon, or text squeezed into a narrow end of it. Such a piece (text at least a quarter of the
+  // largest piece's, mostly off the region or with room for its text) only has to be more than a
+  // sliver; a stray mark ("!?") still needs its share.
+  const text = groups.map((g) => g.blocks.reduce((a, b) => a + area(b), 0));
+  const largest = Math.max(...text);
+  const small = (g, k) => {
+    const owned = g.strips.reduce((a, st) => a + area(st), 0);
+    const inside = g.blocks.reduce((a, b) => a + strips.reduce((c, st) => c + area(inter(b, st)), 0), 0);
+    const real = text[k] > 0 && (inside < text[k] * 0.5 || (text[k] >= largest * 0.25 && owned >= inside * 1.5));
+    return owned < total * (real ? 0.02 : minShare);
+  };
+  if (groups.some((g, k) => !g.strips.length || small(g, k))) return [];
   // The strips stop a few pixels inside the outline; let line boxes keep their padding.
   return groups.map((g) => ({ ...g, nearest, part: inset(g.strips.reduce((a, st) => union(a, st), null), -6, -6) }));
 }
@@ -738,7 +857,16 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
           captionCut = true;
         }
       }
-      const seeded = seededSplit(strips, seeds);
+      // Texts side by side whose rows came back joined: cut each group at the gutter between.
+      if (!captionCut) {
+        const groups = seeds.length ? seeds : [boxesInside(strips, refined || [])];
+        const cut = groups.map((g) => raster.splitAtGutter(g));
+        if (cut.some(Boolean)) {
+          seeds = groups.flatMap((g, i) => cut[i] || [g]);
+          captionCut = true;
+        }
+      }
+      const seeded = seededSplit(strips, seeds, captionCut ? 0.04 : 0.12);
       const seededPieces = seeded.map((g) => {
         const layout = raster.textArea(label, g.strips, g.part, true);
         if (!layout) return null;
@@ -748,17 +876,31 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         // Only the strips across the line's own rows decide where it is cut; padding reaches into
         // the rows above and below, where the border can run elsewhere.
         // After a caption cut the seeds are this piece's lines, already cut at the gap between captions.
-        const letters = captionCut ? g.blocks.map((r) => inter(R(r.x - 4, r.y - 4, r.w + 8, r.h + 8), g.part)).filter((r) => r.w >= 4 && r.h >= 4) : own.map((l) => {
+        // Each row also gives the reach of the OCR crop: the line inside the piece, up to a
+        // letter past the strips, as lettering outlined in white can run onto dark ground.
+        const reach = [];
+        const rowHeight = own.map((l) => l.h).sort((a, b) => a - b)[own.length >> 1] || 0;
+        const letters = captionCut ? g.blocks.map((r) => inter(R(r.x - 4, r.y - 4, r.w + 8, r.h + 8), g.part)).filter((r) => r.w >= 4 && r.h >= 4) : own.map((full) => {
+          const l = trimToNeighbours(full, g, seeded);
+          if (!l) return null;
           const core = g.strips.filter((st) => midY(st) >= l.y && midY(st) <= maxY(l)).map((st) => inter(integral(inset(l, -4, 0)), st)).filter((r) => !isEmpty(r));
           if (!core.length) return null;
           const x0 = Math.min(...core.map((r) => r.x)); const x1 = Math.max(...core.map(maxX));
-          return inter(R(x0, l.y - 4, x1 - x0, l.h + 8), integral(inset(g.part, 0, 0)));
-        }).filter((r) => r && r.w >= 4 && r.h >= 4);
+          const box = inter(R(x0, l.y - 4, x1 - x0, l.h + 8), integral(inset(g.part, 0, 0)));
+          if (box.w < 4 || box.h < 4) return null;
+          // Only onto dark ground: past the strips on a white side lies the neighbour's text.
+          const slack = l.w > l.h && l.h <= rowHeight * 1.6 ? l.h * 0.6 : 0;
+          const dark = (a, b) => b - a >= 1 && raster.inkShare(R(a, l.y, b - a, l.h)) >= 0.5;
+          const lower = Math.max(l.x, box.x - slack); const upper = Math.min(maxX(l), maxX(box) + slack);
+          const from = dark(lower, box.x) ? lower : box.x; const to = dark(maxX(box), upper) ? upper : maxX(box);
+          reach.push(union(inter(R(from, box.y, to - from, box.h), integral(inset(g.part, 0, 0))), box));
+          return box;
+        }).filter(Boolean);
         const lettering = captionCut ? letters : [...letters, ...missedLines(letters, g, raster, refined || [])];
         const masks = lettering.length ? lettering : g.strips;
         // After a caption cut the OCR crop keeps only this piece's own lines: one rectangle around
         // them reaches into the neighbour's joined row.
-        const ocrMasks = !lettering.length ? g.strips : captionCut ? lettering : [lettering.reduce((a, r) => union(a, r), null)];
+        const ocrMasks = !lettering.length ? g.strips : captionCut ? lettering : [[...lettering, ...reach].reduce((a, r) => union(a, r), null)];
         return region(img, { area: raster.normalized(layout), masks: masks.map((m) => raster.normalized(m)), ocrMasks: ocrMasks.map((m) => raster.normalized(m)), fallbackMasks: g.strips.map((m) => raster.normalized(m)), usesPaperOverlay: true, limitsPaperToMasks: true });
       }).filter(Boolean);
       if (seededPieces.length && seededPieces.length === seeded.length) { found.push(...seededPieces); continue; }
