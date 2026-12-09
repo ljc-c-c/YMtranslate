@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v41';
+    const styleID = 'ym-reader-style-v42';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -1999,6 +1999,8 @@
             box.append(empty);
             section = {name, field, box, empty};
             field.addEventListener('input', () => {
+                // Keep the box's height while searching, so the menu stays put above its button.
+                if (!box.style.height) box.style.height = `${box.offsetHeight}px`;
                 const query = field.value.trim().toLowerCase();
                 let shown = 0;
                 for (const row of box.querySelectorAll('.ym-menu-item')) {
@@ -2009,8 +2011,9 @@
                 box.scrollTop = 0;
             }, options);
             field.addEventListener('keydown', event => {
-                if (event.key !== 'Enter') return;
-                box.querySelector('.ym-menu-item:not([hidden])')?.click();
+                if (event.key !== 'Enter' || !event.isTrusted) return;
+                // The first language left showing (a script's click would not count as the user's).
+                box.querySelector('.ym-menu-item:not([hidden])')?.ymChoose?.();
                 event.preventDefault();
             }, options);
             return section;
@@ -2039,13 +2042,17 @@
                 row.tabIndex = -1;
                 row.setAttribute('role', 'menuitemradio');
                 row.setAttribute('aria-checked', String(Boolean(item.checked)));
-                row.addEventListener('click', event => {
-                    event.stopPropagation();
-                    if (!event.isTrusted || modelMenu?.node !== node || !onPage()) return;
+                const choose = () => {
+                    if (modelMenu?.node !== node || !onPage()) return;
                     modelChoice = {token, key: item.key};
                     pendingClick = 'chooseModel';
                     closeModelMenu();
                     updateReaderButton();
+                };
+                row.ymChoose = choose;
+                row.addEventListener('click', event => {
+                    event.stopPropagation();
+                    if (event.isTrusted) choose();
                 }, options);
                 row.addEventListener('pointerenter', () => {
                     // Leave the cursor in the search field while the pointer passes over the list.
