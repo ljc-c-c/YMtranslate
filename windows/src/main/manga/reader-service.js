@@ -315,6 +315,9 @@ function createReaderService(store, t) {
     // A few Chinese or Japanese characters alone on a page in another script are a sound effect or a
     // piece of art read as text ("3333至" from a giant "HUUUH"), not a line to translate.
     if (strayScript(text, m.sourceLanguage && m.sourceLanguage !== 'auto' ? m.sourceLanguage : pageLanguage(40))) return '';
+    // One Latin letter alone ("T", "J", "d") is the edge of a balloon or a scrap of art; "I", "A", "O" can be a line.
+    const found = text.match(/\p{L}/gu) || [];
+    if (found.length === 1 && /^[B-HJ-NP-Zb-np-z]$/.test(found[0])) return '';
     let from = m.sourceLanguage && m.sourceLanguage !== 'auto' ? m.sourceLanguage : 'auto';
     if (from === 'auto') {
       const n = letters(text);

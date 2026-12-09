@@ -1175,8 +1175,13 @@ async function regions(img, { detectLines: findLines } = {}) {
       // A block mostly on a bubble's lettering is that bubble's text; so is one wrapping the whole
       // lettering of a bubble (a whole-page scan can add a block around two neighbouring balloons).
       const lettering = (bb) => bb.masks.reduce((a, m) => a + area(inter(m, ar)), 0);
-      if (found.some((bb) => lettering(bb) >= area(ar) * 0.4
-        || lettering(bb) >= bb.masks.reduce((a, m) => a + area(m), 0) * 0.6)) continue;
+      const inside = found.map(lettering);
+      if (inside.reduce((a, b2) => a + b2, 0) >= area(ar) * 0.4 || inside.some((l) => l >= area(ar) * 0.4)) continue;
+      // Round two or more balloons' whole lettering, a block is theirs; round one, only if that lettering
+      // is a good part of it: a letter or two that a piece of white panel ground read as a balloon round
+      // does not make a caption beside it that balloon's text.
+      const wrapped = found.filter((bb, k) => inside[k] >= bb.masks.reduce((a, m) => a + area(m), 0) * 0.6);
+      if (wrapped.length >= 2 || wrapped.some((bb) => lettering(bb) >= area(ar) * 0.2)) continue;
       // Two caption boxes side by side (overlapping like steps) can come back as one block.
       if (block.w > block.h * 0.6 && block.w * block.h > W * H * 0.01) {
         if (!pageLines) pageLines = ((await detectLines?.(img)) || []).filter((l) => l.h >= 8);
@@ -1209,11 +1214,19 @@ async function regions(img, { detectLines: findLines } = {}) {
     }).filter(Boolean);
     // Lines of text the block detector missed (a caption outlined in white on screentone): two or
     // more lines in a group that no balloon or caption takes in are read as a caption of their own.
-    const taken = [...found, ...outside].flatMap((r) => [...r.masks, r.textArea]);
+    // Such a "balloon" inside a caption the page keeps reads only a piece of the caption's words.
+    const balloons = found.filter((bb) => {
+      const letters = bb.masks.reduce((a, m) => a + area(m), 0);
+      return !outside.some((c) => {
+        const inside = bb.masks.reduce((a, m) => a + area(inter(m, c.textArea)), 0);
+        return letters > 0 && inside >= letters * 0.8 && inside < area(c.textArea) * 0.2;
+      });
+    });
+    const taken = [...balloons, ...outside].flatMap((r) => [...r.masks, r.textArea]);
     const scanned = ((await detectLines?.(img)) || []).filter((l) => l.h >= 8);
     const missed = scanned.filter((l) => !taken.some((m) => intersects(m, norm(l))));
     const recovered = groupLines(missed).filter((g) => g.length >= 2).map((g) => narrationRegion(img, g)).filter(Boolean);
-    return [...found, ...[...outside, ...recovered].sort((a, b2) => midY(a.textArea) - midY(b2.textArea))];
+    return [...balloons, ...[...outside, ...recovered].sort((a, b2) => midY(a.textArea) - midY(b2.textArea))];
   }
   const lines = (await detectLines?.(img)) || [];
   // No blocks (lettering small for the page): the lines, grouped into texts, stand in for them, so

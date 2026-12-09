@@ -1077,7 +1077,8 @@ private struct TranslationSettings {
         guard Self.hasTranslatableText(text) else { return nil }
         // A few Chinese or Japanese characters alone on a page in another script are a sound effect or a
         // piece of art read as text ("3333至" from a giant "HUUUH"), not a line to translate.
-        if Self.isStrayScript(text, onPageIn: source == .auto ? languages.top(atLeast: 40) : source) { return nil }
+        if Self.isStrayScript(text, onPageIn: source == .auto ? languages.top(atLeast: 40) : source)
+            || Self.isLoneLetter(text) { return nil }
         if region.kind == .heading {
             // A manga footer often puts the credited author's name beside the actual chapter title.
             if region.textArea.midY > 0.93, !isChapterHeading(text) { return nil }
@@ -1153,6 +1154,14 @@ private struct TranslationSettings {
         return ocrArtifact.stringByReplacingMatches(
             in: text, range: NSRange(text.startIndex..., in: text), withTemplate: ""
         )
+    }
+
+    /// One Latin letter alone ("T", "J", "d"): the edge of a balloon or a scrap of art read as text. "I",
+    /// "A" and "O" can be a whole line.
+    private static func isLoneLetter(_ text: String) -> Bool {
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard letters.count == 1, let letter = letters.first, letter.isASCII else { return false }
+        return !["I", "A", "a", "O", "o"].contains(Character(letter))
     }
 
     /// One to three letters, every one Chinese, Japanese or Korean, on a page that reads in another script.

@@ -99,6 +99,14 @@ enum MangaOCRText {
         )
     }
 
+    /// One Latin letter alone ("T", "J", "d"): the edge of a balloon or a scrap of art read as text. "I",
+    /// "A" and "O" can be a whole line.
+    static func isLoneLetter(_ text: String) -> Bool {
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard letters.count == 1, let letter = letters.first, letter.isASCII else { return false }
+        return !["I", "A", "a", "O", "o"].contains(Character(letter))
+    }
+
     /// One to three letters, every one Chinese, Japanese or Korean, on a page that reads in another script.
     static func isStrayScript(_ text: String, onPageIn page: Language?) -> Bool {
         guard let page, page != .japanese, page != .korean, !page.rawValue.contains("Chinese") else { return false }

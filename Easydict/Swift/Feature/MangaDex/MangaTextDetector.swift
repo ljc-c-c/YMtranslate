@@ -189,13 +189,21 @@ struct MangaTextDetector {
         }
         // Lines of text the block detector missed (a caption outlined in white on screentone): two or
         // more lines in a group that no balloon or caption takes in are read as a caption of their own.
-        let taken = (bubbles + outside).flatMap { $0.masks + [$0.textArea] }
+        // Such a "balloon" inside a caption the page keeps reads only a piece of the caption's words.
+        let balloons = bubbles.filter { bubble in
+            let letters = bubble.masks.reduce(CGFloat.zero) { $0 + size($1) }
+            return !outside.contains { caption in
+                let inside = bubble.masks.reduce(CGFloat.zero) { $0 + size($1.intersection(caption.textArea)) }
+                return letters > 0 && inside >= letters * 0.8 && inside < size(caption.textArea) * 0.2
+            }
+        }
+        let taken = (balloons + outside).flatMap { $0.masks + [$0.textArea] }
         let missed = scanned.filter { line in
             line.height >= 8 && !taken.contains { $0.intersects(normalized(line, in: canvas)) }
         }
         let recovered = groups(of: missed).filter { $0.count >= 2 }
             .compactMap { region(for: $0, in: image, canvas: canvas) }
-        return bubbles + (outside + recovered).sorted { $0.textArea.midY < $1.textArea.midY }
+        return balloons + (outside + recovered).sorted { $0.textArea.midY < $1.textArea.midY }
     }
 
     /// One block over the text of two or more balloons (or boxes) offset side by side or staggered,
@@ -218,11 +226,16 @@ struct MangaTextDetector {
     /// lettering of a bubble (a whole-page scan can add a block around two neighbouring balloons).
     private func coversBubble(_ area: CGRect, bubbles: [MangaTextRegion]) -> Bool {
         let size = { (rect: CGRect) in rect.isNull ? 0 : rect.width * rect.height }
-        return bubbles.contains { bubble in
-            let lettering = bubble.masks.reduce(CGFloat.zero) { $0 + size($1.intersection(area)) }
-            return lettering >= size(area) * 0.4 || lettering >= bubble.masks
-                .reduce(CGFloat.zero) { $0 + size($1) } * 0.6
+        let inside = bubbles.map { bubble in bubble.masks.reduce(CGFloat.zero) { $0 + size($1.intersection(area)) } }
+        if inside.reduce(0, +) >= size(area) * 0.4 || inside.contains(where: { $0 >= size(area) * 0.4 }) { return true }
+        // A block taking in whole balloons' lettering is theirs: a whole-page scan's block round two or more
+        // balloons. Round one, only if its lettering is a good part of the block: a letter or two that a
+        // piece of white panel ground read as a balloon round does not make a caption beside it that
+        // balloon's text.
+        let wrapped = zip(bubbles, inside).filter { bubble, lettering in
+            lettering >= bubble.masks.reduce(CGFloat.zero) { $0 + size($1) } * 0.6
         }
+        return wrapped.count >= 2 || wrapped.contains { $0.1 >= size(area) * 0.2 }
     }
 
     private func pageTextLines(in image: CGImage) throws -> [CGRect] {
