@@ -159,12 +159,23 @@ enum MangaPagePrompt {
     /// What a request for the bubbles `own` shows of their page: the first request of a page shows all
     /// of it and lists its names (not one of a word or two, which shows none of it); the rest show the
     /// bubbles around theirs.
+    /// `page`: the page's number, recorded in `asked` once a request lists its names; `complete`:
+    /// whether all of the page is read (names are asked of the whole page only).
     static func context(
-        for own: Set<Int>, bubbles: [String], in texts: [Int: String], first: Bool
+        for own: Set<Int>, bubbles: [String], in texts: [Int: String], page: Int, complete: Bool,
+        asked: inout Set<Int>
     )
         -> (page: [String], asksNames: Bool) {
         let whole = texts.filter { !own.contains($0.key) }.sorted { $0.key < $1.key }.map(\.value)
-        return first && shows(whole, to: bubbles) ? (whole, true) : (around(own, in: texts), false)
+        guard complete, !asked.contains(page), shows(whole, to: bubbles) else { return (around(own, in: texts), false) }
+        asked.insert(page)
+        return (whole, true)
+    }
+
+    /// Whether the three bubbles after `index` on its page (`pages`: each bubble's page) are read, so
+    /// a request for it can show them.
+    static func read(after index: Int, of pages: [Int], _ read: Set<Int>) -> Bool {
+        (index + 1 ... index + 3).allSatisfy { $0 >= pages.count || pages[$0] != pages[index] || read.contains($0) }
     }
 
     /// Whether a request for these bubbles shows their page (or they are the whole page).

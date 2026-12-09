@@ -592,7 +592,7 @@ final class MangaDexTranslation {
             automatic: action == .pageTurn, pretranslation: action == .pretranslate
         )
         let capture: Capture = try await tab.decode("begin", request)
-        if let series = capture.series, !series.isEmpty { self.series = series }
+        if capture.state == "started" { series = capture.series?.isEmpty == false ? capture.series : nil }
         return capture
     }
 
@@ -836,8 +836,9 @@ final class MangaDexTranslation {
             var single = Set<Int>()
             // Each page's recognized bubbles, as context for a language model's requests.
             let waitsForPage = settings.usesLocalOCR
+            let pages = regions.map(\.page)
             var pageTexts: [Int: [Int: String]] = [:]
-            var namesAsked = Set<Int>()
+            var read = Set<Int>(), namesAsked = Set<Int>()
             func nextUnit(for worker: Int) -> [(index: Int, query: PreparedQuery)]? {
                 guard let head = prepared.first else { return nil }
                 if single.contains(head.index) || !batchable.contains(worker) {
@@ -845,9 +846,10 @@ final class MangaDexTranslation {
                 }
                 let page = regions[head.index].page
                 let complete = pageRemaining[page, default: 0] <= 0
-                // A language model sees the whole page: local OCR finishes it in a moment.
+                // A language model sees the bubbles around: wait until the next few are read, not the page.
                 if groupLimit == 1 {
-                    guard complete || !waitsForPage else { return nil }
+                    guard complete || !waitsForPage || MangaPagePrompt.read(after: head.index, of: pages, read)
+                    else { return nil }
                     return [prepared.removeFirst()]
                 }
                 let samePage = prepared.filter { regions[$0.index].page == page && !single.contains($0.index) }
@@ -868,12 +870,12 @@ final class MangaDexTranslation {
                     available.removeLast()
                     for item in unit { batch.active.insert(item.index) }
                     if unit.count > 1 || batchable.contains(worker) && !single.contains(unit[0].index) {
+                        let pageIndex = regions[unit[0].index].page
                         let shown = MangaPagePrompt.context(
                             for: Set(unit.map(\.index)), bubbles: unit.map(\.query.model.text),
-                            in: pageTexts[regions[unit[0].index].page] ?? [:],
-                            first: !namesAsked.contains(regions[unit[0].index].page)
+                            in: pageTexts[pageIndex] ?? [:],
+                            page: pageIndex, complete: pageRemaining[pageIndex] == 0, asked: &namesAsked
                         )
-                        if shown.asksNames { namesAsked.insert(regions[unit[0].index].page) }
                         group.addTask { @MainActor in
                             let started = ContinuousClock.now
                             let result: Result<[String?]?, ReaderError>
@@ -946,6 +948,7 @@ final class MangaDexTranslation {
                 case let .recognized(index, result):
                     ocrInFlight = false
                     pageRemaining[regions[index].page, default: 1] -= 1
+                    read.insert(index)
                     switch result {
                     case let .success(query?):
                         batch.active.remove(index)
