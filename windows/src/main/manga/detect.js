@@ -278,7 +278,7 @@ class WhiteRegions {
     const rowHeight = cutRows.length ? cutRows[cutRows.length >> 1] : lineHeight;
     // ...and open in every row it cuts well inside: centred lines can line their word spaces up in a
     // column, but one of them stays narrow. (A row the cut only trims near its end is no witness.)
-    const rowRuns = boxes.map((b, i) => (row(i) && cut - b.x >= lineHeight * 1.5 && maxX(b) - cut >= lineHeight * 1.5 ? runAt(i, cut) : null)).filter(Boolean).map(([lo, hi]) => hi - lo);
+    const rowRuns = boxes.map((b, i) => (row(i) && cut - b.x >= lineHeight && maxX(b) - cut >= lineHeight ? runAt(i, cut) : null)).filter(Boolean).map(([lo, hi]) => hi - lo);
     if (widest < lineHeight * 0.6 || widest < rowHeight * 0.55 || (rowRuns.length ? Math.min(...rowRuns) : rowHeight) < rowHeight * 0.45) return null;
     const left = []; const right = [];
     for (let i = 0; i < boxes.length; i += 1) {
@@ -875,6 +875,11 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         const mine = boxesInside(strips, blocks);
         const texts = mine.filter((b) => !mine.some((o) => o !== b && area(o) > area(b) && area(inter(o, b)) >= area(b) * 0.8));
         if (!seeds.length && share >= 0.3 && share < 0.8 && straddling && texts.length <= 1 && !detached) continue;
+        // White halos round a few letters of a caption outlined in white read as tiny balloons: a
+        // region with only a sliver of its text block, much smaller than it and holding no whole
+        // line, is no balloon; the block is read as a caption.
+        const white = strips.reduce((a, st) => a + area(st), 0);
+        if (share < 0.15 && white < area(own) * 0.25 && !boxesInside(strips, refined || []).length) continue;
       }
       let captionCut = false;
       if (!seeds.length && pageLines && boxesInside(strips, blocks).length) {
@@ -1147,8 +1152,14 @@ async function regions(img, { detectLines: findLines } = {}) {
       const clean = isolateInk(raw, Math.min(block.w, block.h) * 0.25);
       const layout = norm(bounds);
       return { crop: preparedOCRImage(raw), fallbackCrop: clean ? preparedOCRImage(clean) : null, textArea: layout, masks: [layout], kind: midY(ar) > 0.93 ? 'heading' : 'narration' };
-    }).filter(Boolean).sort((a, b2) => midY(a.textArea) - midY(b2.textArea));
-    return [...found, ...outside];
+    }).filter(Boolean);
+    // Lines of text the block detector missed (a caption outlined in white on screentone): two or
+    // more lines in a group that no balloon or caption takes in are read as a caption of their own.
+    const taken = [...found, ...outside].flatMap((r) => [...r.masks, r.textArea]);
+    const scanned = ((await detectLines?.(img)) || []).filter((l) => l.h >= 8);
+    const missed = scanned.filter((l) => !taken.some((m) => intersects(m, norm(l))));
+    const recovered = groupLines(missed).filter((g) => g.length >= 2).map((g) => narrationRegion(img, g)).filter(Boolean);
+    return [...found, ...[...outside, ...recovered].sort((a, b2) => midY(a.textArea) - midY(b2.textArea))];
   }
   const lines = (await detectLines?.(img)) || [];
   // No blocks (lettering small for the page): the lines, grouped into texts, stand in for them, so

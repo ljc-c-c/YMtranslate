@@ -135,6 +135,12 @@ struct MangaBubbleDetector {
                         }
                     }
                     if seeds.isEmpty, share >= 0.3, share < 0.8, straddling, texts.count <= 1, !detached { return [] }
+                    // White halos round a few letters of a caption outlined in white read as tiny balloons: a
+                    // region with only a sliver of its text block, much smaller than it and holding no whole
+                    // line, is no balloon; the block is read as a caption.
+                    let white = strips.reduce(CGFloat.zero) { $0 + size($1) }
+                    if share < 0.15, white < size(block) * 0.25,
+                       boxesInside(strips: strips, boxes: refinedLines ?? []).isEmpty { return [] }
                 }
                 var captionCut = false
                 if seeds.isEmpty, blocksInside > 0, let pageLines {
@@ -810,7 +816,7 @@ private struct WhiteRegions {
         // ...and open in every row it cuts well inside: centred lines can line their word spaces up in a
         // column, but one of them stays narrow. (A row the cut only trims near its end is no witness.)
         let rowRuns = boxes.indices.filter {
-            row($0) && cut - boxes[$0].minX >= lineHeight * 1.5 && boxes[$0].maxX - cut >= lineHeight * 1.5
+            row($0) && cut - boxes[$0].minX >= lineHeight && boxes[$0].maxX - cut >= lineHeight
         }
         .compactMap { i in runs[i].first { $0.contains(cut) } }.map { $0.upperBound - $0.lowerBound }
         guard widest >= lineHeight * 0.6, widest >= rowHeight * 0.55,

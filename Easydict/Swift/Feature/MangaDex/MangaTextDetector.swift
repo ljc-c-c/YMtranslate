@@ -187,7 +187,15 @@ struct MangaTextDetector {
                 textArea: layout, masks: [layout], kind: area.midY > 0.93 ? .heading : .narration
             )
         }
-        return bubbles + outside.sorted { $0.textArea.midY < $1.textArea.midY }
+        // Lines of text the block detector missed (a caption outlined in white on screentone): two or
+        // more lines in a group that no balloon or caption takes in are read as a caption of their own.
+        let taken = (bubbles + outside).flatMap { $0.masks + [$0.textArea] }
+        let missed = scanned.filter { line in
+            line.height >= 8 && !taken.contains { $0.intersects(normalized(line, in: canvas)) }
+        }
+        let recovered = groups(of: missed).filter { $0.count >= 2 }
+            .compactMap { region(for: $0, in: image, canvas: canvas) }
+        return bubbles + (outside + recovered).sorted { $0.textArea.midY < $1.textArea.midY }
     }
 
     /// One block over the text of two or more balloons (or boxes) offset side by side or staggered,
