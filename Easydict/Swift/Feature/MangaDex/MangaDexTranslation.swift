@@ -477,6 +477,11 @@ final class MangaDexTranslation: NSObject {
                 indent: indent, separator: separator
             ))
         }
+        func addLanguage(_ language: Language, _ title: String, _ selected: Bool) {
+            add(title, .language(language.rawValue), selected, true, false)
+            items[items.count - 1].section = "language"
+            items[items.count - 1].search = MangaSourceLanguage.searchTerms(language)
+        }
 
         if action == .selectOCR {
             let currentID = Defaults[.mangaOCRServiceID]
@@ -490,9 +495,9 @@ final class MangaDexTranslation: NSObject {
             let auto = detectedLanguage.map {
                 String(localized: "mangadex.translation.source_auto_detected \($0.localizedName)")
             } ?? String(localized: "mangadex.translation.source_auto")
-            add(auto, .language(Language.auto.rawValue), chosen == .auto, true, false)
+            addLanguage(.auto, auto, chosen == .auto)
             for language in MangaSourceLanguage.options {
-                add(language.localizedName, .language(language.rawValue), chosen == language, true, false)
+                addLanguage(language, language.localizedName, chosen == language)
             }
         } else {
             let currentID = Defaults[.mangaTranslationServiceID]
@@ -506,7 +511,12 @@ final class MangaDexTranslation: NSObject {
         }
 
         let token = UUID().uuidString
-        let request = ModelMenuRequest(token: token, action: action.rawValue, items: items)
+        let request = ModelMenuRequest(
+            token: token,
+            action: action.rawValue,
+            items: items,
+            search: MangaSourceLanguage.searchLabels
+        )
         guard (try? await tab.call("showModelMenu", request)) == "shown" else { return }
         modelMenu = (token, selections)
     }
@@ -1085,11 +1095,13 @@ private struct TranslationSettings {
         model.inputText = text
         model.userSourceLanguage = source
         model.userTargetLanguage = target
+        let letters = LanguageTally.letters(in: text)
         if source == .auto {
-            model.detectedLanguage = result.from == .auto
-                ? AppleLanguageDetector().detectLanguage(text: text) : result.from
+            let detected = result.from == .auto ? AppleLanguageDetector().detectLanguage(text: text) : result.from
+            // A short bubble takes the language the page's longer bubbles have shown.
+            model.detectedLanguage = letters < 20 ? languages.top(atLeast: 40) ?? detected : detected
         }
-        languages.add(model.queryFromLanguage)
+        languages.add(model.queryFromLanguage, letters: letters)
         guard model.queryFromLanguage != model.queryTargetLanguage else { return nil }
         return model
     }
@@ -1260,14 +1272,6 @@ private enum ReaderAction: String {
     case selectOCR
     case selectTranslator
     case chooseModel
-}
-
-// MARK: - ModelMenuRequest
-
-private struct ModelMenuRequest: Encodable {
-    let token: String
-    let action: String
-    let items: [ModelMenuItem]
 }
 
 // MARK: - ReaderProgress

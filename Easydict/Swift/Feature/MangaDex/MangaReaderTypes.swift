@@ -146,6 +146,10 @@ struct ModelMenuItem: Encodable {
     let enabled: Bool
     let indent: Bool
     let separator: Bool
+    /// Items of one section ("language") share a scrolling box with a search field above it.
+    var section: String?
+    /// Words the search matches besides the title.
+    var search: String?
 }
 
 // MARK: - ModelSelection
@@ -173,4 +177,13 @@ struct ReaderFinish: Encodable {
     let token: String
     let cancelled: Bool
     let pause: Bool
+}
+
+// MARK: - ModelMenuRequest
+
+struct ModelMenuRequest: Encodable {
+    let token: String
+    let action: String
+    let items: [ModelMenuItem]
+    let search: [String: String]
 }
