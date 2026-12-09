@@ -13,9 +13,14 @@ const PAGE_RULE = 'The text holds numbered speech bubbles from one manga page, i
   + 'translate them. Lines under "Glossary:" give how this manga\'s names and terms were translated before: use those '
   + 'translations exactly. Reply with exactly one line per numbered bubble that starts with its number and a period, '
   + 'such as "1. ...". If a bubble has only symbols or unrecognizable text with nothing to translate, write only "-" '
-  + 'after its number (for example, "2. -"). Then add one last line that starts with "Names:" and lists the character '
-  + 'names, nicknames, places and special terms in the numbered bubbles with your translations, as '
-  + '"source = translation" separated by ";", or "Names: -" if there are none. Write nothing else.';
+  + 'after its number (for example, "2. -"). Write nothing else.';
+
+// Asked of the first request of each page only, which shows the whole page: the list costs a reply as
+// long again.
+const NAMES_RULE = 'After the numbered lines, add one last line that starts with "Names:" and lists the character names, '
+  + 'nicknames, places, organizations and named skills or items on this page (in the numbered bubbles and under '
+  + '"Page:") with your translations, as "source = translation" separated by ";", or "Names: -" if there are none. '
+  + 'Only proper names: no ordinary words, phrases or sentences.';
 
 function init(dataDir) {
   file = path.join(dataDir, 'manga-glossary.json');
@@ -70,6 +75,8 @@ function remember(pairs, series, target) {
   for (const pair of pairs) {
     const existing = book.find((e) => e.source.toLowerCase() === pair.source.toLowerCase());
     if (existing) existing.used = now;
+    // Two names, one translation ("Kaori = 菜菜美" beside "Nanami = 菜菜美"): the model mixed them up.
+    else if (book.some((e) => e.target === pair.target)) continue;
     else { book.push({ source: pair.source, target: pair.target, used: now }); changed = true; }
   }
   if (book.length > LIMIT) book = book.sort((a, b) => b.used - a.used).slice(0, LIMIT);
@@ -100,22 +107,39 @@ const NUMBERED = /^[*#\s]*(\d{1,2})[*\s]*[.)．、:：]\s*(.*)$/;
 const NAMES = /^(?:names|名字|名称|人名)\s*[:：]\s*(.*)$/i;
 
 // "Nanami = 七海; Golden Wave = 黄金波": pairs whose source is in the bubbles and both sides short.
-function parseNames(list, sources) {
-  const text = sources.join('\n').toLowerCase();
-  return list.split(/[;；]/).map((item) => item.split(/[=＝→]/).map((s) => s.replace(/^["'“”‘’「」*\s]+|["'“”‘’「」*\s]+$/g, '')))
-    .filter((sides) => sides.length === 2 && sides[0].length >= 2 && sides[0].length <= 40
-      && sides[1].length >= 1 && sides[1].length <= 40 && sides[1] !== '-' && text.includes(sides[0].toLowerCase()))
-    .map(([source, target]) => ({ source, target }));
+// A name or term as lettering spells it: letters (a capital among Latin ones), spaces, "-", "'" and ".";
+// not a scrap of misread text ("ori", "S★").
+function isName(text) {
+  const letters = text.match(/\p{L}/gu) || [];
+  if (text.length < 2 || text.length > 40 || letters.length < 2 || text.split(' ').length > 4 || !/^[\p{L} \-'.’]+$/u.test(text)) return false;
+  const latin = letters.filter((c) => /[A-Za-z]/.test(c));
+  return !latin.length || (latin.length >= 3 && latin.some((c) => /[A-Z]/.test(c)));
 }
 
+function parseNames(list, sources) {
+  const text = sources.join('\n').toLowerCase();
+  const pairs = list.split(/[;；]/).map((item) => item.split(/[=＝→]/).map((s) => s.replace(/^["'“”‘’「」*\s]+|["'“”‘’「」*\s]+$/g, '')))
+    .filter((sides) => sides.length === 2 && isName(sides[0])
+      && sides[1].length >= 1 && sides[1].length <= 40 && sides[1] !== '-' && sides[1].toLowerCase() !== sides[0].toLowerCase()
+      && text.includes(sides[0].toLowerCase()))
+    .map(([source, target]) => ({ source, target }));
+  // Two names given one translation in the same reply: the model mixed them up.
+  return pairs.filter((p) => !pairs.some((q) => q.target === p.target && q.source.toLowerCase() !== p.source.toLowerCase()));
+}
+
+// Page context for a bubble: none for a word or two ("Nanami" on a chat screen), which the model would
+// rather answer with a line of the context than translate on its own.
+const contextFor = (page, bubbles) => (bubbles.join(' ').split(/\s+/).filter(Boolean).length <= 2 ? [] : page);
+
 // The translations in order (null when a bubble is missing) and the names the reply listed.
-function parseReply(reply, sources) {
+// `known`: the text a listed name must occur in (the page the request showed).
+function parseReply(reply, sources, known = sources) {
   let names = [];
   const body = [];
   for (const raw of String(reply).split(/\n/)) {
     const line = raw.replace(/^[*\s]+|[*\s]+$/g, '');
     const m = NAMES.exec(line);
-    if (m) names = names.concat(parseNames(m[1], sources));
+    if (m) names = names.concat(parseNames(m[1], known));
     else body.push(raw);
   }
   const lines = {};
@@ -129,10 +153,11 @@ function parseReply(reply, sources) {
   const count = sources.length;
   const all = Array.from({ length: count }, (_, i) => lines[i + 1]);
   if (Object.keys(lines).length === count && all.every(Boolean)) return { lines: all, names };
-  // One bubble answered without its number.
+  // One bubble answered without its number (not a reply that numbered other lines: the model
+  // translated the page's context as well).
   const bare = body.join('\n').trim();
-  if (count === 1 && bare && !NUMBERED.test(bare)) return { lines: [bare], names };
+  if (count === 1 && bare && !bare.split(/\n/).some((l) => NUMBERED.test(l.trim()))) return { lines: [bare], names };
   return { lines: null, names };
 }
 
-module.exports = { init, entries, remember, clear, isEmpty, requestText, parseReply, PAGE_RULE };
+module.exports = { init, entries, remember, clear, isEmpty, requestText, parseReply, contextFor, PAGE_RULE, NAMES_RULE };

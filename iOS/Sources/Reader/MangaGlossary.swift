@@ -68,6 +68,10 @@ final class MangaGlossary {
         for pair in pairs {
             if let index = book.firstIndex(where: { $0.source.caseInsensitiveCompare(pair.source) == .orderedSame }) {
                 book[index].used = now
+            } else if book.contains(where: { $0.target == pair.target }) {
+                // Two names, one translation ("Kaori = 菜菜美" beside "Nanami = 菜菜美"): the model mixed
+                // them up; the first stays.
+                continue
             } else {
                 book.append(Entry(source: pair.source, target: pair.target, used: now))
                 changed = true
@@ -130,12 +134,51 @@ enum MangaPagePrompt {
     translate them. Lines under "Glossary:" give how this manga's names and terms were translated before: use those \
     translations exactly. Reply with exactly one line per numbered bubble that starts with its number and a period, \
     such as "1. ...". If a bubble has only symbols or unrecognizable text with nothing to translate, write only "-" \
-    after its number (for example, "2. -"). Then add one last line that starts with "Names:" and lists the character \
-    names, nicknames, places and special terms in the numbered bubbles with your translations, as \
-    "source = translation" separated by ";", or "Names: -" if there are none. Write nothing else.
+    after its number (for example, "2. -"). Write nothing else.
+    """
+
+    /// Asked of the first request of each page only, which shows the whole page: the list costs a reply
+    /// as long again.
+    static let namesRule = """
+    After the numbered lines, add one last line that starts with "Names:" and lists the character names, \
+    nicknames, places, organizations and named skills or items on this page (in the numbered bubbles and under \
+    "Page:") with your translations, as "source = translation" separated by ";", or "Names: -" if there are none. \
+    Only proper names: no ordinary words, phrases or sentences.
     """
 
     /// The request text: glossary and page context when there are any, then the numbered bubbles.
+    /// The page's bubbles around `own` (by reading order), three on each side: the whole page cost a
+    /// reply half as long again.
+    static func around(_ own: Set<Int>, in page: [Int: String]) -> [String] {
+        let others = page.keys.filter { !own.contains($0) }.sorted()
+        let before = others.filter { $0 < (own.min() ?? 0) }.suffix(3)
+        let after = others.filter { $0 > (own.max() ?? 0) }.prefix(3)
+        return (before + after).compactMap { page[$0] }
+    }
+
+    /// What a request for the bubbles `own` shows of their page: the first request of a page shows all
+    /// of it and lists its names (not one of a word or two, which shows none of it); the rest show the
+    /// bubbles around theirs.
+    static func context(
+        for own: Set<Int>, bubbles: [String], in texts: [Int: String], first: Bool
+    )
+        -> (page: [String], asksNames: Bool) {
+        let whole = texts.filter { !own.contains($0.key) }.sorted { $0.key < $1.key }.map(\.value)
+        return first && shows(whole, to: bubbles) ? (whole, true) : (around(own, in: texts), false)
+    }
+
+    /// Whether a request for these bubbles shows their page (or they are the whole page).
+    static func shows(_ page: [String], to bubbles: [String]) -> Bool {
+        page.isEmpty || !context(page, for: bubbles).isEmpty
+    }
+
+    /// Page context for these bubbles: none for a word or two ("Nanami" on a chat screen), which the
+    /// model would rather answer with a line of the context than translate on its own.
+    static func context(_ page: [String], for bubbles: [String]) -> [String] {
+        let words = bubbles.joined(separator: " ").split { $0.isWhitespace }.count
+        return words <= 2 ? [] : page
+    }
+
     static func text(bubbles: [String], page: [String], glossary: [MangaGlossary.Entry]) -> String {
         let flat = { (text: String) in
             text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -155,7 +198,8 @@ enum MangaPagePrompt {
 
     /// The translations, in order (nil when a bubble is missing), and the names the reply listed that
     /// really occur in `sources`.
-    static func reply(_ reply: String, sources: [String]) -> (lines: [String]?, names: [(
+    /// `names`: the text a listed name must occur in (the page the request showed).
+    static func reply(_ reply: String, sources: [String], names known: [String]? = nil) -> (lines: [String]?, names: [(
         source: String,
         target: String
     )]) {
@@ -165,7 +209,7 @@ enum MangaPagePrompt {
             let line = raw.trimmingCharacters(in: CharacterSet(charactersIn: "*").union(.whitespaces))
             if let match = namesLine?.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
                let list = Range(match.range(at: 1), in: line) {
-                names += parse(String(line[list]), sources: sources)
+                names += parse(String(line[list]), sources: known ?? sources)
             } else {
                 body.append(raw)
             }
@@ -173,10 +217,12 @@ enum MangaPagePrompt {
         let text = body.joined(separator: "\n")
         if let lines = numberedLines(text, count: sources.count) { return (lines, names) }
         // One bubble answered without its number.
+        // (Not a reply that numbered other lines: the model translated the page's context as well.)
         let bare = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if sources.count == 1, !bare.isEmpty, numberedLine?.firstMatch(
-            in: bare, range: NSRange(bare.startIndex..., in: bare)
-        ) == nil {
+        let numbered = bare.components(separatedBy: .newlines).contains { line in
+            numberedLine?.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil
+        }
+        if sources.count == 1, !bare.isEmpty, !numbered {
             return ([bare], names)
         }
         return (nil, names)
@@ -217,13 +263,32 @@ enum MangaPagePrompt {
     /// "Nanami = 七海; Golden Wave = 黄金波": pairs whose source is in the bubbles and both sides short.
     private static func parse(_ list: String, sources: [String]) -> [(source: String, target: String)] {
         let text = sources.joined(separator: "\n")
-        return list.components(separatedBy: CharacterSet(charactersIn: ";；")).compactMap { item in
-            let sides = item.components(separatedBy: CharacterSet(charactersIn: "=＝→")).map {
-                $0.trimmingCharacters(in: CharacterSet(charactersIn: "\"'“”‘’「」*").union(.whitespaces))
+        let pairs: [(source: String, target: String)] = list.components(separatedBy: CharacterSet(charactersIn: ";；"))
+            .compactMap { item in
+                let sides = item.components(separatedBy: CharacterSet(charactersIn: "=＝→")).map {
+                    $0.trimmingCharacters(in: CharacterSet(charactersIn: "\"'“”‘’「」*").union(.whitespaces))
+                }
+                guard sides.count == 2, isName(sides[0]), (1 ... 40).contains(sides[1].count), sides[1] != "-",
+                      sides[1].caseInsensitiveCompare(sides[0]) != .orderedSame,
+                      text.range(of: sides[0], options: .caseInsensitive) != nil else { return nil }
+                return (sides[0], sides[1])
             }
-            guard sides.count == 2, (2 ... 40).contains(sides[0].count), (1 ... 40).contains(sides[1].count),
-                  sides[1] != "-", text.range(of: sides[0], options: .caseInsensitive) != nil else { return nil }
-            return (sides[0], sides[1])
+        // Two names given one translation in the same reply: the model mixed them up.
+        return pairs.filter { pair in
+            !pairs
+                .contains { $0.target == pair.target && $0.source.caseInsensitiveCompare(pair.source) != .orderedSame }
         }
+    }
+
+    /// A name or term as lettering spells it: letters (a capital among Latin ones), spaces, "-", "'" and
+    /// ".", up to 40 characters; not a scrap of misread text ("ori", "S★").
+    private static func isName(_ text: String) -> Bool {
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard (2 ... 40).contains(text.count), letters.count >= 2, text.split(separator: " ").count <= 4,
+              text.unicodeScalars
+                  .allSatisfy({ CharacterSet.letters.contains($0) || " -'.’".unicodeScalars.contains($0) })
+        else { return false }
+        let latin = letters.filter(\.isASCII)
+        return latin.isEmpty || latin.count >= 3 && latin.contains { CharacterSet.uppercaseLetters.contains($0) }
     }
 }

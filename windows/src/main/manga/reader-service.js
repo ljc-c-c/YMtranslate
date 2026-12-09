@@ -308,7 +308,7 @@ function createReaderService(store, t) {
     return t('win.manga.reader.failed_reason', detail.length > 90 ? `${detail.slice(0, 90)}…` : detail);
   }
 
-  async function translate({ text, lane, context = [], series = '' }, signal) {
+  async function translate({ text, lane, context = [], series = '', names = false }, signal) {
     if (typeof text !== 'string' || text.length > 5000) return '';
     // "(cid:12)": text the recognition model learned from PDF extractions, read off art or handwriting.
     text = text.replace(/\(cid:\d*\)/g, '');
@@ -344,15 +344,18 @@ function createReaderService(store, t) {
         const page = (Array.isArray(context) ? context : []).filter((c) => typeof c === 'string' && c.trim()).slice(0, 40);
         const known = glossary.entries(series, target, [text, ...page]);
         const base = services.ai.activePrompt(scope, 'translation');
-        const pageMode = { ...base, id: `${base.id}.page`, systemPrompt: `${base.systemPrompt}\n\n${glossary.PAGE_RULE}` };
+        const pageMode = { ...base, id: `${base.id}.page`, systemPrompt: `${base.systemPrompt}\n\n${glossary.PAGE_RULE}${names ? ` ${glossary.NAMES_RULE}` : ''}` };
         const paged = Object.create(scope);
         paged.get = key => key === 'activePromptModes' ? { ...scope.get(key), translation: pageMode.id }
           : key === 'promptModes' ? { ...scope.get(key), translation: [...services.ai.promptModes(scope, 'translation'), pageMode] }
             : scope.get(key);
-        const result = await services.translateOnce(paged, id, glossary.requestText([text], page, known), from, target, signal);
-        const parsed = glossary.parseReply(result.translation || '', [text]);
-        glossary.remember(parsed.names, series, target);
-        if (parsed.lines) return parsed.lines[0].trim();
+        const result = await services.translateOnce(paged, id, glossary.requestText([text], glossary.contextFor(page, [text]), known), from, target, signal);
+        const parsed = glossary.parseReply(result.translation || '', [text], [text, ...page]);
+        // (Names from a reply that lost its numbering are not trusted either.)
+        if (parsed.lines) {
+          if (names) glossary.remember(parsed.names, series, target);
+          return parsed.lines[0].trim();
+        }
       }
       const result = await services.translateOnce(scope, id, text, from, target, signal);
       return (result.translation || '').trim();

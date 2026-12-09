@@ -98,6 +98,7 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
       const preview = regions.map(({ id, page, selection, area, masks }) => ({ id, page, area: selection, layout: area, masks }));
       if (reader.presentLocated({ token, emptyPages, regions: preview }) !== 'translating') return;
       const finished = new Set();
+      const namesAsked = new Set();
       const skipped = new Set();
       const inFlight = new Set();
       let next = 0;
@@ -118,10 +119,16 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
           report();
           let translation;
           try {
-            // The page's other bubbles go along as context, with the series for its glossary of names.
+            // The page's first request (of more than a word or two) shows the whole page and lists its
+            // names for the glossary; the others show the bubbles around theirs, three on each side.
+            const page = regions.filter((r) => r.page === region.page && (r === region || r.text));
+            const at = page.indexOf(region);
+            const words = region.text ? region.text.split(/\s+/).filter(Boolean).length : 0;
+            const names = words > 2 && !namesAsked.has(region.page) && Boolean(namesAsked.add(region.page));
+            const context = names ? page.filter((r) => r !== region).map((r) => r.text)
+              : [...page.slice(Math.max(0, at - 3), at), ...page.slice(at + 1, at + 4)].map((r) => r.text);
             if (region.text) translation = await request('translate', {
-              text: region.text, lane: opts.secondary && worker % 2 ? 'secondary' : 'main', series,
-              context: regions.filter((r) => r.page === region.page && r !== region && r.text).map((r) => r.text),
+              text: region.text, lane: opts.secondary && worker % 2 ? 'secondary' : 'main', series, names, context,
             });
           } catch (error) {
             pause = true;

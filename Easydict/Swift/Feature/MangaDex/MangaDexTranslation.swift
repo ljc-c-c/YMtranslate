@@ -849,11 +849,7 @@ final class MangaDexTranslation: NSObject {
             // Each page's recognized bubbles, as context for a language model's requests.
             let waitsForPage = settings.usesLocalOCR
             var pageTexts: [Int: [Int: String]] = [:]
-            func context(for unit: [(index: Int, query: PreparedQuery)]) -> [String] {
-                guard let page = unit.first.map({ regions[$0.index].page }) else { return [] }
-                let own = Set(unit.map(\.index))
-                return (pageTexts[page] ?? [:]).filter { !own.contains($0.key) }.sorted { $0.key < $1.key }.map(\.value)
-            }
+            var namesAsked = Set<Int>()
             func nextUnit(for worker: Int) -> [(index: Int, query: PreparedQuery)]? {
                 guard let head = prepared.first else { return nil }
                 if single.contains(head.index) || !batchable.contains(worker) {
@@ -884,14 +880,20 @@ final class MangaDexTranslation: NSObject {
                     available.removeLast()
                     for item in unit { batch.active.insert(item.index) }
                     if unit.count > 1 || batchable.contains(worker) && !single.contains(unit[0].index) {
-                        let page = context(for: unit)
+                        let shown = MangaPagePrompt.context(
+                            for: Set(unit.map(\.index)), bubbles: unit.map(\.query.model.inputText),
+                            in: pageTexts[regions[unit[0].index].page] ?? [:],
+                            first: !namesAsked.contains(regions[unit[0].index].page)
+                        )
+                        if shown.asksNames { namesAsked.insert(regions[unit[0].index].page) }
                         group.addTask { @MainActor in
                             let started = ContinuousClock.now
                             let result: Result<[String?]?, ReaderError>
                             do {
                                 result = .success(try await settings.translateBatch(
                                     unit.map(\.query.model),
-                                    page: page,
+                                    page: shown.page,
+                                    asksNames: shown.asksNames,
                                     worker: worker
                                 ))
                             } catch is CancellationError {
@@ -1116,7 +1118,8 @@ private struct TranslationSettings {
     /// Translates bubbles of one page in one request as numbered lines, with the page's other bubbles
     /// and the series' glossary as context; names the reply lists join the glossary. Returns nil when
     /// the reply does not number every bubble, so the caller can send them one by one instead.
-    func translateBatch(_ models: [QueryModel], page: [String], worker: Int) async throws -> [String?]? {
+    func translateBatch(_ models: [QueryModel], page: [String], asksNames: Bool, worker: Int) async throws
+        -> [String?]? {
         guard let stream = translators[worker] as? StreamService,
               let base = stream.translationPromptModeOverride, let first = models.first else { return nil }
         let sources = models.map(\.inputText)
@@ -1125,20 +1128,26 @@ private struct TranslationSettings {
             MangaGlossary.shared.entries(series: $0, target: targetCode, in: sources + page)
         } ?? []
         let model = QueryModel()
-        model.inputText = MangaPagePrompt.text(bubbles: sources, page: page, glossary: glossary)
+        model.inputText = MangaPagePrompt.text(
+            bubbles: sources, page: MangaPagePrompt.context(page, for: sources), glossary: glossary
+        )
         model.userSourceLanguage = first.userSourceLanguage
         model.userTargetLanguage = first.userTargetLanguage
         model.detectedLanguage = first.detectedLanguage
         stream.translationPromptModeOverride = TranslationPromptMode(
             id: base.id + ".page", name: base.name,
-            systemPrompt: base.systemPrompt + "\n\n" + MangaPagePrompt.rule, userPrompt: base.userPrompt
+            systemPrompt: base.systemPrompt + "\n\n" + MangaPagePrompt.rule
+                + (asksNames ? " " + MangaPagePrompt.namesRule : ""), userPrompt: base.userPrompt
         )
         defer { stream.translationPromptModeOverride = base }
         guard let reply = try await translate(model, worker: worker) else {
             return Array(repeating: nil, count: models.count)
         }
-        let parsed = MangaPagePrompt.reply(reply, sources: sources)
-        if let series { MangaGlossary.shared.remember(parsed.names, series: series, target: targetCode) }
+        let parsed = MangaPagePrompt.reply(reply, sources: sources, names: sources + page)
+        // (Names from a reply that lost its numbering are not trusted either.)
+        if let series, asksNames, parsed.lines != nil {
+            MangaGlossary.shared.remember(parsed.names, series: series, target: targetCode)
+        }
         return parsed.lines?.map { Self.hasOutputContent($0) ? $0 : nil }
     }
 
