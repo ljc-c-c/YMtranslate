@@ -97,6 +97,8 @@ final class MangaDexTranslation {
     }
 
     private var isWorking = false
+    /// The language the latest translation read the page as, for the OCR menu's "detect automatically".
+    private var detectedLanguage: Language?
     private var isPretranslating = false
     private var isSelectingTab = false
     private var readerSession: ReaderTab?
@@ -480,6 +482,17 @@ final class MangaDexTranslation {
             for (index, option) in Self.readerOCROptions.enumerated() {
                 add(option.title, .ocr(option.id), currentID == option.id, false, index == 0)
             }
+            // The manga's language: detected, or set by hand when detection gets it wrong.
+            let chosen = MangaTranslationPreferences.sourceLanguage
+            add(String(localized: "mangadex.translation.source_language"), nil, false, false, true)
+            let auto = detectedLanguage.map {
+                String(format: String(localized: "mangadex.translation.source_auto_detected %@"), $0.displayName)
+            } ?? String(localized: "mangadex.translation.source_auto")
+            for language in [Language.auto] + MangaTranslationPreferences.sourceLanguageOptions {
+                add(language == .auto ? auto : language.displayName, .language(language.rawValue), chosen == language, true, false)
+                items[items.count - 1].section = "language"
+                items[items.count - 1].search = language == .auto ? "auto 自动" : language.searchTerms
+            }
         } else {
             let currentID = MangaTranslationPreferences.translationServiceID
             add(
@@ -492,7 +505,10 @@ final class MangaDexTranslation {
         }
 
         let token = UUID().uuidString
-        let request = ModelMenuRequest(token: token, action: action.rawValue, items: items)
+        let request = ModelMenuRequest(token: token, action: action.rawValue, items: items, search: [
+            "placeholder": String(localized: "mangadex.translation.source_search"),
+            "empty": String(localized: "mangadex.translation.source_search_empty"),
+        ])
         guard (try? await tab.call("showModelMenu", request)) == "shown" else { return }
         modelMenu = (token, selections)
     }
@@ -502,6 +518,15 @@ final class MangaDexTranslation {
         modelMenu = nil
         guard let key = try? await tab.call("takeModelChoice", menu.token),
               let selection = menu.selections[key] else { return }
+        if case let .language(raw) = selection, let language = Language(rawValue: raw),
+           language != MangaTranslationPreferences.sourceLanguage {
+            MangaTranslationPreferences.sourceLanguage = language
+            // Every kept translation (pages read ahead included) was read in the old language: drop
+            // them and translate the visible pages again.
+            guard (try? await tab.call("forgetTranslations", "")) == "forgotten" else { return }
+            Task { @MainActor [weak self] in await self?.handle(.translate, in: tab) }
+            return
+        }
         select(selection)
     }
 
@@ -547,6 +572,8 @@ final class MangaDexTranslation {
         case let .translation(service, model):
             if !service.isEmpty { MangaTranslationPreferences.translationModelIDs[service] = model }
             MangaTranslationPreferences.translationServiceID = service
+        case let .language(raw):
+            MangaTranslationPreferences.sourceLanguage = Language(rawValue: raw) ?? .auto
         }
         NotificationCenter.default.post(name: .mangaModelChoiceDidChange, object: nil)
     }
@@ -730,6 +757,7 @@ final class MangaDexTranslation {
             "MangaDex timing: \(quiet ? "background" : "visible") \(regions.count) regions in \(Self.milliseconds(since: started)) ms with \(settings.translators.count) slots; \(timing.summary)"
         )
         let failure = batch.failure
+        if MangaTranslationPreferences.sourceLanguage == .auto, let top = settings.languages.top { detectedLanguage = top }
         guard batch.translatedCount > 0 else { throw failure ?? .noBubbles }
         try Task.checkCancellation()
         let display = try await tab.call("completeTranslation", token)
@@ -744,6 +772,10 @@ final class MangaDexTranslation {
                 notice = String(localized: "mangadex.translation.partial") + " " + reason
             } else if failure != nil || display == "renderedPartial" {
                 notice = String(localized: "mangadex.translation.partial")
+            } else if let language = MangaTranslationPreferences.sourceLanguage == .auto
+                ? settings.languages.top : MangaTranslationPreferences.sourceLanguage {
+                // Which language the page was read as, so a wrong guess can be set in the OCR menu.
+                notice = String(format: String(localized: "mangadex.review.finished_language %@"), language.displayName)
             } else {
                 notice = String(localized: "mangadex.review.finished")
             }
@@ -974,6 +1006,7 @@ private struct TranslationSettings {
         }
         self.translators = Array(translators.prefix(max(1, regionCount)))
         self.ocr = ocr
+        self.languages = LanguageTally()
         self.source = MangaTranslationPreferences.sourceLanguage
         self.target = MangaTranslationPreferences.targetLanguage
     }
@@ -1038,9 +1071,15 @@ private struct TranslationSettings {
             text = normalizedChapterNumber(in: text)
         }
 
-        let from: Language = source == .auto
-            ? (result.from == .auto ? Language.detect(text) : result.from)
-            : source
+        // Each bubble counts by its letters; a short one (a few words are easily read as another
+        // language) takes the language the page's longer bubbles have shown.
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+        var from: Language = source
+        if source == .auto {
+            let detected = result.from == .auto ? Language.detect(text) : result.from
+            from = letters < 20 ? languages.top(atLeast: 40) ?? detected : detected
+        }
+        languages.add(from, letters: letters)
         let to = target == .auto ? Language.userTargetLanguage(withSourceLanguage: from) : target
         guard from != to else { return nil }
         return MangaQuery(text: text, source: from, target: to)
@@ -1089,6 +1128,8 @@ private struct TranslationSettings {
     private static let numberedLine = try? NSRegularExpression(pattern: #"^[*#\s]*(\d{1,2})[*\s]*[.)．、:：]\s*(.*)$"#)
 
     private let ocr: MangaOCRService
+    /// The languages this run read its bubbles as.
+    let languages: LanguageTally
     private let source: Language
     private let target: Language
 
@@ -1285,6 +1326,7 @@ private struct ModelMenuRequest: Encodable {
     let token: String
     let action: String
     let items: [ModelMenuItem]
+    let search: [String: String]
 }
 
 // MARK: - ModelMenuItem
@@ -1296,6 +1338,10 @@ private struct ModelMenuItem: Encodable {
     let enabled: Bool
     let indent: Bool
     let separator: Bool
+    /// Items of one section ("language") share a scrolling box with a search field above it.
+    var section: String?
+    /// Words the search matches besides the title.
+    var search: String?
 }
 
 // MARK: - ModelSelection
@@ -1303,6 +1349,33 @@ private struct ModelMenuItem: Encodable {
 private enum ModelSelection {
     case ocr(String)
     case translation(service: String, model: String?)
+    case language(String)
+}
+
+// MARK: - LanguageTally
+
+/// The languages the bubbles of one translation were read as, each weighted by its letters.
+private final class LanguageTally: @unchecked Sendable {
+    // MARK: Internal
+
+    var top: Language? { top(atLeast: 0) }
+
+    func top(atLeast letters: Int) -> Language? {
+        lock.withLock {
+            guard let best = counts.max(by: { $0.value < $1.value }), best.value >= letters else { return nil }
+            return best.key
+        }
+    }
+
+    func add(_ language: Language, letters: Int) {
+        guard language != .auto else { return }
+        lock.withLock { counts[language, default: 0] += max(1, letters) }
+    }
+
+    // MARK: Private
+
+    private let lock = NSLock()
+    private var counts: [Language: Int] = [:]
 }
 
 // MARK: - ReaderRequest

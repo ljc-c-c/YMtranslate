@@ -4,6 +4,7 @@ const ocr = require('../ocr');
 const models = require('../models');
 const services = require('../services');
 const detect = require('./detect');
+const L = require('../../shared/languages');
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_PIXELS = 16_000_000;
@@ -39,6 +40,9 @@ const labelKeys = {
   rateLimited: 'win.manga.reader.rate_limit',
   restored: 'mangadex.translation.restored',
   finished: 'mangadex.review.finished',
+  finishedLanguage: 'mangadex.review.finished_language',
+  sourceSearch: 'mangadex.translation.source_search',
+  sourceSearchEmpty: 'mangadex.translation.source_search_empty',
 };
 const shortLabelKeys = {
   autoTurn: 'win.manga.reader.auto_turn',
@@ -117,9 +121,24 @@ function allowedImageSource(url) {
     /(^|\.)(mangadex\.org|mangadex\.network)$/.test(url.hostname);
 }
 
+// The manga's language in the OCR menu: the usual manga languages first, then every other one.
+const COMMON_SOURCES = ['Japanese', 'English', 'Korean', 'Simplified-Chinese', 'Traditional-Chinese', 'French', 'Spanish', 'Russian'];
+const SOURCE_LANGUAGES = [...COMMON_SOURCES, ...L.list.map((l) => l.id).filter((id) => id !== 'auto' && id !== 'Classical-Chinese' && !COMMON_SOURCES.includes(id))];
+
 function createReaderService(store, t) {
   const chapters = new Map();
   let analysisQueue = Promise.resolve();
+  // The languages the latest bubbles were read as, each weighted by its letters: a few words are easily
+  // taken for another language, a sentence rarely. A short bubble takes the language they have shown.
+  const recent = [];
+  const letters = (text) => (String(text).match(/\p{L}/gu) || []).length;
+  function pageLanguage(least = 0) {
+    const weights = new Map();
+    for (const [id, n] of recent) weights.set(id, (weights.get(id) || 0) + n);
+    const [best] = [...weights.entries()].sort((a, b) => b[1] - a[1]);
+    return best && best[1] >= least ? best[0] : null;
+  }
+  const uiLanguage = () => (store.get('uiLanguage') === 'en' ? 'en' : 'zh');
 
   async function delivery(chapter) {
     if (!chapterPattern.test(chapter || '')) throw new Error(t(labelKeys.noImages));
@@ -146,7 +165,8 @@ function createReaderService(store, t) {
       domains: m.domains.filter(domain => typeof domain === 'string')
         .map(domain => domain.trim().toLowerCase().replace(/^\*\./, '')).filter(Boolean),
       labels: {
-        ...Object.fromEntries(Object.entries(labelKeys).map(([key, value]) => [key, t(value)])),
+        // ('{0}' kept for labels the reader fills in, such as the source language.)
+        ...Object.fromEntries(Object.entries(labelKeys).map(([key, value]) => [key, t(value, '{0}')])),
         short: Object.fromEntries(Object.entries(shortLabelKeys).map(([key, value]) => [key, t(value)])),
         theme: store.get('appTheme') === 'mangaInk' ? 'manga-ink' : 'classic',
         appearance: store.get('appearance'),
@@ -161,9 +181,19 @@ function createReaderService(store, t) {
   function choices(action) {
     const m = store.get('manga');
     if (action === 'selectOCR') {
+      const source = m.sourceLanguage || 'auto';
+      const detected = pageLanguage();
+      const auto = detected ? t('mangadex.translation.source_auto_detected', L.name(detected, uiLanguage())) : t('mangadex.translation.source_auto');
+      const language = (id, title) => ({
+        key: `lang:${id}`, title, checked: source === id, enabled: true, indent: true, section: 'language',
+        search: id === 'auto' ? 'auto' : `${L.byId[id].en} ${L.byId[id].zh} ${L.byId[id].code}`,
+      });
       return [['general', 'local_ocr.general.title'], ...(models.isDownloaded('manga') ? [['manga', 'local_ocr.manga.title']] : [])]
         .map(([key, label]) => ({ key, title: t(label), checked: m.ocrID === key, enabled: true }))
-        .concat(ocr.list(t).filter((s) => s.custom).map((s) => ({ key: s.id, title: s.name, checked: m.ocrID === s.id, enabled: true })));
+        .concat(ocr.list(t).filter((s) => s.custom).map((s) => ({ key: s.id, title: s.name, checked: m.ocrID === s.id, enabled: true })))
+        // The manga's language: detected, or set by hand when detection gets it wrong.
+        .concat([{ key: 'lang-heading', title: t('mangadex.translation.source_language'), enabled: false, separator: true }])
+        .concat([language('auto', auto), ...SOURCE_LANGUAGES.map((id) => language(id, L.name(id, uiLanguage())))]);
     }
     const list = (store.get('services').fixed || []).map(e => services.describe(store, e.id, t))
       .filter(s => s && !s.isTool && s.type !== 'MDict');
@@ -271,6 +301,14 @@ function createReaderService(store, t) {
   async function translate({ text, lane }, signal) {
     if (typeof text !== 'string' || !text.trim() || text.length > 5000) return '';
     const m = store.get('manga');
+    let from = m.sourceLanguage && m.sourceLanguage !== 'auto' ? m.sourceLanguage : 'auto';
+    if (from === 'auto') {
+      const n = letters(text);
+      const detected = L.detect(text);
+      from = n < 20 ? pageLanguage(40) || detected : detected;
+      recent.push([from, Math.max(1, n)]);
+      if (recent.length > 40) recent.shift();
+    }
     const isSecondary = lane === 'secondary' && m.secondaryID && m.secondaryID !== m.serviceID;
     const id = (isSecondary ? m.secondaryID : m.serviceID) || 'BilibiliTranslate';
     const scope = Object.create(store);
@@ -280,7 +318,7 @@ function createReaderService(store, t) {
       scope.serviceSettings = key => key === id ? { ...store.serviceSettings(key), model: m.readerModel } : store.serviceSettings(key);
     }
     try {
-      const result = await services.translateOnce(scope, id, text, 'auto', store.get('firstLanguage'), signal);
+      const result = await services.translateOnce(scope, id, text, from, store.get('firstLanguage'), signal);
       return (result.translation || '').trim();
     } catch (error) {
       if (signal?.aborted) throw error;
@@ -301,10 +339,23 @@ function createReaderService(store, t) {
         return job;
       }
       case 'translate': return translate(args, signal);
+      case 'pageLanguage': {
+        const m = store.get('manga');
+        const id = m.sourceLanguage && m.sourceLanguage !== 'auto' ? m.sourceLanguage : pageLanguage();
+        return id ? L.name(id, uiLanguage()) : '';
+      }
       case 'choices': return choices(args.action);
       case 'choose': {
-        if (!choices(args.action).some(item => item.key === args.key)) return false;
+        if (!choices(args.action).some(item => item.key === args.key && item.enabled)) return false;
         const m = store.get('manga');
+        if (args.key.startsWith('lang:')) {
+          // A new source language: the reader drops every kept translation and translates again.
+          const sourceLanguage = args.key.slice(5);
+          if (sourceLanguage === (m.sourceLanguage || 'auto')) return true;
+          store.set('manga', { ...m, sourceLanguage });
+          recent.length = 0;
+          return 'language';
+        }
         if (args.action === 'selectOCR') store.set('manga', { ...m, ocrID: args.key });
         else {
           const [serviceID, readerModel = ''] = args.key.startsWith('[') ? JSON.parse(args.key) : [args.key];

@@ -24,6 +24,12 @@
 "mangadex.review.dock_snap_hint" = "松手贴边隐藏";
 "mangadex.review.draw" = "可连续框选多个区域，画完后点「翻译选框」";
 "mangadex.review.finished" = "翻译完成";
+"mangadex.review.finished_language %@" = "翻译完成 · 原文：%@";
+"mangadex.translation.source_language" = "识别语言";
+"mangadex.translation.source_auto" = "自动检测";
+"mangadex.translation.source_auto_detected %@" = "自动检测（当前：%@）";
+"mangadex.translation.source_search" = "搜索语言";
+"mangadex.translation.source_search_empty" = "没有匹配的语言";
 "mangadex.review.recognizing" = "正在识别文字";
 "mangadex.review.retry_region" = "重新翻译这个气泡";
 "mangadex.review.scanning" = "正在定位文字";

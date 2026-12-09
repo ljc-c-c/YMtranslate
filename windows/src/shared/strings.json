@@ -631,6 +631,26 @@
 "zh": "请在「漫画翻译」设置中选择可用的 OCR。",
 "en": "Choose an available OCR service in Manga Translation settings."
 },
+"mangadex.translation.source_auto": {
+"zh": "自动检测",
+"en": "Detect automatically"
+},
+"mangadex.translation.source_auto_detected %@": {
+"zh": "自动检测（当前：{0}）",
+"en": "Detect automatically (now: {0})"
+},
+"mangadex.translation.source_language": {
+"zh": "识别语言",
+"en": "Recognition language"
+},
+"mangadex.translation.source_search": {
+"zh": "搜索语言",
+"en": "Search languages"
+},
+"mangadex.translation.source_search_empty": {
+"zh": "没有匹配的语言",
+"en": "No matching language"
+},
 "mangadex.translation.translation_model": {
 "zh": "翻译模型",
 "en": "Translation model"
@@ -694,6 +714,10 @@
 "mangadex.review.finished": {
 "zh": "翻译完成",
 "en": "Translation complete"
+},
+"mangadex.review.finished_language %@": {
+"zh": "翻译完成 · 原文：{0}",
+"en": "Translation complete · Source: {0}"
 },
 "mangadex.review.locate": {
 "zh": "定位文字",

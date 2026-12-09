@@ -3,7 +3,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v45';
+    const styleID = 'ym-reader-style-v46';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -917,6 +917,22 @@
     flex: none; height: 0; margin: 5px 6px; border-top: 2px dotted #12121240;
     animation: ym-menu-item-in .32s var(--ym-out) backwards;
 }
+.ym-model-menu [hidden] { display: none !important; }
+/* A section's search field and its scrolling box: about nine rows show, the rest scroll. */
+.ym-model-menu .ym-menu-search {
+    -webkit-appearance: none; appearance: none; flex: none; box-sizing: border-box; width: auto; margin: 2px 6px 4px;
+    padding: 6px 10px; font: 700 13px/1.3 ui-rounded, system-ui, -apple-system, "PingFang SC", sans-serif;
+    color: var(--ym-ink); background: var(--ym-paper); border: 2px solid var(--ym-tone); border-radius: 9px;
+    outline: none; animation: ym-menu-item-in .32s var(--ym-out) backwards;
+    animation-delay: calc(min(var(--ym-i, 0), 10) * 22ms + 40ms);
+}
+.ym-model-menu .ym-menu-search:focus { border-color: var(--ym-ink); }
+.ym-model-menu .ym-menu-search::placeholder { color: #12121266; }
+.ym-model-menu .ym-menu-scroll {
+    flex: none; display: flex; flex-direction: column; max-height: 288px; overflow-y: auto;
+    overscroll-behavior: contain; scrollbar-width: thin;
+}
+.ym-model-menu .ym-menu-empty { padding: 8px 12px 8px 22px; font-size: 12px; color: #12121280; }
 #ym-reader-tools .ym-model-actions button[aria-expanded="true"] {
     color: var(--ym-paper); background: var(--ym-ink); border-color: var(--ym-ink);
 }
@@ -1427,6 +1443,14 @@
 .ym-model-menu[data-theme="classic"] .ym-menu-rule {
     margin: 4px 8px; border-top: 1px solid var(--ym-c-divider);
 }
+.ym-model-menu[data-theme="classic"] .ym-menu-search {
+    margin: 2px 6px 4px; padding: 5px 9px; font: 500 13px/1.3 var(--ym-c-font);
+    color: var(--ym-c-text); background: var(--ym-c-card); border: 1px solid var(--ym-c-border); border-radius: 6px;
+}
+.ym-model-menu[data-theme="classic"] .ym-menu-search:focus { border-color: var(--ym-c-accent); box-shadow: 0 0 0 3px var(--ym-c-accent-soft); }
+.ym-model-menu[data-theme="classic"] .ym-menu-search::placeholder { color: var(--ym-c-secondary); }
+.ym-model-menu[data-theme="classic"] .ym-menu-scroll { max-height: 252px; }
+.ym-model-menu[data-theme="classic"] .ym-menu-empty { color: var(--ym-c-secondary); }
 
 /* Classic notice toast: frosted macOS capsule matching SettingFeedback. */
 .ym-reader-notice[data-theme="classic"] {
@@ -1929,7 +1953,7 @@
     }
 
     /// The app sends the choices; only a trusted click on one of them is handed back, with the app's token.
-    function showModelMenu({token, action, items}) {
+    function showModelMenu({token, action, items, search: searchLabels = {}}) {
         if (!onPage() || !sessionOpen || capture || !toolbar?.root.isConnected || toolbar.models.hidden) return 'stale';
         const anchor = action === 'selectOCR' ? toolbar.ocrModel : toolbar.translationModel;
         closeModelMenu(false);
@@ -1945,6 +1969,45 @@
         const controller = new AbortController();
         const options = {signal: controller.signal};
         const rows = [];
+        // A section (the manga's language) is a scrolling box of its own, with a search field above it.
+        let section = null;
+        function sectionBox(name, index) {
+            if (section?.name === name) return section;
+            const field = document.createElement('input');
+            field.className = 'ym-menu-search';
+            field.type = 'search';
+            field.placeholder = searchLabels.placeholder || '';
+            field.setAttribute('aria-label', searchLabels.placeholder || '');
+            field.spellcheck = false;
+            field.autocomplete = 'off';
+            field.style.setProperty('--ym-i', String(index));
+            const box = document.createElement('div');
+            box.className = 'ym-menu-scroll';
+            box.setAttribute('role', 'group');
+            const empty = document.createElement('div');
+            empty.className = 'ym-menu-empty';
+            empty.textContent = searchLabels.empty || '';
+            empty.hidden = true;
+            node.append(field, box);
+            box.append(empty);
+            section = {name, field, box, empty};
+            field.addEventListener('input', () => {
+                const query = field.value.trim().toLowerCase();
+                let shown = 0;
+                for (const row of box.querySelectorAll('.ym-menu-item')) {
+                    row.hidden = Boolean(query) && !row.dataset.search.includes(query);
+                    if (!row.hidden) shown += 1;
+                }
+                empty.hidden = shown > 0;
+                box.scrollTop = 0;
+            }, options);
+            field.addEventListener('keydown', event => {
+                if (event.key !== 'Enter') return;
+                box.querySelector('.ym-menu-item:not([hidden])')?.click();
+                event.preventDefault();
+            }, options);
+            return section;
+        }
         items.forEach((item, index) => {
             if (item.separator && index > 0) {
                 const rule = document.createElement('div');
@@ -1977,10 +2040,19 @@
                     closeModelMenu();
                     updateReaderButton();
                 }, options);
-                row.addEventListener('pointerenter', () => row.focus({preventScroll: true}), options);
+                row.addEventListener('pointerenter', () => {
+                    // Leave the cursor in the search field while the pointer passes over the list.
+                    if (document.activeElement !== section?.field) row.focus({preventScroll: true});
+                }, options);
                 rows.push(row);
             }
-            node.append(row);
+            if (item.section) {
+                const box = sectionBox(item.section, index);
+                row.dataset.search = `${item.title} ${item.search || ''}`.toLowerCase();
+                box.box.insertBefore(row, box.empty);
+            } else {
+                node.append(row);
+            }
         });
         for (const type of ['pointerdown', 'pointerup', 'wheel']) {
             node.addEventListener(type, event => event.stopPropagation(), {...options, passive: true});
@@ -2004,8 +2076,14 @@
                 }
             } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 const step = event.key === 'ArrowDown' ? 1 : -1;
-                const at = rows.indexOf(document.activeElement);
-                rows[(at + step + rows.length) % rows.length]?.focus({preventScroll: true});
+                const shown = rows.filter(row => !row.hidden);
+                // From the search field, down goes to the first language it left showing.
+                const at = document.activeElement === section?.field
+                    ? shown.indexOf(section.box.querySelector('.ym-menu-item:not([hidden])')) - step
+                    : shown.indexOf(document.activeElement);
+                const next = shown[(at + step + shown.length) % shown.length];
+                next?.focus({preventScroll: true});
+                next?.scrollIntoView({block: 'nearest'});
                 event.preventDefault();
             } else if (!node.contains(document.activeElement)) {
                 return;
@@ -2019,7 +2097,12 @@
         dockSize.observe(toolbar.root);
         controller.signal.addEventListener('abort', () => dockSize.disconnect());
         addEventListener('scroll', placeModelMenu, {...options, passive: true, capture: true});
-        (rows.find(row => row.getAttribute('aria-checked') === 'true') ?? rows[0])?.focus({preventScroll: true});
+        const current = rows.find(row => row.getAttribute('aria-checked') === 'true') ?? rows[0];
+        current?.focus({preventScroll: true});
+        // Show the chosen language in its box, not the top of the list.
+        if (section && section.box.contains(current)) {
+            section.box.scrollTop = current.offsetTop - section.box.offsetTop - (section.box.clientHeight - current.offsetHeight) / 2;
+        }
         return 'shown';
     }
 
@@ -3778,6 +3861,20 @@
         }
     }
 
+    // A new source language: every kept translation was read in the old one. Drop them all (pages
+    // read ahead included) so the visible pages are translated again.
+    function forgetTranslations() {
+        if (!onPage() || !sessionOpen || capture) return 'stale';
+        clearBackground();
+        for (const states of [pageRegions, translatedSections, reviewedSections, automaticallyAttempted,
+            cancelledSections, pretranslationAttempted, pretranslationFailures, originalPages]) {
+            states.clear();
+        }
+        clearLayer();
+        syncCachedTranslations();
+        return 'forgotten';
+    }
+
     function suspendReader() {
         sessionOpen = false;
         clearBackground();
@@ -3811,7 +3908,7 @@
     const bridge = {
         document: scope, styleID, readerActionV5: readerAction, showReader, begin, pages, chunk,
         presentLocated, progress, completeTranslation, captureState, pretranslationActive, setMangaDexPages,
-        status, finish, suspendReader, dispose, showModelMenu, takeModelChoice, setTheme,
+        status, finish, suspendReader, dispose, showModelMenu, takeModelChoice, setTheme, forgetTranslations,
         autoTurnState: () => autoTranslate
     };
     window.__ymMangaDex = bridge;

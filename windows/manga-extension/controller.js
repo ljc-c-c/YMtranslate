@@ -144,7 +144,11 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
       if (!pretranslation) {
         // Some bubbles failed: say why (even when others were translated), so the user can fix it.
         if (failureMessage) status(failureMessage);
-        else if (translated) status(opts.labels.finished);
+        else if (translated) {
+          // Say which language the page was read as, so a wrong guess can be set in the OCR menu.
+          const language = opts.labels.finishedLanguage ? await request('pageLanguage').catch(() => '') : '';
+          status(language ? opts.labels.finishedLanguage.replace('{0}', language) : opts.labels.finished);
+        }
         else status(translationFailed && opts.labels.translationFailed ? opts.labels.translationFailed : opts.labels.noBubbles);
       }
     } catch (error) {
@@ -196,12 +200,16 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
         if (id) request('index', { chapter: id }).then(index => reader.setMangaDexPages(index)).catch(() => {});
       } else if (action === 'chooseModel') {
         const key = reader.takeModelChoice(menuAction?.token);
-        if (menuAction && key && key !== 'null') await request('choose', { action: menuAction.action, key });
+        const chosen = menuAction && key && key !== 'null' ? await request('choose', { action: menuAction.action, key }) : false;
         menuAction = undefined;
+        // A new source language: every kept translation was read in the old one. Drop them and
+        // translate the visible pages again.
+        if (chosen === 'language' && reader.forgetTranslations?.() === 'forgotten') opening = true;
       } else if (action === 'selectOCR' || action === 'selectTranslator') {
         menuAction = { action, token: newToken() };
         const items = await request('choices', { action });
-        if (reader === bridge()) reader.showModelMenu({ ...menuAction, items });
+        const words = preferences?.labels || {};
+        if (reader === bridge()) reader.showModelMenu({ ...menuAction, items, search: { placeholder: words.sourceSearch, empty: words.sourceSearchEmpty } });
       } else if (action === 'pretranslate' && !background) {
         background = translatePages(action).finally(() => { background = null; });
       } else if (!foreground && (opening || ['begin', 'auto', 'manual'].includes(action))) {

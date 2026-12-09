@@ -94,8 +94,18 @@ enum MangaTranslationPreferences {
     }
 
     static var sourceLanguage: Language {
-        Language(rawValue: defaults.string(forKey: PreferenceKey.fromLanguage) ?? "") ?? .auto
+        get { Language(rawValue: defaults.string(forKey: PreferenceKey.fromLanguage) ?? "") ?? .auto }
+        set { defaults.set(newValue.rawValue, forKey: PreferenceKey.fromLanguage) }
     }
+
+    /// Choices in the reader's OCR menu, after "detect automatically": the usual manga languages first,
+    /// then every other language (the reader lists them in a scrolling, searchable box).
+    static let sourceLanguageOptions: [Language] = {
+        let common: [Language] = [
+            .japanese, .english, .korean, .simplifiedChinese, .traditionalChinese, .french, .spanish, .russian,
+        ]
+        return common + Language.allCases.filter { $0 != .auto && !common.contains($0) }
+    }()
 
     static var targetLanguage: Language {
         Language(rawValue: defaults.string(forKey: PreferenceKey.toLanguage) ?? "") ?? .auto
