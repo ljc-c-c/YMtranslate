@@ -679,10 +679,6 @@
 "zh": "关闭漫画翻译",
 "en": "Close manga translation"
 },
-"mangadex.review.dock_auto_hide": {
-"zh": "移开自动隐藏",
-"en": "Auto-hide"
-},
 "mangadex.review.dock_drag_hint": {
 "zh": "拖动调整位置，贴近浏览器边缘松手可自动隐藏",
 "en": "Drag to move; drop near a browser edge to auto-hide"

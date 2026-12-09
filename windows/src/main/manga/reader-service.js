@@ -36,7 +36,6 @@ const labelKeys = {
   translating: 'mangadex.review.translating',
   draw: 'mangadex.review.draw',
   dockDragHint: 'mangadex.review.dock_drag_hint',
-  dockAutoHide: 'mangadex.review.dock_auto_hide',
   noImages: 'mangadex.translation.no_images',
   noBubbles: 'mangadex.translation.no_bubbles',
   translationFailed: 'mangadex.translation.service_failed',

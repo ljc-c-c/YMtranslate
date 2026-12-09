@@ -19,7 +19,6 @@
 "mangadex.review.adjust_region" = "调整识别框";
 "mangadex.review.cancel_translation" = "取消翻译";
 "mangadex.review.close" = "关闭漫画翻译";
-"mangadex.review.dock_auto_hide" = "移开自动隐藏";
 "mangadex.review.dock_drag_hint" = "拖动调整位置，贴近屏幕边缘松手可自动隐藏";
 "mangadex.review.dock_snap_hint" = "松手贴边隐藏";
 "mangadex.review.draw" = "可连续框选多个区域，画完后点「翻译选框」";

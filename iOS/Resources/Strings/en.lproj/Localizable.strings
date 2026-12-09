@@ -19,7 +19,6 @@
 "mangadex.review.adjust_region" = "Adjust OCR box";
 "mangadex.review.cancel_translation" = "Cancel translation";
 "mangadex.review.close" = "Close manga translation";
-"mangadex.review.dock_auto_hide" = "Auto-hide";
 "mangadex.review.dock_drag_hint" = "Drag to move; drop near a screen edge to auto-hide";
 "mangadex.review.dock_snap_hint" = "Release to hide at edge";
 "mangadex.review.draw" = "Drag around each area, then translate the boxes";

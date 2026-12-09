@@ -55,7 +55,6 @@ struct ReaderButton: Encodable {
     let draw = String(localized: "mangadex.review.draw")
     let dockDragHint = String(localized: "mangadex.review.dock_drag_hint")
     let dockSnapHint = String(localized: "mangadex.review.dock_snap_hint")
-    let dockAutoHide = String(localized: "mangadex.review.dock_auto_hide")
 }
 
 // MARK: - ReaderDocument

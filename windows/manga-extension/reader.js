@@ -3,7 +3,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v50';
+    const styleID = 'ym-reader-style-v51';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -436,26 +436,6 @@
 #ym-reader-tools .ym-drag-grip:hover::before, #ym-reader-tools[data-dragging="true"] .ym-drag-grip::before {
     background: #12121280; width: 44px;
 }
-#ym-reader-tools button.ym-dock-hide-hint {
-    display: none; position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
-    align-items: center; gap: 3px; height: 20px; padding: 0 7px; /* ui-standard: allow edge hint chip, not a button */
-    font: 700 11px/1 ui-rounded, system-ui, -apple-system, "PingFang SC", sans-serif; letter-spacing: 0;
-    color: #12121299; background: color-mix(in srgb, var(--ym-tone) 75%, transparent);
-    border: 1px solid #12121224; border-radius: 999px; box-shadow: none; cursor: pointer;
-    transition: color .14s ease, background-color .14s ease, border-color .14s ease;
-}
-#ym-reader-tools button.ym-dock-hide-hint:not(:disabled):hover {
-    color: var(--ym-ink); background: var(--ym-tone); border-color: var(--ym-ink);
-    transform: translateY(-50%); box-shadow: none;
-}
-#ym-reader-tools button.ym-dock-hide-hint:not(:disabled):active { transform: translateY(-50%); box-shadow: none; }
-#ym-reader-tools button.ym-dock-hide-hint svg {
-    width: 11px; height: 11px; stroke-width: 2.5; transition: transform .18s var(--ym-out);
-}
-#ym-reader-tools[data-edge] button.ym-dock-hide-hint { display: inline-flex; }
-#ym-reader-tools[data-edge="left"] button.ym-dock-hide-hint svg { transform: rotate(180deg); }
-#ym-reader-tools[data-edge="top"] button.ym-dock-hide-hint svg { transform: rotate(-90deg); }
-#ym-reader-tools[data-edge="bottom"] button.ym-dock-hide-hint svg { transform: rotate(90deg); }
 
 #ym-reader-tools > :not(.ym-edge-tab) { transition: opacity .16s ease; }
 
@@ -1153,19 +1133,6 @@
 #ym-reader-tools[data-theme="classic"][data-dragging="true"] .ym-drag-grip::before {
     background: var(--ym-c-grip-hover); width: 44px;
 }
-#ym-reader-tools[data-theme="classic"] button.ym-dock-hide-hint {
-    height: 20px; padding: 0 7px; border-radius: 999px; /* ui-standard: allow edge hint chip, not a button */
-    font: 500 11px/1 var(--ym-c-font); letter-spacing: 0;
-    color: var(--ym-c-secondary); background: var(--ym-c-card);
-    border: 1px solid var(--ym-c-control-border); box-shadow: none;
-}
-#ym-reader-tools[data-theme="classic"] button.ym-dock-hide-hint:not(:disabled):hover {
-    color: var(--ym-c-text); background: var(--ym-c-card-hover); border-color: var(--ym-c-control-border-hover);
-    transform: translateY(-50%); box-shadow: none;
-}
-#ym-reader-tools[data-theme="classic"] button.ym-dock-hide-hint:not(:disabled):active {
-    transform: translateY(-50%) scale(0.96); box-shadow: none;
-}
 #ym-reader-tools[data-theme="classic"] .ym-edge-tab { color: var(--ym-c-text); }
 #ym-reader-tools[data-theme="classic"] .ym-edge-dot { background: var(--ym-c-peek); opacity: 1; }
 #ym-reader-tools[data-theme="classic"][data-phase="working"] .ym-edge-dot {
@@ -1606,19 +1573,6 @@
         };
         const grip = document.createElement('div');
         grip.className = 'ym-drag-grip';
-        const dockHideHint = document.createElement('button');
-        dockHideHint.type = 'button';
-        dockHideHint.className = 'ym-dock-hide-hint';
-        const dockHideText = document.createElement('span');
-        dockHideHint.append(dockHideText, chevronSVG());
-        dockHideHint.addEventListener('click', event => {
-            if (!event.isTrusted || !dockPos || dockPos.edge === 'none') return;
-            event.stopPropagation();
-            dockHovered = false;
-            clearTimeout(dockHideTimer);
-            if (canDockAutoHide()) root.dataset.peek = 'hidden';
-        });
-        grip.append(dockHideHint);
         const edgeTab = document.createElement('div');
         edgeTab.className = 'ym-edge-tab';
         edgeTab.setAttribute('aria-hidden', 'true');
@@ -1692,7 +1646,7 @@
         });
         return {root, detail, message, count, meter, bar, primary, add, redo, fix, undo, cancel, close, autoTurn, autoTurnCaption,
             models, ocrModel, translationModel, ahead, aheadLabel, aheadCount, aheadTrack,
-            grip, dockHideText, icon: main.glyph, label: main.text, cancelLabel: cancelButton.text};
+            grip, icon: main.glyph, label: main.text, cancelLabel: cancelButton.text};
     }
 
     function loadDockPosition() {
@@ -2227,8 +2181,6 @@
         }
         const dragHint = labels.dockDragHint || '拖动调整位置，贴近浏览器边缘松手可自动隐藏';
         if (toolbar.grip.title !== dragHint) toolbar.grip.title = dragHint;
-        const autoHideText = labels.dockAutoHide || '移开自动隐藏';
-        if (toolbar.dockHideText.textContent !== autoHideText) toolbar.dockHideText.textContent = autoHideText;
         updateReaderButton();
         return true;
     }
