@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v44';
+    const styleID = 'ym-reader-style-v45';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -452,7 +452,6 @@
 #ym-reader-tools button.ym-dock-hide-hint svg {
     width: 11px; height: 11px; stroke-width: 2.5; transition: transform .18s var(--ym-out);
 }
-#ym-reader-tools[data-edge] .ym-drag-grip { min-height: 20px; justify-content: flex-start; padding-inline-start: 4px; }
 #ym-reader-tools[data-edge] button.ym-dock-hide-hint { display: inline-flex; }
 #ym-reader-tools[data-edge="left"] button.ym-dock-hide-hint svg { transform: rotate(180deg); }
 #ym-reader-tools[data-edge="top"] button.ym-dock-hide-hint svg { transform: rotate(-90deg); }
@@ -558,14 +557,14 @@
 
 #ym-reader-tools .ym-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
 #ym-reader-tools .ym-model-actions {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
-    padding-block-end: 7px; border-block-end: 1px solid var(--ym-tone);
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 6px;
+    align-items: center; padding-block-end: 7px; border-block-end: 1px solid var(--ym-tone);
 }
-#ym-reader-tools .ym-model-actions button {
+#ym-reader-tools .ym-model-actions button:not(.ym-secondary) {
     min-width: 0; height: auto; padding: 6px 7px; white-space: normal; line-height: 1.2;
     font-weight: 700; border-width: 1px; border-radius: 7px; box-shadow: none; /* ui-standard: allow model picker uses the input radius */
 }
-#ym-reader-tools .ym-model-actions button::after {
+#ym-reader-tools .ym-model-actions button:not(.ym-secondary)::after {
     content: ""; flex: none; width: 5px; height: 5px; margin-block-start: -2px;
     border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
 }
@@ -938,11 +937,11 @@
     overscroll-behavior: contain; scrollbar-width: thin;
 }
 .ym-model-menu .ym-menu-empty { padding: 8px 12px 8px 22px; font-size: 12px; color: #12121280; }
-#ym-reader-tools .ym-model-actions button[aria-expanded="true"] {
+#ym-reader-tools .ym-model-actions button:not(.ym-secondary)[aria-expanded="true"] {
     color: var(--ym-paper); background: var(--ym-ink); border-color: var(--ym-ink);
 }
-#ym-reader-tools .ym-model-actions button::after { transition: transform .25s var(--ym-spring); }
-#ym-reader-tools .ym-model-actions button[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+#ym-reader-tools .ym-model-actions button:not(.ym-secondary)::after { transition: transform .25s var(--ym-spring); }
+#ym-reader-tools .ym-model-actions button:not(.ym-secondary)[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
 
 @keyframes ym-menu-in { from { opacity: 0; transform: translateY(12px) scale(.9); } }
 @keyframes ym-menu-in-down { from { opacity: 0; transform: translateY(-12px) scale(.9); } }
@@ -1241,16 +1240,16 @@
 #ym-reader-tools[data-theme="classic"] .ym-model-actions {
     border-block-end: 1px solid var(--ym-c-divider);
 }
-#ym-reader-tools[data-theme="classic"] .ym-model-actions button {
+#ym-reader-tools[data-theme="classic"] .ym-model-actions button:not(.ym-secondary) {
     font-weight: 500; line-height: 1.25; border-width: 1px; border-radius: 7px; /* ui-standard: allow model picker uses the input radius */
     padding: 6px 8px; box-shadow: var(--ym-c-control-shadow);
 }
-#ym-reader-tools[data-theme="classic"] .ym-model-actions button::after {
+#ym-reader-tools[data-theme="classic"] .ym-model-actions button:not(.ym-secondary)::after {
     opacity: .6; border-width: 0 1.4px 1.4px 0;
     transition: transform .25s var(--ym-c-spring), opacity .14s ease;
 }
-#ym-reader-tools[data-theme="classic"] .ym-model-actions button:not(:disabled):hover::after,
-#ym-reader-tools[data-theme="classic"] .ym-model-actions button[aria-expanded="true"]::after {
+#ym-reader-tools[data-theme="classic"] .ym-model-actions button:not(.ym-secondary):not(:disabled):hover::after,
+#ym-reader-tools[data-theme="classic"] .ym-model-actions button:not(.ym-secondary)[aria-expanded="true"]::after {
     opacity: 1;
 }
 #ym-reader-tools[data-theme="classic"] .ym-auto-turn {
@@ -1370,8 +1369,8 @@
     color: var(--ym-c-danger); background: var(--ym-c-danger-soft);
     border-color: var(--ym-c-danger-border);
 }
-#ym-reader-tools[data-theme="classic"] .ym-model-actions button[aria-expanded="true"],
-#ym-reader-tools[data-theme="classic"] .ym-model-actions button[aria-expanded="true"]:not(:disabled):hover {
+#ym-reader-tools[data-theme="classic"] .ym-model-actions button:not(.ym-secondary)[aria-expanded="true"],
+#ym-reader-tools[data-theme="classic"] .ym-model-actions button:not(.ym-secondary)[aria-expanded="true"]:not(:disabled):hover {
     color: var(--ym-c-accent); background: var(--ym-c-accent-soft);
     border-color: var(--ym-c-working-border); box-shadow: none;
 }
@@ -1587,7 +1586,9 @@
         autoTurn.type = 'checkbox';
         const autoTurnCaption = document.createElement('span');
         autoTurnLabel.append(autoTurn, autoTurnCaption);
-        actions.append(autoTurnLabel, primary, fix, redo, add, undo, cancel, close);
+        // Fix and redo sit beside the model pickers, so the panel keeps its width.
+        models.append(fix, redo);
+        actions.append(autoTurnLabel, primary, add, undo, cancel, close);
         const ahead = document.createElement('div');
         ahead.className = 'ym-ahead';
         ahead.hidden = true;
