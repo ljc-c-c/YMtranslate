@@ -270,17 +270,23 @@ class WhiteRegions {
     // MOM AT"): a cut through its gap, where no other line crosses and whole lines stand on both sides.
     const joinedRow = () => {
       let found = null;
+      // A line ending a few pixels past the cut does not cross it.
+      const slack = lineHeight * 0.3;
       boxes.forEach((b, i) => {
         if (!row(i)) return;
         for (const [lo, hi] of runs[i]) {
           const x = (lo + hi) / 2;
-          if (boxes.some((o, j) => j !== i && o.x < x && maxX(o) > x)) continue;
-          const leftLines = boxes.filter((o) => maxX(o) <= x).length; const rightLines = boxes.filter((o) => o.x >= x).length;
+          if (boxes.some((o, j) => j !== i && o.x < x - slack && maxX(o) > x + slack)) continue;
+          const leftSide = boxes.filter((o) => maxX(o) <= x + slack); const rightSide = boxes.filter((o) => o.x >= x - slack);
           // Whole lines on both sides; or, when one side is a single line ("OH RIGHT,"), a row on two
           // baselines (taller than a line: two texts' rows offset) or a gap far wider than a word
           // space, with lines beside it.
-          const oneSided = (b.h >= lineHeight * 1.3 || hi - lo >= lineHeight * 1.2) && Math.max(leftLines, rightLines) >= 2;
-          if (!(leftLines >= 2 && rightLines >= 2) && !oneSided) continue;
+          const oneSided = (b.h >= lineHeight * 1.3 || hi - lo >= lineHeight * 0.85) && Math.max(leftSide.length, rightSide.length) >= 2;
+          if (!(leftSide.length >= 2 && rightSide.length >= 2) && !oneSided) continue;
+          // Each side a text of its own, a few letters wide.
+          const leftWidth = [...leftSide, R(b.x, b.y, lo - b.x, 1)].reduce((a, r) => union(a, r), null).w;
+          const rightWidth = [...rightSide, R(hi, b.y, maxX(b) - hi, 1)].reduce((a, r) => union(a, r), null).w;
+          if (leftWidth < lineHeight * 2.5 || rightWidth < lineHeight * 2.5) continue;
           if (hi - lo > (found?.score[2] ?? 0)) found = { x, score: [1, 1, hi - lo] };
         }
       });
@@ -297,18 +303,20 @@ class WhiteRegions {
     const cutHeights = boxes.filter((b) => b.x < cut && maxX(b) > cut && b.w > b.h).map((b) => b.h).sort((a, b) => a - b);
     const cutRows = cutHeights.filter((h) => h <= cutHeights[0] * 2);
     // (A joined row is as tall as the two rows it joins, offset: measure it by the line height.)
-    const rowHeight = cutRows.length && crossed ? cutRows[cutRows.length >> 1] : lineHeight;
+    const cutRow = cutRows.length ? cutRows[cutRows.length >> 1] : lineHeight;
+    const rowHeight = !crossed || cutRow >= lineHeight * 1.2 ? lineHeight : cutRow;
     // ...and open in every row it cuts well inside: centred lines can line their word spaces up in a
     // column, but one of them stays narrow. (A row the cut only trims near its end is no witness.)
-    const rowRuns = boxes.map((b, i) => (b.w > b.h && b.h <= rowHeight * 1.6 && cut - b.x >= lineHeight && maxX(b) - cut >= lineHeight ? runAt(i, cut) : null)).filter(Boolean).map(([lo, hi]) => hi - lo);
+    const rowRuns = boxes.map((b, i) => (b.w > b.h && b.h <= cutRow * 1.6 && cut - b.x >= lineHeight && maxX(b) - cut >= lineHeight ? runAt(i, cut) : null)).filter(Boolean).map(([lo, hi]) => hi - lo);
     if (widest < lineHeight * 0.6 || widest < rowHeight * 0.55 || (rowRuns.length ? Math.min(...rowRuns) : rowHeight) < rowHeight * 0.45) return null;
     // A cut that only trims rows near their ends takes first words off one text ("W- / BE / ON").
     if (!rowRuns.length && crossed) return null;
     const left = []; const right = [];
     for (let i = 0; i < boxes.length; i += 1) {
       const b = boxes[i];
-      if (maxX(b) <= cut) { left.push(b); continue; }
-      if (b.x >= cut) { right.push(b); continue; }
+      // (A line ending a few pixels past the cut is on its side.)
+      if (maxX(b) <= cut + lineHeight * 0.3) { left.push(b); continue; }
+      if (b.x >= cut - lineHeight * 0.3) { right.push(b); continue; }
       const run = runAt(i, cut) || (row(i) ? null : [cut, cut]);
       if (!run) return null;
       left.push(R(b.x, b.y, run[0] - b.x, b.h));
@@ -900,11 +908,11 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
         const mine = boxesInside(strips, blocks);
         const texts = mine.filter((b) => !mine.some((o) => o !== b && area(o) > area(b) && area(inter(o, b)) >= area(b) * 0.8));
         if (!seeds.length && share >= 0.3 && share < 0.8 && straddling && texts.length <= 1 && !detached) continue;
-        // White halos round a few letters of a caption outlined in white read as tiny balloons: a
-        // region with only a sliver of its text block, much smaller than it and holding no whole
-        // line, is no balloon; the block is read as a caption.
+        // White halos round some letters of a caption outlined in white read as small balloons: a
+        // region with under a third of its text block, and white smaller than half of it, is no
+        // balloon (one holds its block, and is larger); the block is read as a caption.
         const white = strips.reduce((a, st) => a + area(st), 0);
-        if (share < 0.15 && white < area(own) * 0.25 && !boxesInside(strips, refined || []).length) continue;
+        if (share < 0.3 && white < area(own) * 0.5) continue;
       }
       let captionCut = false;
       if (!seeds.length && pageLines && boxesInside(strips, blocks).length) {

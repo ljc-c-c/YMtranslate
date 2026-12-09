@@ -135,12 +135,11 @@ struct MangaBubbleDetector {
                         }
                     }
                     if seeds.isEmpty, share >= 0.3, share < 0.8, straddling, texts.count <= 1, !detached { return [] }
-                    // White halos round a few letters of a caption outlined in white read as tiny balloons: a
-                    // region with only a sliver of its text block, much smaller than it and holding no whole
-                    // line, is no balloon; the block is read as a caption.
+                    // White halos round some letters of a caption outlined in white read as small balloons: a
+                    // region with under a third of its text block, and white smaller than half of it, is no
+                    // balloon (one holds its block, and is larger); the block is read as a caption.
                     let white = strips.reduce(CGFloat.zero) { $0 + size($1) }
-                    if share < 0.15, white < size(block) * 0.25,
-                       boxesInside(strips: strips, boxes: refinedLines ?? []).isEmpty { return [] }
+                    if share < 0.3, white < size(block) * 0.5 { return [] }
                 }
                 var captionCut = false
                 if seeds.isEmpty, blocksInside > 0, let pageLines {
@@ -807,19 +806,38 @@ private struct WhiteRegions {
         // MOM AT"): a cut through its gap, where no other line crosses and whole lines stand on both sides.
         func joinedRow() -> (x: CGFloat, score: [CGFloat])? {
             var found: (x: CGFloat, score: [CGFloat])?
+            // A line ending a few pixels past the cut does not cross it.
+            let slack = lineHeight * 0.3
             for i in boxes.indices where row(i) {
                 for run in runs[i] {
                     let x = (run.lowerBound + run.upperBound) / 2
-                    let leftLines = boxes.filter { $0.maxX <= x }.count,
-                        rightLines = boxes.filter { $0.minX >= x }.count
+                    let leftSide = boxes.filter { $0.maxX <= x + slack },
+                        rightSide = boxes.filter { $0.minX >= x - slack }
                     let width = run.upperBound - run.lowerBound
                     // Whole lines on both sides; or, when one side is a single line ("OH RIGHT,"), a row on two
                     // baselines (taller than a line: two texts' rows offset) or a gap far wider than a word
                     // space, with lines beside it.
-                    let oneSided = (boxes[i].height >= lineHeight * 1.3 || width >= lineHeight * 1.2)
-                        && max(leftLines, rightLines) >= 2
-                    guard !boxes.indices.contains(where: { $0 != i && boxes[$0].minX < x && boxes[$0].maxX > x }),
-                          leftLines >= 2 && rightLines >= 2 || oneSided else { continue }
+                    let oneSided = (boxes[i].height >= lineHeight * 1.3 || width >= lineHeight * 0.85)
+                        && max(leftSide.count, rightSide.count) >= 2
+                    // Each side a text of its own, a few letters wide.
+                    let leftWidth = (leftSide + [CGRect(
+                        x: boxes[i].minX,
+                        y: boxes[i].minY,
+                        width: run.lowerBound - boxes[i].minX,
+                        height: 1
+                    )])
+                    .reduce(CGRect.null) { $0.union($1) }.width
+                    let rightWidth = (rightSide + [CGRect(
+                        x: run.upperBound,
+                        y: boxes[i].minY,
+                        width: boxes[i].maxX - run.upperBound,
+                        height: 1
+                    )])
+                    .reduce(CGRect.null) { $0.union($1) }.width
+                    guard !boxes.indices
+                        .contains(where: { $0 != i && boxes[$0].minX < x - slack && boxes[$0].maxX > x + slack }),
+                        leftSide.count >= 2 && rightSide.count >= 2 || oneSided,
+                        leftWidth >= lineHeight * 2.5, rightWidth >= lineHeight * 2.5 else { continue }
                     if width > (found?.score.last ?? 0) { found = (x, [1, 1, width]) }
                 }
             }
@@ -836,11 +854,12 @@ private struct WhiteRegions {
         let cutHeights = boxes.filter { $0.minX < cut && $0.maxX > cut && $0.width > $0.height }.map(\.height).sorted()
         let cutRows = cutHeights.filter { $0 <= (cutHeights.first ?? 0) * 2 }
         // (A joined row is as tall as the two rows it joins, offset: measure it by the line height.)
-        let rowHeight = cutRows.isEmpty || crossed == nil ? lineHeight : cutRows[cutRows.count / 2]
+        let cutRow = cutRows.isEmpty ? lineHeight : cutRows[cutRows.count / 2]
+        let rowHeight = crossed == nil || cutRow >= lineHeight * 1.2 ? lineHeight : cutRow
         // ...and open in every row it cuts well inside: centred lines can line their word spaces up in a
         // column, but one of them stays narrow. (A row the cut only trims near its end is no witness.)
         let rowRuns = boxes.indices.filter {
-            boxes[$0].width > boxes[$0].height && boxes[$0].height <= rowHeight * 1.6
+            boxes[$0].width > boxes[$0].height && boxes[$0].height <= cutRow * 1.6
                 && cut - boxes[$0].minX >= lineHeight && boxes[$0].maxX - cut >= lineHeight
         }
         .compactMap { i in runs[i].first { $0.contains(cut) } }.map { $0.upperBound - $0.lowerBound }
@@ -850,8 +869,9 @@ private struct WhiteRegions {
               !rowRuns.isEmpty || crossed == nil else { return nil }
         var left: [CGRect] = [], right: [CGRect] = []
         for (i, box) in boxes.enumerated() {
-            if box.maxX <= cut { left.append(box); continue }
-            if box.minX >= cut { right.append(box); continue }
+            // (A line ending a few pixels past the cut is on its side.)
+            if box.maxX <= cut + lineHeight * 0.3 { left.append(box); continue }
+            if box.minX >= cut - lineHeight * 0.3 { right.append(box); continue }
             guard let run = runs[i].first(where: { $0.contains(cut) }) ?? (row(i) ? nil : cut ... cut)
             else { return nil }
             left.append(CGRect(x: box.minX, y: box.minY, width: run.lowerBound - box.minX, height: box.height))
