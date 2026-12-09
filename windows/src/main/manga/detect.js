@@ -311,6 +311,17 @@ class WhiteRegions {
     if (widest < lineHeight * 0.6 || widest < rowHeight * 0.55 || (rowRuns.length ? Math.min(...rowRuns) : rowHeight) < rowHeight * 0.45) return null;
     // A cut that only trims rows near their ends takes first words off one text ("W- / BE / ON").
     if (!rowRuns.length && crossed) return null;
+    // Letters on the cut in rows no line covers (only a block does) are a line the detector missed,
+    // running across: tiny lettering's word spaces, lined up, pass for a gutter ("AGGRES- / SIVE GUYS").
+    const lines = boxes.filter((b) => b.w > b.h && b.h <= lineHeight * 1.6);
+    for (const block of boxes) {
+      if (!(block.x < cut && maxX(block) > cut) || lines.includes(block)) continue;
+      let inked = 0;
+      for (let y = Math.floor(block.y); y < block.y + block.h; y += 1) {
+        if (!lines.some((l) => l.y <= y && l.y + l.h > y) && this.inkShare(R(cut - 1, y, 3, 1)) > 0) inked += 1;
+      }
+      if (inked >= Math.max(2, lineHeight * 0.3)) return null;
+    }
     const left = []; const right = [];
     for (let i = 0; i < boxes.length; i += 1) {
       const b = boxes[i];
@@ -866,6 +877,16 @@ function seededSplit(strips, seeds, minShare = 0.12) {
 }
 
 // MangaBubbleDetector.bubbles
+// The translation's room stays near the lettering: the white around a caption box missed by the
+// segmentation can be a whole panel's ground, joining it to the balloons across the panel.
+function roomNear(layout, lettering) {
+  if (!lettering.length) return layout;
+  const core = lettering.reduce((a, r) => union(a, r), null);
+  const reach = Math.max(core.w, core.h) * 0.5;
+  const room = inter(layout, inset(core, -reach, -reach));
+  return isEmpty(room) ? layout : room;
+}
+
 async function bubbles(img, mask, lines, { splitConnected = false, detectLines } = {}) {
   let found = [];
   const W = img.width; const H = img.height;
@@ -1012,7 +1033,7 @@ async function bubbles(img, mask, lines, { splitConnected = false, detectLines }
       if (!ar) continue;
       const masks = letters.map((l) => raster.maskAround(l, label)).filter(Boolean).map((m) => raster.normalized(m));
       if (masks.length !== letters.length) continue;
-      const b = region(img, { area: raster.normalized(ar), masks });
+      const b = region(img, { area: raster.normalized(roomNear(ar, letters)), masks });
       if (b) found.push(b);
     }
   }

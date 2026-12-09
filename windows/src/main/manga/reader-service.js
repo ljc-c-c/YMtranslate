@@ -140,6 +140,12 @@ function createReaderService(store, t) {
     const [best] = [...weights.entries()].sort((a, b) => b[1] - a[1]);
     return best && best[1] >= least ? best[0] : null;
   }
+  const CJK = /[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/u;
+  function strayScript(text, page) {
+    if (!page || page === 'Japanese' || page === 'Korean' || page.includes('Chinese')) return false;
+    const found = String(text).match(/\p{L}/gu) || [];
+    return found.length >= 1 && found.length <= 3 && found.every((c) => CJK.test(c));
+  }
   const uiLanguage = () => (store.get('uiLanguage') === 'en' ? 'en' : 'zh');
 
   async function delivery(chapter) {
@@ -301,8 +307,14 @@ function createReaderService(store, t) {
   }
 
   async function translate({ text, lane }, signal) {
-    if (typeof text !== 'string' || !text.trim() || text.length > 5000) return '';
+    if (typeof text !== 'string' || text.length > 5000) return '';
+    // "(cid:12)": text the recognition model learned from PDF extractions, read off art or handwriting.
+    text = text.replace(/\(cid:\d*\)/g, '');
+    if (!/\p{L}/u.test(text)) return '';
     const m = store.get('manga');
+    // A few Chinese or Japanese characters alone on a page in another script are a sound effect or a
+    // piece of art read as text ("3333至" from a giant "HUUUH"), not a line to translate.
+    if (strayScript(text, m.sourceLanguage && m.sourceLanguage !== 'auto' ? m.sourceLanguage : pageLanguage(40))) return '';
     let from = m.sourceLanguage && m.sourceLanguage !== 'auto' ? m.sourceLanguage : 'auto';
     if (from === 'auto') {
       const n = letters(text);

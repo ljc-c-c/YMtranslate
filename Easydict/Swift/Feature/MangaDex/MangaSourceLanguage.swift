@@ -85,3 +85,35 @@ final class LanguageTally: @unchecked Sendable {
     private let lock = NSLock()
     private var counts: [Language: Int] = [:]
 }
+
+// MARK: - MangaOCRText
+
+/// Cleanup of a bubble's recognized text before it is translated.
+enum MangaOCRText {
+    // MARK: Internal
+
+    static func withoutArtifacts(_ text: String) -> String {
+        guard let artifact, text.contains("(cid:") else { return text }
+        return artifact.stringByReplacingMatches(
+            in: text, range: NSRange(text.startIndex..., in: text), withTemplate: ""
+        )
+    }
+
+    /// One to three letters, every one Chinese, Japanese or Korean, on a page that reads in another script.
+    static func isStrayScript(_ text: String, onPageIn page: Language?) -> Bool {
+        guard let page, page != .japanese, page != .korean, !page.rawValue.contains("Chinese") else { return false }
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        return (1 ... 3).contains(letters.count) && letters.allSatisfy { scalar in
+            switch scalar.value {
+            case 0x1100 ... 0x11FF, 0x3040 ... 0x30FF, 0x3130 ... 0x318F, 0x3400 ... 0x4DBF, 0x4E00 ... 0x9FFF,
+                 0xAC00 ... 0xD7AF, 0xF900 ... 0xFAFF: true
+            default: false
+            }
+        }
+    }
+
+    // MARK: Private
+
+    /// "(cid:12)": text a recognition model learned from PDF extractions, read off art or handwriting.
+    private static let artifact = try? NSRegularExpression(pattern: #"\(cid:\d*\)"#)
+}

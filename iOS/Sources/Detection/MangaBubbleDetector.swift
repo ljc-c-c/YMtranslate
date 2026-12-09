@@ -285,7 +285,12 @@ struct MangaBubbleDetector {
             guard let area = raster.textArea(in: label) else { return nil }
             let masks = letters.compactMap { raster.mask(around: $0, in: label) }.map(raster.normalized)
             guard masks.count == letters.count else { return nil }
-            return region(in: original, area: raster.normalized(area), masks: masks)
+            // The translation's room stays near the lettering: the white around a caption box missed by
+            // the segmentation can be a whole panel's ground, joining it to the balloons across the panel.
+            let core = letters.reduce(CGRect.null) { $0.union($1) }
+            let reach = max(core.width, core.height) * 0.5
+            let room = area.intersection(core.insetBy(dx: -reach, dy: -reach))
+            return region(in: original, area: raster.normalized(room.isNull ? area : room), masks: masks)
         }
         return bubbles.sorted { $0.textArea.midY < $1.textArea.midY }
     }
@@ -872,6 +877,16 @@ private struct WhiteRegions {
               (rowRuns.min() ?? rowHeight) >= rowHeight * 0.45,
               // A cut that only trims rows near their ends takes first words off one text ("W- / BE / ON").
               !rowRuns.isEmpty || crossed == nil else { return nil }
+        // Letters on the cut in rows no line covers (only a block does) are a line the detector missed,
+        // running across: tiny lettering's word spaces, lined up, pass for a gutter ("AGGRES- / SIVE GUYS").
+        let lines = boxes.filter { $0.width > $0.height && $0.height <= lineHeight * 1.6 }
+        for block in boxes where block.minX < cut && block.maxX > cut && !lines.contains(block) {
+            let inked = stride(from: block.minY.rounded(.down), to: block.maxY, by: 1).filter { y in
+                !lines.contains { $0.minY <= y && $0.maxY > y }
+                    && inkShare(CGRect(x: cut - 1, y: y, width: 3, height: 1)) > 0
+            }
+            if CGFloat(inked.count) >= max(2, lineHeight * 0.3) { return nil }
+        }
         var left: [CGRect] = [], right: [CGRect] = []
         for (i, box) in boxes.enumerated() {
             // (A line ending a few pixels past the cut is on its side.)

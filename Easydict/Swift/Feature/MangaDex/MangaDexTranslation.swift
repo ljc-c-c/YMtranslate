@@ -1083,8 +1083,12 @@ private struct TranslationSettings {
             result = try await recognize(fallbackCrop)
         }
         guard let result else { return nil }
-        var text = result.mergedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = MangaOCRText.withoutArtifacts(result.mergedText).trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.hasTranslatableText(text) else { return nil }
+        // A few Chinese or Japanese characters alone on a page in another script are a sound effect or a
+        // piece of art read as text ("3333至" from a giant "HUUUH"), not a line to translate.
+        if MangaOCRText
+            .isStrayScript(text, onPageIn: source == .auto ? languages.top(atLeast: 40) : source) { return nil }
         if region.kind == .heading {
             // A manga footer often puts the credited author's name beside the actual chapter title.
             if region.textArea.midY > 0.93, !isChapterHeading(text) { return nil }

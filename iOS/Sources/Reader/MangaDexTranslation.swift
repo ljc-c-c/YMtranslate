@@ -1073,8 +1073,11 @@ private struct TranslationSettings {
             result = try await recognize(fallbackCrop)
         }
         guard let result else { return nil }
-        var text = result.mergedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = Self.withoutOCRArtifacts(result.mergedText).trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.hasTranslatableText(text) else { return nil }
+        // A few Chinese or Japanese characters alone on a page in another script are a sound effect or a
+        // piece of art read as text ("3333至" from a giant "HUUUH"), not a line to translate.
+        if Self.isStrayScript(text, onPageIn: source == .auto ? languages.top(atLeast: 40) : source) { return nil }
         if region.kind == .heading {
             // A manga footer often puts the credited author's name beside the actual chapter title.
             if region.textArea.midY > 0.93, !isChapterHeading(text) { return nil }
@@ -1137,11 +1140,34 @@ private struct TranslationSettings {
 
     private static let numberedLine = try? NSRegularExpression(pattern: #"^[*#\s]*(\d{1,2})[*\s]*[.)．、:：]\s*(.*)$"#)
 
+    /// Returns false when OCR text contains only punctuation, symbols, ellipses, dashes, or digits.
+    /// "(cid:12)": text a recognition model learned from PDF extractions, read off art or handwriting.
+    private static let ocrArtifact = try? NSRegularExpression(pattern: #"\(cid:\d*\)"#)
+
     private let ocr: MangaOCRService
     private let source: Language
     private let target: Language
 
-    /// Returns false when OCR text contains only punctuation, symbols, ellipses, dashes, or digits.
+    private static func withoutOCRArtifacts(_ text: String) -> String {
+        guard let ocrArtifact, text.contains("(cid:") else { return text }
+        return ocrArtifact.stringByReplacingMatches(
+            in: text, range: NSRange(text.startIndex..., in: text), withTemplate: ""
+        )
+    }
+
+    /// One to three letters, every one Chinese, Japanese or Korean, on a page that reads in another script.
+    private static func isStrayScript(_ text: String, onPageIn page: Language?) -> Bool {
+        guard let page, page != .japanese, page != .korean, !page.rawValue.contains("Chinese") else { return false }
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        return (1 ... 3).contains(letters.count) && letters.allSatisfy { scalar in
+            switch scalar.value {
+            case 0x1100 ... 0x11FF, 0x3040 ... 0x30FF, 0x3130 ... 0x318F, 0x3400 ... 0x4DBF, 0x4E00 ... 0x9FFF,
+                 0xAC00 ... 0xD7AF, 0xF900 ... 0xFAFF: true
+            default: false
+            }
+        }
+    }
+
     private static func hasTranslatableText(_ text: String) -> Bool {
         text.unicodeScalars.contains { scalar in
             CharacterSet.letters.contains(scalar) && scalar.value != 0x30FC
