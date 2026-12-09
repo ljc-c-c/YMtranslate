@@ -7225,19 +7225,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not locate text on the current manga page."
+            "value": "Couldn't locate the text on this page. Try again, or draw boxes around the text to translate."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前漫画页的文字定位失败。"
+            "value": "这一页的文字定位失败。请重试，或手动框选要翻译的地方。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前漫畫頁的文字定位失敗。"
+            "value": "這一頁的文字定位失敗。請重試，或手動框選要翻譯的地方。"
           }
         },
         "es": {
@@ -7407,19 +7407,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No translated text could be displayed with the current manga settings."
+            "value": "No text to translate was found on this page. If a balloon was missed, draw a box around it and translate it."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前漫画设置下没有可显示的译文。"
+            "value": "这一页没有找到要翻译的文字。漏掉的气泡可以手动框选后翻译。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前的漫畫設定下沒有可顯示的譯文。"
+            "value": "這一頁沒有找到要翻譯的文字。漏掉的氣泡可以手動框選後翻譯。"
           }
         },
         "es": {
@@ -7475,19 +7475,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The selected OCR could not read the detected text regions."
+            "value": "Text areas were found, but none could be read. Try another mode in the “OCR Model” menu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已定位文字区域，当前 OCR 未能读出。"
+            "value": "找到了文字区域，但没能读出文字。可以在「OCR 模型」菜单里换一种识别方式再试。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已定位文字區域，目前的 OCR 無法辨識。"
+            "value": "找到了文字區域，但沒能讀出文字。可以在「OCR 模型」選單裡換一種辨識方式再試。"
           }
         },
         "es": {
@@ -7543,19 +7543,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The selected OCR service could not read the detected speech bubbles."
+            "value": "Balloons were found, but the OCR failed to read them. Try another mode in the “OCR Model” menu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已找到气泡，但当前 OCR 服务识别失败。"
+            "value": "找到了气泡，但识别失败。可以在「OCR 模型」菜单里换一种识别方式再试。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已找到對話框，但目前的 OCR 服務辨識失敗。"
+            "value": "找到了氣泡，但辨識失敗。可以在「OCR 模型」選單裡換一種辨識方式再試。"
           }
         },
         "es": {
@@ -7988,6 +7988,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "منتخب سروس متن کا ترجمہ نہیں کر سکی۔ YMtranslate کی مانگا ترجمے کی ترتیبات دیکھیں۔"
+          }
+        }
+      }
+    },
+    "mangadex.translation.service_failed_network": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach the translation service (offline or timed out). Check your network or proxy and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连不上翻译服务（网络中断或超时）。请检查网络或代理后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連不上翻譯服務（網路中斷或逾時）。請檢查網路或代理後重試。"
+          }
+        }
+      }
+    },
+    "mangadex.translation.service_failed_rate_limited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The translation service is rate limiting requests (429). Lower “Simultaneous translations” in Manga Translation settings, or try again later."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译服务提示请求太频繁（429）。请在「漫画翻译」设置里调低「同时翻译数量」，或稍后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯服務提示請求太頻繁（429）。請在「漫畫翻譯」設定中調低「同時翻譯數量」，或稍後再試。"
+          }
+        }
+      }
+    },
+    "mangadex.translation.service_failed_reason %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The translation service could not translate this text: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前翻译服务未能翻译漫画文字：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前的翻譯服務無法翻譯漫畫文字：%@"
+          }
+        }
+      }
+    },
+    "mangadex.translation.service_failed_rejected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The translation service refused the request: the API key is invalid or expired, or the quota is used up. Check the service's key and balance."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译服务拒绝了请求：API 密钥无效、已过期，或额度用完。请检查该服务的密钥和余额。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯服務拒絕了請求：API 金鑰無效、已過期，或額度用完。請檢查該服務的金鑰和餘額。"
           }
         }
       }

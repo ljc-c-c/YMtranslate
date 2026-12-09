@@ -7,10 +7,12 @@ import Foundation
 
 // MARK: - ReaderError
 
-enum ReaderError: LocalizedError {
+enum ReaderError: LocalizedError, Equatable {
     case wrongPage, browser, chromeJavaScriptDisabled, automationDenied, noImages, noTranslator,
          noBubbles, pageChanged, cancelled, service, bubbleDetectionFailed, noOCRText, ocrFailed, translationFailed,
          ocrUnavailable, translatorUnavailable, promptUnavailable, deepLRateLimited, sameLanguage
+    /// A translation request that kept failing, with what the user can do about it.
+    case translationRefused(String)
 
     // MARK: Internal
 
@@ -35,7 +37,58 @@ enum ReaderError: LocalizedError {
         case .promptUnavailable: String(localized: "mangadex.translation.prompt_unavailable")
         case .deepLRateLimited: String(localized: "service.deepl.error.rate_limited")
         case .sameLanguage: String(localized: "mangadex.translation.same_language")
+        case let .translationRefused(message): message
         }
+    }
+
+    /// Why a translation request failed, in words the user can act on: a rate limit, a refused key or
+    /// quota, no network; otherwise the service's own message.
+    static func translationFailure(_ error: Error) -> ReaderError {
+        let query = error as? QueryError
+        if query?.type == .missingSecretKey {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_rejected"))
+        }
+        let urlCodes: Set<URLError.Code> = [
+            .timedOut, .notConnectedToInternet, .networkConnectionLost, .cannotFindHost,
+            .cannotConnectToHost, .dnsLookupFailed, .secureConnectionFailed,
+        ]
+        if query?.type == .timeout || (error as? URLError).map({ urlCodes.contains($0.code) }) == true {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_network"))
+        }
+        let detail = [query?.message, query?.errorDataMessage, error.localizedDescription]
+            .compactMap { $0 }.joined(separator: " ")
+        let text = detail.lowercased()
+        let has = { (words: [String]) in words.contains { text.contains($0) } }
+        if has(["429", "rate limit", "rate_limit", "too many requests", "ratelimit"]) {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_rate_limited"))
+        }
+        if has([
+            "401",
+            "403",
+            "unauthorized",
+            "forbidden",
+            "invalid api key",
+            "invalid_api_key",
+            "incorrect api key",
+            "api key",
+            "quota",
+            "insufficient",
+            "balance",
+            "余额",
+            "额度",
+        ]) {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_rejected"))
+        }
+        if has(["timed out", "timeout", "offline", "network", "超时"]) {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_network"))
+        }
+        let reason = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !reason.isEmpty else { return .translationFailed }
+        let short = reason.count > 90 ? String(reason.prefix(90)) + "…" : reason
+        return .translationRefused(String(
+            format: String(localized: "mangadex.translation.service_failed_reason %@"),
+            short
+        ))
     }
 }
 

@@ -739,6 +739,9 @@ final class MangaDexTranslation {
             let notice: String
             if failure == .deepLRateLimited {
                 notice = ReaderError.deepLRateLimited.localizedDescription
+            } else if case let .translationRefused(reason)? = failure {
+                // Some bubbles failed: say why, so the user can fix it (a rate limit, a key, the network).
+                notice = String(localized: "mangadex.translation.partial") + " " + reason
             } else if failure != nil || display == "renderedPartial" {
                 notice = String(localized: "mangadex.translation.partial")
             } else {
@@ -825,7 +828,7 @@ final class MangaDexTranslation {
                                 throw CancellationError()
                             } catch {
                                 try Task.checkCancellation()
-                                result = .failure(error as? ReaderError ?? .translationFailed)
+                                result = .failure(error as? ReaderError ?? ReaderError.translationFailure(error))
                             }
                             timing.api.append(Self.milliseconds(since: started))
                             return .translatedBatch(items: unit, worker: worker, result: result)
@@ -841,7 +844,7 @@ final class MangaDexTranslation {
                                 throw CancellationError()
                             } catch {
                                 try Task.checkCancellation()
-                                result = .failure(error as? ReaderError ?? .translationFailed)
+                                result = .failure(error as? ReaderError ?? ReaderError.translationFailure(error))
                             }
                             timing.api.append(Self.milliseconds(since: started))
                             return .translated(index: index, worker: worker, result: result)
@@ -1129,7 +1132,7 @@ private struct TranslationSettings {
                 logInfo(
                     "MangaDex: \(slot.service.title) request failed (attempt \(attempt)): \(error.localizedDescription)"
                 )
-                guard attempt <= 2 else { throw ReaderError.translationFailed }
+                guard attempt <= 2 else { throw ReaderError.translationFailure(error) }
                 try await Task.sleep(for: .milliseconds(attempt == 1 ? 700 : 1800))
             }
         }
@@ -1172,10 +1175,12 @@ private struct TranslationSettings {
 
 // MARK: - ReaderError
 
-enum ReaderError: LocalizedError {
+enum ReaderError: LocalizedError, Equatable {
     case wrongPage, browser, chromeJavaScriptDisabled, automationDenied, noImages, noTranslator,
          noBubbles, pageChanged, cancelled, service, bubbleDetectionFailed, noOCRText, ocrFailed, translationFailed,
          ocrUnavailable, translatorUnavailable, promptUnavailable, deepLRateLimited
+    /// A translation request that kept failing, with what the user can do about it.
+    case translationRefused(String)
 
     // MARK: Internal
 
@@ -1199,7 +1204,48 @@ enum ReaderError: LocalizedError {
         case .translatorUnavailable: String(localized: "mangadex.translation.translator_unavailable")
         case .promptUnavailable: String(localized: "mangadex.translation.prompt_unavailable")
         case .deepLRateLimited: String(localized: "service.deepl.error.rate_limited")
+        case let .translationRefused(message): message
         }
+    }
+
+    /// Why a translation request failed, in words the user can act on: a rate limit, a refused key or
+    /// quota, no network; otherwise the service's own message.
+    static func translationFailure(_ error: Error) -> ReaderError {
+        let service = error as? TranslationServiceError
+        if case .missingKey? = service {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_rejected"))
+        }
+        let urlCodes: Set<URLError.Code> = [
+            .timedOut, .notConnectedToInternet, .networkConnectionLost, .cannotFindHost,
+            .cannotConnectToHost, .dnsLookupFailed, .secureConnectionFailed,
+        ]
+        if (error as? URLError).map({ urlCodes.contains($0.code) }) == true {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_network"))
+        }
+        if case let .http(code, _)? = service {
+            if code == 429 {
+                return .translationRefused(String(localized: "mangadex.translation.service_failed_rate_limited"))
+            }
+            if code == 401 || code == 402 || code == 403 {
+                return .translationRefused(String(localized: "mangadex.translation.service_failed_rejected"))
+            }
+        }
+        let detail = error.localizedDescription
+        let text = detail.lowercased()
+        let has = { (words: [String]) in words.contains { text.contains($0) } }
+        if has(["rate limit", "rate_limit", "too many requests"]) {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_rate_limited"))
+        }
+        if has(["invalid api key", "invalid_api_key", "incorrect api key", "quota", "insufficient", "余额", "额度"]) {
+            return .translationRefused(String(localized: "mangadex.translation.service_failed_rejected"))
+        }
+        let reason = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !reason.isEmpty else { return .translationFailed }
+        let short = reason.count > 90 ? String(reason.prefix(90)) + "…" : reason
+        return .translationRefused(String(
+            format: String(localized: "mangadex.translation.service_failed_reason %@"),
+            short
+        ))
     }
 }
 

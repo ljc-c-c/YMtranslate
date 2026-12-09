@@ -608,16 +608,16 @@
 "en": "Set up MangaDex translation in Chrome"
 },
 "mangadex.translation.bubble_detection_failed": {
-"zh": "当前漫画页的文字定位失败。",
-"en": "Could not locate text on the current manga page."
+"zh": "这一页的文字定位失败。请重试，或手动框选要翻译的地方。",
+"en": "Couldn't locate the text on this page. Try again, or draw boxes around the text to translate."
 },
 "mangadex.translation.no_ocr_text": {
-"zh": "已定位文字区域，当前 OCR 未能读出。",
-"en": "The selected OCR could not read the detected text regions."
+"zh": "找到了文字区域，但没能读出文字。可以在「OCR」菜单里换一种识别方式再试。",
+"en": "Text areas were found, but none could be read. Try another mode in the OCR menu."
 },
 "mangadex.translation.ocr_failed": {
-"zh": "已找到气泡，但当前 OCR 服务识别失败。",
-"en": "The selected OCR service could not read the detected speech bubbles."
+"zh": "找到了气泡，但识别失败。可以在「OCR」菜单里换一种识别方式再试。",
+"en": "Balloons were found, but the OCR failed to read them. Try another mode in the OCR menu."
 },
 "mangadex.translation.service_failed": {
 "zh": "当前翻译服务未能翻译漫画文字，请检查 YMtranslate 的漫画翻译设置。",
@@ -748,8 +748,8 @@
 "en": "Translate Manga on This Page"
 },
 "mangadex.translation.no_bubbles": {
-"zh": "当前漫画设置下没有可显示的译文。",
-"en": "No translated text could be displayed with the current manga settings."
+"zh": "这一页没有找到要翻译的文字。漏掉的气泡可以手动框选后翻译。",
+"en": "No text to translate was found on this page. If a balloon was missed, draw a box around it and translate it."
 },
 "mangadex.translation.no_images": {
 "zh": "无法读取当前漫画页。请等图片加载完成后再试。",

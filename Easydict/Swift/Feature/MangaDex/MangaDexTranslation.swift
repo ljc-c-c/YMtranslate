@@ -775,6 +775,9 @@ final class MangaDexTranslation: NSObject {
             let notice: String
             if failure == .deepLRateLimited {
                 notice = ReaderError.deepLRateLimited.localizedDescription
+            } else if case let .translationRefused(reason)? = failure {
+                // Some bubbles failed: say why, so the user can fix it (a rate limit, a key, the network).
+                notice = String(localized: "mangadex.translation.partial") + " " + reason
             } else if failure != nil || display == "renderedPartial" {
                 notice = String(localized: "mangadex.translation.partial")
             } else if let language = MangaSourceLanguage.chosen ?? settings.languages.top {
@@ -863,7 +866,7 @@ final class MangaDexTranslation: NSObject {
                                 throw CancellationError()
                             } catch {
                                 try Task.checkCancellation()
-                                result = .failure(error as? ReaderError ?? .translationFailed)
+                                result = .failure(error as? ReaderError ?? ReaderError.translationFailure(error))
                             }
                             timing.api.append(Self.milliseconds(since: started))
                             return .translatedBatch(items: unit, worker: worker, result: result)
@@ -879,7 +882,7 @@ final class MangaDexTranslation: NSObject {
                                 throw CancellationError()
                             } catch {
                                 try Task.checkCancellation()
-                                result = .failure(error as? ReaderError ?? .translationFailed)
+                                result = .failure(error as? ReaderError ?? ReaderError.translationFailure(error))
                             }
                             timing.api.append(Self.milliseconds(since: started))
                             return .translated(index: index, worker: worker, result: result)
@@ -1153,7 +1156,7 @@ private struct TranslationSettings {
                 logInfo(
                     "MangaDex: \(translator.name()) request failed (attempt \(attempt)): \(error.localizedDescription)"
                 )
-                guard attempt <= 2 else { throw ReaderError.translationFailed }
+                guard attempt <= 2 else { throw ReaderError.translationFailure(error) }
                 try await Task.sleep(for: .milliseconds(attempt == 1 ? 700 : 1800))
             }
         }

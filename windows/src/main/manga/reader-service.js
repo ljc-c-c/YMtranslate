@@ -251,6 +251,23 @@ function createReaderService(store, t) {
     }
   }
 
+  // Why a translation request failed, in words the user can act on: a rate limit, a refused key or
+  // quota, no network; otherwise the service's own message.
+  function failureMessage(error) {
+    const detail = String(error?.message || error || '').trim();
+    const text = detail.toLowerCase();
+    const has = (words) => words.some((w) => text.includes(w));
+    if (has(['429', 'rate limit', 'rate_limit', 'too many requests', 'ratelimit'])) return t(labelKeys.rateLimited);
+    if (has(['401', '403', 'unauthorized', 'forbidden', 'api key', 'invalid_api_key', 'quota', 'insufficient', 'balance', '余额', '额度'])) {
+      return t('win.manga.reader.rejected');
+    }
+    if (has(['timed out', 'timeout', 'etimedout', 'econnrefused', 'econnreset', 'enotfound', 'eai_again', 'network', 'fetch failed', 'offline', '超时'])) {
+      return t('win.manga.reader.network');
+    }
+    if (!detail) return t(labelKeys.translationFailed);
+    return t('win.manga.reader.failed_reason', detail.length > 90 ? `${detail.slice(0, 90)}…` : detail);
+  }
+
   async function translate({ text, lane }, signal) {
     if (typeof text !== 'string' || !text.trim() || text.length > 5000) return '';
     const m = store.get('manga');
@@ -266,10 +283,8 @@ function createReaderService(store, t) {
       const result = await services.translateOnce(scope, id, text, 'auto', store.get('firstLanguage'), signal);
       return (result.translation || '').trim();
     } catch (error) {
-      if (/^(?:DeepL )?HTTP 429\b/.test(error.message)) {
-        throw new Error(t(labelKeys.rateLimited));
-      }
-      throw error;
+      if (signal?.aborted) throw error;
+      throw new Error(failureMessage(error));
     }
   }
 

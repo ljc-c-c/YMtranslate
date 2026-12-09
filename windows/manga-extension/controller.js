@@ -102,7 +102,7 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
       let next = 0;
       let translated = 0;
       let translationFailed = false;
-      let rateLimited = false;
+      let failureMessage = '';
       const limit = Math.min(regions.length, opts.concurrency * (opts.secondary ? 2 : 1));
       function report(overlay) {
         reader.progress({
@@ -123,7 +123,8 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
           } catch (error) {
             pause = true;
             translationFailed = true;
-            rateLimited ||= Boolean(opts.labels.rateLimited && error.message.includes(opts.labels.rateLimited));
+            // The first reason, already in words the user can act on (rate limit, key, network).
+            failureMessage ||= error.message || '';
           }
           if (!active()) return;
           inFlight.delete(region.id);
@@ -141,7 +142,8 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
       if (!active()) return;
       if (translated) reader.completeTranslation(token);
       if (!pretranslation) {
-        if (rateLimited) status(opts.labels.rateLimited);
+        // Some bubbles failed: say why (even when others were translated), so the user can fix it.
+        if (failureMessage) status(failureMessage);
         else if (translated) status(opts.labels.finished);
         else status(translationFailed && opts.labels.translationFailed ? opts.labels.translationFailed : opts.labels.noBubbles);
       }
