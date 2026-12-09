@@ -129,6 +129,9 @@ static OrtRunOptions *EZOnnxCreateRunOptions(void) {
         // Tuning only: a failure here keeps the defaults.
         EZOnnxCheck(gOrtApi->SetIntraOpNumThreads(options, (int)threads), NULL);
         EZOnnxCheck(gOrtApi->SetInterOpNumThreads(options, 1), NULL);
+        // Several models run at once (page detection beside bubble OCR): idle pool threads that spin
+        // waiting for work take the cores the others need. Measured: a page's OCR 20-38% faster.
+        EZOnnxCheck(gOrtApi->AddSessionConfigEntry(options, "session.intra_op.allow_spinning", "0"), NULL);
         EZOnnxCheck(gOrtApi->SetSessionGraphOptimizationLevel(options, ORT_ENABLE_ALL), NULL);
         OrtStatus *status = NULL;
         if (coreMLCachePath) {

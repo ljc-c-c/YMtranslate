@@ -822,7 +822,7 @@ final class MangaDexTranslation: NSObject {
             var ocrInFlight = 0
             // Local OCR reads a few crops at once (about a third faster per page on Apple Silicon); an
             // online OCR service gets one request at a time, as before, to stay clear of rate limits.
-            let ocrSlots = settings.usesLocalOCR ? 3 : 1
+            let ocrSlots = settings.usesLocalOCR ? (ProcessInfo.processInfo.activeProcessorCount >= 8 ? 4 : 3) : 1
             let workerCount = available.count
             func progressMessage() -> String {
                 let inFlight = workerCount - available.count

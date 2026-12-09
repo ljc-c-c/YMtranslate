@@ -27,7 +27,11 @@ struct MangaBubbleDetector {
                 parent[root(lhs)] = root(rhs)
             }
         }
-        var groups = Dictionary(grouping: rows.indices, by: root).values.map { $0.map { rows[$0] } }
+        // In the order of their first line: a dictionary's order changes from launch to launch, and the
+        // merges below take the first pair that fits.
+        var groups = Dictionary(grouping: rows.indices, by: root).values
+            .sorted { $0[0] < $1[0] }
+            .map { $0.map { rows[$0] } }
         // Groups sharing a column belong together even across a gap (a skipped or missed line), unless
         // they are stacked apart.
         func apart(_ lhs: [CGRect], _ rhs: [CGRect], _ lhsBox: CGRect, _ rhsBox: CGRect) -> Bool {
@@ -770,7 +774,8 @@ private struct WhiteRegions {
 
     var width: CGFloat { CGFloat(columns) }
     var height: CGFloat { CGFloat(rows) }
-    var regionIDs: Dictionary<Int32, CGRect>.Keys { regions.keys }
+    /// Every white region's label, in a fixed order (a dictionary's own order changes between launches).
+    var regionIDs: [Int32] { regions.keys.sorted() }
 
     /// Two texts side by side whose rows the line detector joined into one box (a caption beside a
     /// balloon, two joined balloons): cut the boxes at the gutter between them, an x where every box
