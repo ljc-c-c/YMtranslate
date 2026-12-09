@@ -88,9 +88,65 @@ final class LocalOCREngine {
         let missed = lines.isEmpty || Self
             .unreadRun(ink, lines.map(\.box)) >= (heights.isEmpty ? 0 : heights[heights.count / 2]) * 0.4
         guard missed else { return lines.map(\.text) }
-        let second = try readLines(in: work, ratio: full, detector: detector, session: session, characters: characters)
-        let better = lines.isEmpty || Self.coveredRows(ink, second.map(\.box)) > Self.coveredRows(ink, lines.map(\.box))
-        return (better ? second : lines).map(\.text)
+        if lines.isEmpty {
+            let second = try readLines(
+                in: work,
+                ratio: full,
+                detector: detector,
+                session: session,
+                characters: characters
+            )
+            return second.map(\.text)
+        }
+        // Read again only the rows of ink no line covers, at the 960 px scale, and add what they hold
+        // to the lines already read: re-reading the whole crop cost as much again for one line.
+        let lineHeight = heights[heights.count / 2]
+        let pad = Int((lineHeight * 0.6).rounded())
+        var fresh: [(text: String, box: CGRect)] = []
+        // Padded runs that touch are one band, read once.
+        var bands: [(top: Int, bottom: Int)] = []
+        for run in Self.unreadRuns(ink, lines.map(\.box), least: lineHeight * 0.4) {
+            let top = max(0, run.lowerBound - pad), bottom = min(work.height, run.upperBound + pad)
+            if let last = bands.last, top <= last.bottom {
+                bands[bands.count - 1].bottom = max(last.bottom, bottom)
+            } else {
+                bands.append((top, bottom))
+            }
+        }
+        for (top, bottom) in bands {
+            guard bottom > top, let band = work.cropping(to: CGRect(
+                x: 0,
+                y: top,
+                width: work.width,
+                height: bottom - top
+            ))
+            else { continue }
+            let found = try readLines(
+                in: band, ratio: full, detector: detector, session: session, characters: characters, wholeIfNone: false
+            )
+            fresh += found.map { ($0.text, $0.box.offsetBy(dx: 0, dy: CGFloat(top))) }
+        }
+        // A band reaches into the lines read beside it: keep only lines on rows not read yet (and of two
+        // band lines on the same rows, the taller, more complete one).
+        let overlaps = { (lhs: CGRect, rhs: CGRect) in
+            min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY) >= min(lhs.height, rhs.height) * 0.5
+        }
+        var kept: [(text: String, box: CGRect)] = []
+        for line in fresh.sorted(by: { $0.box.height > $1.box.height })
+            where !lines.contains(where: { overlaps($0.box, line.box) }) && !kept.contains(where: { overlaps(
+                $0.box,
+                line.box
+            ) }) {
+            kept.append(line)
+        }
+        fresh = kept
+        guard !fresh.isEmpty else { return lines.map(\.text) }
+        var merged = lines
+        for line in fresh.sorted(by: { $0.box.midY < $1.box.midY }) {
+            merged.insert(line, at: merged.firstIndex { $0.box.midY > line.box.midY } ?? merged.endIndex)
+        }
+        let better = Self.coveredRows(ink, merged.map(\.box)) > Self.coveredRows(ink, lines.map(\.box))
+        return (better ? merged : lines).map(\.text)
     }
 
     // MARK: Private
@@ -107,6 +163,21 @@ final class LocalOCREngine {
     private var cachedGeneralSession: EZOnnxSession?
     private var cachedGeneralDetector: EZOnnxSession?
     private var cachedGeneralCharacters: [String]?
+
+    /// Runs of ink rows no read line covers, at least `least` rows tall.
+    private static func unreadRuns(_ rows: [Bool], _ boxes: [CGRect], least: CGFloat) -> [Range<Int>] {
+        let mark = covered(rows, boxes)
+        var runs: [Range<Int>] = [], start: Int?
+        for row in 0 ... rows.count {
+            let unread = row < rows.count && rows[row] && !mark[row]
+            if unread, start == nil { start = row }
+            if !unread, let begin = start {
+                if CGFloat(row - begin) >= least { runs.append(begin ..< row) }
+                start = nil
+            }
+        }
+        return runs
+    }
 
     /// Rows of the image holding dark (lettering) pixels, between columns `from` and `to`.
     private static func inkRows(_ image: CGImage, from: Int = 0, to: Int = .max) -> [Bool] {
@@ -541,12 +612,15 @@ final class LocalOCREngine {
         ratio: Double,
         detector: EZOnnxSession,
         session: EZOnnxSession,
-        characters: [String]
+        characters: [String],
+        wholeIfNone: Bool = true
     ) throws
         -> [(text: String, box: CGRect)] {
         let bounds = CGRect(x: 0, y: 0, width: work.width, height: work.height)
         var boxes = try Self.textLineRects(in: work, ratio: ratio, detector: detector)
-        if boxes.isEmpty { boxes = [bounds] }
+        // The whole image as one line when the detector finds none; not for a band re-read, where
+        // that line would be pieces of the lines read above and below.
+        if boxes.isEmpty, wholeIfNone { boxes = [bounds] }
         var lines: [(text: String, box: CGRect)] = []
         let rowHeights = boxes.filter { $0.height <= $0.width * 1.5 }.map(\.height).sorted()
         let lineHeight = rowHeights.count >= 2 ? rowHeights[rowHeights.count / 2] : 0

@@ -347,9 +347,40 @@ async function recognize(img) {
       ? inkRows(img, Math.min(...lines.map((l) => l.x)), Math.max(...lines.map((l) => l.x + l.w)))
       : inkRows(img);
     const missed = !lines.length || unreadRun(ink, lines) >= median(lines.map((l) => l.h)) * 0.4;
-    if (missed) {
-      const second = await readLines(det, rec, work, full, margin);
-      if (!lines.length || coveredRows(ink, second) > coveredRows(ink, lines)) lines = second;
+    if (missed && !lines.length) {
+      lines = await readLines(det, rec, work, full, margin);
+    } else if (missed) {
+      // Read again only the rows of ink no line covers, at the 960 px scale, and add what they hold
+      // to the lines already read: re-reading the whole crop cost as much again for one line.
+      const lineHeight = median(lines.map((l) => l.h));
+      const padRows = Math.round(lineHeight * 0.6);
+      let fresh = [];
+      // Padded runs that touch are one band, read once.
+      const bands = [];
+      for (const [from, to] of unreadRuns(ink, lines, lineHeight * 0.4)) {
+        const top = Math.max(0, from + margin - padRows); const bottom = Math.min(work.height, to + margin + padRows);
+        const last = bands[bands.length - 1];
+        if (last && top <= last[1]) last[1] = Math.max(last[1], bottom); else bands.push([top, bottom]);
+      }
+      for (const [top, bottom] of bands) {
+        if (bottom <= top) continue;
+        const found = await readLines(det, rec, crop(work, 0, top, work.width, bottom - top), full, margin, false);
+        fresh.push(...found.map((l) => ({ ...l, y: l.y + top })));
+      }
+      // A band reaches into the lines read beside it: keep only lines on rows not read yet.
+      // (and of two band lines on the same rows, the taller, more complete one).
+      const overlaps = (a, b) => Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) >= Math.min(a.h, b.h) * 0.5;
+      const kept = [];
+      for (const f of fresh.sort((a, b) => b.h - a.h)) if (!lines.some((l) => overlaps(l, f)) && !kept.some((k) => overlaps(k, f))) kept.push(f);
+      fresh = kept;
+      if (fresh.length) {
+        const merged = [...lines];
+        for (const f of fresh.sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2))) {
+          const at = merged.findIndex((l) => l.y + l.h / 2 > f.y + f.h / 2);
+          merged.splice(at < 0 ? merged.length : at, 0, f);
+        }
+        if (coveredRows(ink, merged) > coveredRows(ink, lines)) lines = merged;
+      }
     }
   }
   return finishLines(lines, img);
@@ -384,6 +415,18 @@ function coveredRows(rows, lines) {
   return n;
 }
 
+// Runs of ink rows no read line covers, at least `least` rows tall: [from, to) pairs.
+function unreadRuns(rows, lines, least) {
+  const mark = covered(rows, lines);
+  const runs = []; let start = -1;
+  for (let y = 0; y <= rows.length; y += 1) {
+    const unread = y < rows.length && rows[y] && !mark[y];
+    if (unread && start < 0) start = y;
+    if (!unread && start >= 0) { if (y - start >= least) runs.push([start, y]); start = -1; }
+  }
+  return runs;
+}
+
 // The tallest run of ink rows no read line covers.
 function unreadRun(rows, lines) {
   const mark = covered(rows, lines);
@@ -404,9 +447,11 @@ function median(values) {
 // English words of one or two letters, as lettering reads them alone on a line or beside a gap.
 const SHORT_WORDS = new Set('I A AH AM AN AS AT BE BY DO EH GO HA HE HI HM IF IN IS IT ME MY NO OF OH OK ON OR SO TO UH UM UP US WE YA YO'.split(' '));
 
-async function readLines(det, rec, work, ratio, margin) {
+// `whole`: read the whole image as one line when the detector finds none (not for a band re-read,
+// where that line would be pieces of the lines read above and below).
+async function readLines(det, rec, work, ratio, margin, whole = true) {
   let boxes = mergeLines(await detect(det, work, ratio));
-  if (!boxes.length) boxes = [{ x: 0, y: 0, w: work.width, h: work.height }];
+  if (!boxes.length && whole) boxes = [{ x: 0, y: 0, w: work.width, h: work.height }];
   const rowHeights = boxes.filter((l) => l.h <= l.w * 1.5).map((l) => l.h).sort((a, b) => a - b);
   const rowHeight = rowHeights.length >= 2 ? rowHeights[rowHeights.length >> 1] : 0;
   const lines = [];
