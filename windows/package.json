@@ -1,7 +1,7 @@
 {
   "name": "ymtranslate-windows",
   "productName": "YMtranslate",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "description": "YMtranslate for Windows — dictionary, translation, selection translation and OCR (a modified Easydict, GPL-3.0)",
   "main": "src/main/main.js",
   "license": "GPL-3.0",

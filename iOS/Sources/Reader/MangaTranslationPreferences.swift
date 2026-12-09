@@ -47,6 +47,15 @@ enum MangaTranslationPreferences {
     static let concurrencyChoices = 1 ... 20
     static let pretranslationChoices = 1 ... 10
 
+    /// Choices in the reader's OCR menu, after "detect automatically": the usual manga languages first,
+    /// then every other language (the reader lists them in a scrolling, searchable box).
+    static let sourceLanguageOptions: [Language] = {
+        let common: [Language] = [
+            .japanese, .english, .korean, .simplifiedChinese, .traditionalChinese, .french, .spanish, .russian,
+        ]
+        return common + Language.allCases.filter { $0 != .auto && !common.contains($0) }
+    }()
+
     static var defaults: UserDefaults { .standard }
 
     // MARK: Values
@@ -97,15 +106,6 @@ enum MangaTranslationPreferences {
         get { Language(rawValue: defaults.string(forKey: PreferenceKey.fromLanguage) ?? "") ?? .auto }
         set { defaults.set(newValue.rawValue, forKey: PreferenceKey.fromLanguage) }
     }
-
-    /// Choices in the reader's OCR menu, after "detect automatically": the usual manga languages first,
-    /// then every other language (the reader lists them in a scrolling, searchable box).
-    static let sourceLanguageOptions: [Language] = {
-        let common: [Language] = [
-            .japanese, .english, .korean, .simplifiedChinese, .traditionalChinese, .french, .spanish, .russian,
-        ]
-        return common + Language.allCases.filter { $0 != .auto && !common.contains($0) }
-    }()
 
     static var targetLanguage: Language {
         Language(rawValue: defaults.string(forKey: PreferenceKey.toLanguage) ?? "") ?? .auto

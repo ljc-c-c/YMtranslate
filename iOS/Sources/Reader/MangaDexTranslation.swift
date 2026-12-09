@@ -489,7 +489,13 @@ final class MangaDexTranslation {
                 String(format: String(localized: "mangadex.translation.source_auto_detected %@"), $0.displayName)
             } ?? String(localized: "mangadex.translation.source_auto")
             for language in [Language.auto] + MangaTranslationPreferences.sourceLanguageOptions {
-                add(language == .auto ? auto : language.displayName, .language(language.rawValue), chosen == language, true, false)
+                add(
+                    language == .auto ? auto : language.displayName,
+                    .language(language.rawValue),
+                    chosen == language,
+                    true,
+                    false
+                )
                 items[items.count - 1].section = "language"
                 items[items.count - 1].search = language == .auto ? "auto 自动" : language.searchTerms
             }
@@ -757,7 +763,8 @@ final class MangaDexTranslation {
             "MangaDex timing: \(quiet ? "background" : "visible") \(regions.count) regions in \(Self.milliseconds(since: started)) ms with \(settings.translators.count) slots; \(timing.summary)"
         )
         let failure = batch.failure
-        if MangaTranslationPreferences.sourceLanguage == .auto, let top = settings.languages.top { detectedLanguage = top }
+        if MangaTranslationPreferences.sourceLanguage == .auto,
+           let top = settings.languages.top { detectedLanguage = top }
         guard batch.translatedCount > 0 else { throw failure ?? .noBubbles }
         try Task.checkCancellation()
         let display = try await tab.call("completeTranslation", token)
@@ -1018,6 +1025,9 @@ private struct TranslationSettings {
 
     let translators: [TranslationSlot]
 
+    /// The languages this run read its bubbles as.
+    let languages: LanguageTally
+
     var usesLocalOCR: Bool {
         ocr.usesLocalModel
     }
@@ -1128,8 +1138,6 @@ private struct TranslationSettings {
     private static let numberedLine = try? NSRegularExpression(pattern: #"^[*#\s]*(\d{1,2})[*\s]*[.)．、:：]\s*(.*)$"#)
 
     private let ocr: MangaOCRService
-    /// The languages this run read its bubbles as.
-    let languages: LanguageTally
     private let source: Language
     private let target: Language
 
