@@ -803,7 +803,30 @@ private struct WhiteRegions {
             }
             return best
         }
-        let best = pick { _ in true } ?? pick(row)
+        // One row joining two columns (staggered texts in one balloon: "I DON'T / REMEMBER LUCKY. /
+        // MOM AT"): a cut through its gap, where no other line crosses and whole lines stand on both sides.
+        func joinedRow() -> (x: CGFloat, score: [CGFloat])? {
+            var found: (x: CGFloat, score: [CGFloat])?
+            for i in boxes.indices where row(i) {
+                for run in runs[i] {
+                    let x = (run.lowerBound + run.upperBound) / 2
+                    let leftLines = boxes.filter { $0.maxX <= x }.count,
+                        rightLines = boxes.filter { $0.minX >= x }.count
+                    let width = run.upperBound - run.lowerBound
+                    // Whole lines on both sides; or, when one side is a single line ("OH RIGHT,"), a row on two
+                    // baselines (taller than a line: two texts' rows offset) or a gap far wider than a word
+                    // space, with lines beside it.
+                    let oneSided = (boxes[i].height >= lineHeight * 1.3 || width >= lineHeight * 1.2)
+                        && max(leftLines, rightLines) >= 2
+                    guard !boxes.indices.contains(where: { $0 != i && boxes[$0].minX < x && boxes[$0].maxX > x }),
+                          leftLines >= 2 && rightLines >= 2 || oneSided else { continue }
+                    if width > (found?.score.last ?? 0) { found = (x, [1, 1, width]) }
+                }
+            }
+            return found
+        }
+        let crossed = pick { _ in true } ?? pick(row)
+        let best = crossed ?? joinedRow()
         guard let cut = best?.x else { return nil }
         // A real gutter opens wide somewhere; aligned word spaces stay narrow...
         let widest = boxes.indices.compactMap { i in runs[i].first { $0.contains(cut) } }
@@ -812,15 +835,19 @@ private struct WhiteRegions {
         // balloon stay under half a line, while lineHeight can be small from a neighbour's tiny lettering.
         let cutHeights = boxes.filter { $0.minX < cut && $0.maxX > cut && $0.width > $0.height }.map(\.height).sorted()
         let cutRows = cutHeights.filter { $0 <= (cutHeights.first ?? 0) * 2 }
-        let rowHeight = cutRows.isEmpty ? lineHeight : cutRows[cutRows.count / 2]
+        // (A joined row is as tall as the two rows it joins, offset: measure it by the line height.)
+        let rowHeight = cutRows.isEmpty || crossed == nil ? lineHeight : cutRows[cutRows.count / 2]
         // ...and open in every row it cuts well inside: centred lines can line their word spaces up in a
         // column, but one of them stays narrow. (A row the cut only trims near its end is no witness.)
         let rowRuns = boxes.indices.filter {
-            row($0) && cut - boxes[$0].minX >= lineHeight && boxes[$0].maxX - cut >= lineHeight
+            boxes[$0].width > boxes[$0].height && boxes[$0].height <= rowHeight * 1.6
+                && cut - boxes[$0].minX >= lineHeight && boxes[$0].maxX - cut >= lineHeight
         }
         .compactMap { i in runs[i].first { $0.contains(cut) } }.map { $0.upperBound - $0.lowerBound }
         guard widest >= lineHeight * 0.6, widest >= rowHeight * 0.55,
-              (rowRuns.min() ?? rowHeight) >= rowHeight * 0.45 else { return nil }
+              (rowRuns.min() ?? rowHeight) >= rowHeight * 0.45,
+              // A cut that only trims rows near their ends takes first words off one text ("W- / BE / ON").
+              !rowRuns.isEmpty || crossed == nil else { return nil }
         var left: [CGRect] = [], right: [CGRect] = []
         for (i, box) in boxes.enumerated() {
             if box.maxX <= cut { left.append(box); continue }
@@ -830,7 +857,8 @@ private struct WhiteRegions {
             left.append(CGRect(x: box.minX, y: box.minY, width: run.lowerBound - box.minX, height: box.height))
             right.append(CGRect(x: run.upperBound, y: box.minY, width: box.maxX - run.upperBound, height: box.height))
         }
-        let wide = { (side: [CGRect]) in side.reduce(CGRect.null) { $0.union($1) }.width >= lineHeight * 1.2 }
+        // Each side a text of its own, a few letters wide: not just first words aligned down one text.
+        let wide = { (side: [CGRect]) in side.reduce(CGRect.null) { $0.union($1) }.width >= lineHeight * 2.5 }
         guard wide(left), wide(right) else { return nil }
         return [left, right]
     }

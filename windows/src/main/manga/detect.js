@@ -266,7 +266,28 @@ class WhiteRegions {
       }
       return found;
     };
-    const best = pick(() => true) || pick(row);
+    // One row joining two columns (staggered texts in one balloon: "I DON'T / REMEMBER LUCKY. /
+    // MOM AT"): a cut through its gap, where no other line crosses and whole lines stand on both sides.
+    const joinedRow = () => {
+      let found = null;
+      boxes.forEach((b, i) => {
+        if (!row(i)) return;
+        for (const [lo, hi] of runs[i]) {
+          const x = (lo + hi) / 2;
+          if (boxes.some((o, j) => j !== i && o.x < x && maxX(o) > x)) continue;
+          const leftLines = boxes.filter((o) => maxX(o) <= x).length; const rightLines = boxes.filter((o) => o.x >= x).length;
+          // Whole lines on both sides; or, when one side is a single line ("OH RIGHT,"), a row on two
+          // baselines (taller than a line: two texts' rows offset) or a gap far wider than a word
+          // space, with lines beside it.
+          const oneSided = (b.h >= lineHeight * 1.3 || hi - lo >= lineHeight * 1.2) && Math.max(leftLines, rightLines) >= 2;
+          if (!(leftLines >= 2 && rightLines >= 2) && !oneSided) continue;
+          if (hi - lo > (found?.score[2] ?? 0)) found = { x, score: [1, 1, hi - lo] };
+        }
+      });
+      return found;
+    };
+    const crossed = pick(() => true) || pick(row);
+    const best = crossed || joinedRow();
     if (!best) return null;
     const cut = best.x;
     // A real gutter opens wide somewhere; aligned word spaces stay narrow...
@@ -275,11 +296,14 @@ class WhiteRegions {
     // balloon stay under half a line, while lineHeight can be small from a neighbour's tiny lettering.
     const cutHeights = boxes.filter((b) => b.x < cut && maxX(b) > cut && b.w > b.h).map((b) => b.h).sort((a, b) => a - b);
     const cutRows = cutHeights.filter((h) => h <= cutHeights[0] * 2);
-    const rowHeight = cutRows.length ? cutRows[cutRows.length >> 1] : lineHeight;
+    // (A joined row is as tall as the two rows it joins, offset: measure it by the line height.)
+    const rowHeight = cutRows.length && crossed ? cutRows[cutRows.length >> 1] : lineHeight;
     // ...and open in every row it cuts well inside: centred lines can line their word spaces up in a
     // column, but one of them stays narrow. (A row the cut only trims near its end is no witness.)
-    const rowRuns = boxes.map((b, i) => (row(i) && cut - b.x >= lineHeight && maxX(b) - cut >= lineHeight ? runAt(i, cut) : null)).filter(Boolean).map(([lo, hi]) => hi - lo);
+    const rowRuns = boxes.map((b, i) => (b.w > b.h && b.h <= rowHeight * 1.6 && cut - b.x >= lineHeight && maxX(b) - cut >= lineHeight ? runAt(i, cut) : null)).filter(Boolean).map(([lo, hi]) => hi - lo);
     if (widest < lineHeight * 0.6 || widest < rowHeight * 0.55 || (rowRuns.length ? Math.min(...rowRuns) : rowHeight) < rowHeight * 0.45) return null;
+    // A cut that only trims rows near their ends takes first words off one text ("W- / BE / ON").
+    if (!rowRuns.length && crossed) return null;
     const left = []; const right = [];
     for (let i = 0; i < boxes.length; i += 1) {
       const b = boxes[i];
@@ -290,7 +314,8 @@ class WhiteRegions {
       left.push(R(b.x, b.y, run[0] - b.x, b.h));
       right.push(R(run[1], b.y, maxX(b) - run[1], b.h));
     }
-    const wide = (side) => side.reduce((a, b) => union(a, b), null).w >= lineHeight * 1.2;
+    // Each side a text of its own, a few letters wide: not just first words aligned down one text.
+    const wide = (side) => side.reduce((a, b) => union(a, b), null).w >= lineHeight * 2.5;
     return wide(left) && wide(right) ? [left, right] : null;
   }
 
