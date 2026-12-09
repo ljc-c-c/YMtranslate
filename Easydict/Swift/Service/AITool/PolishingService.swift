@@ -8,8 +8,6 @@
 
 import Foundation
 
-// swiftlint:disable line_length
-
 @objc(EZPolishingService)
 class PolishingService: AIToolService {
     // MARK: Public
@@ -37,5 +35,3 @@ class PolishingService: AIToolService {
         )
     }
 }
-
-// swiftlint:enable line_length

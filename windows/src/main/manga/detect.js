@@ -580,11 +580,6 @@ function splitBubble(strips, blocks, lines = []) {
 // region. Group the text blocks inside it (blocks closer than a small gap belong together), then
 // give every interior pixel to the nearest group, so the boundary runs through the neck between
 // the balloons even when no straight cut separates their text.
-function rectGap(a, b) {
-  const dx = Math.max(0, Math.max(a.x, b.x) - Math.min(maxX(a), maxX(b)));
-  const dy = Math.max(0, Math.max(a.y, b.y) - Math.min(maxY(a), maxY(b)));
-  return Math.hypot(dx, dy);
-}
 function pointGap(x, y, r) {
   return Math.hypot(Math.max(0, r.x - x, x - maxX(r)), Math.max(0, r.y - y, y - maxY(r)));
 }

@@ -9,8 +9,6 @@
 import Defaults
 import Foundation
 
-// swiftlint:disable line_length
-
 @objc(EZExplainService)
 class ExplainService: AIToolService {
     // MARK: Public
@@ -43,5 +41,3 @@ class ExplainService: AIToolService {
         )
     }
 }
-
-// swiftlint:enable line_length

@@ -107,10 +107,6 @@ struct ReaderTab: Equatable {
         return identifier
     }
 
-    static var isAnyBrowserRunning: Bool {
-        supportedBrowserIDs.contains(where: isRunning)
-    }
-
     let browserID: String
     let windowID: Int
     let tabID: Int

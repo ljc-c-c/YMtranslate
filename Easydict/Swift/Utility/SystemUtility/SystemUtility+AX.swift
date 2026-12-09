@@ -185,40 +185,6 @@ extension SystemUtility {
         return true
     }
 
-    /// Get the currently focused text field element, use system AXUIElement API
-    private func focusedTextFieldElement2() -> AXUIElement? {
-        let systemWideElement = AXUIElementCreateSystemWide()
-        var focusedElementRef: CFTypeRef?
-
-        let error = AXUIElementCopyAttributeValue(
-            systemWideElement,
-            kAXFocusedUIElementAttribute as CFString,
-            &focusedElementRef
-        )
-
-        guard error == .success, let focusedElement = focusedElementRef as! AXUIElement? else {
-            logError("Failed to get focused element, error: \(error)")
-            return nil
-        }
-
-        var roleValueRef: CFTypeRef?
-        let roleError = AXUIElementCopyAttributeValue(
-            focusedElement,
-            kAXRoleAttribute as CFString,
-            &roleValueRef
-        )
-        guard roleError == .success, let roleValue = roleValueRef as? String else {
-            logError("Failed to get role attribute, error: \(roleError)")
-            return nil
-        }
-
-        if textFieldRoles.contains(roleValue) {
-            return focusedElement
-        } else {
-            return nil
-        }
-    }
-
     // MARK: - Objective-C AX Wrappers
 
     @objc

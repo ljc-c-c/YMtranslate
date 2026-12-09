@@ -228,10 +228,6 @@ function setPinned(win, pinned) {
   win.webContents.send('query:pinned', pinned);
 }
 
-function activeQueryWindow() {
-  return BrowserWindow.getFocusedWindow()?.ymType ? BrowserWindow.getFocusedWindow() : Object.values(windows).find((w) => w && !w.isDestroyed() && w.isVisible());
-}
-
 // ------------------------------------------------------------------ settings window
 function settingsBackground() {
   const dark = effectiveDark();

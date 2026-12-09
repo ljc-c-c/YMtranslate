@@ -213,30 +213,6 @@ class ChineseGenreAnalyzer {
 
     // MARK: - Utility Methods
 
-    /// Compare structural patterns between two lines including punctuation.
-    private func compareStructuralPatterns(_ line1: String, _ line2: String) -> Double {
-        let minCount = min(line1.count, line2.count)
-        let maxCount = max(line1.count, line2.count)
-        guard minCount > 0 else { return 0.0 }
-
-        var matchCount = 0
-        for i in 0 ..< minCount {
-            let char1 = line1[line1.index(line1.startIndex, offsetBy: i)]
-            let char2 = line2[line2.index(line2.startIndex, offsetBy: i)]
-            // If both characters are not punctuation, count as a match
-            if !char1.isPunctuation, !char2.isPunctuation {
-                matchCount += 1
-            }
-
-            // If both characters are punctuation, and they are the same, count as a match
-            if char1.isPunctuation, char2.isPunctuation, char1 == char2 {
-                matchCount += 1
-            }
-        }
-
-        return Double(matchCount) / Double(maxCount)
-    }
-
     /// Check if line only contains meta punctuation marks allowed in metadata
     private func hasOnlyMetaPunctuation(_ line: String) -> Bool {
         !line.contains { char in

@@ -587,10 +587,6 @@
 "zh": "翻译",
 "en": "Translate"
 },
-"mangadex.translation.button_working": {
-"zh": "翻译中…",
-"en": "Translating…"
-},
 "mangadex.translation.automation_denied": {
 "zh": "请在「系统设置 → 隐私与安全性 → 自动化」中允许 YMtranslate 控制 Google Chrome。",
 "en": "Open System Settings → Privacy & Security → Automation and allow YMtranslate to control Google Chrome."
@@ -667,10 +663,6 @@
 "zh": "请在「漫画翻译」设置中选择服务，或启用已配置的自定义 API。",
 "en": "Choose a service in Manga Translation settings or enable a configured custom API."
 },
-"mangadex.review.add": {
-"zh": "添加选框",
-"en": "Add a region"
-},
 "mangadex.review.adjust_hint": {
 "zh": "拖动框移动，拖动四角缩放",
 "en": "Drag the box to move it, or drag a corner to resize"
@@ -686,10 +678,6 @@
 "mangadex.review.close": {
 "zh": "关闭漫画翻译",
 "en": "Close manga translation"
-},
-"mangadex.review.confirm": {
-"zh": "翻译所选",
-"en": "Translate selection"
 },
 "mangadex.review.dock_auto_hide": {
 "zh": "移开自动隐藏",
@@ -707,10 +695,6 @@
 "zh": "可连续框选多个区域，画完后点「翻译选框」",
 "en": "Drag around each area, then translate the boxes"
 },
-"mangadex.review.empty": {
-"zh": "添加或选择文字框",
-"en": "Add or select a text region"
-},
 "mangadex.review.finished": {
 "zh": "翻译完成",
 "en": "Translation complete"
@@ -718,10 +702,6 @@
 "mangadex.review.finished_language %@": {
 "zh": "翻译完成 · 原文：{0}",
 "en": "Translation complete · Source: {0}"
-},
-"mangadex.review.locate": {
-"zh": "定位文字",
-"en": "Find text"
 },
 "mangadex.review.recognizing": {
 "zh": "正在识别文字",
@@ -743,10 +723,6 @@
 "zh": "正在定位文字",
 "en": "Finding text on the page"
 },
-"mangadex.review.selected": {
-"zh": "已选文字框",
-"en": "Regions selected"
-},
 "mangadex.review.translating_active %lld": {
 "zh": "翻译中 · {0} 个并行",
 "en": "Translating · {0} active"
@@ -762,10 +738,6 @@
 "mangadex.review.submit_regions": {
 "zh": "翻译选框",
 "en": "Translate boxes"
-},
-"mangadex.review.toggle_region": {
-"zh": "选择或取消选择这个框",
-"en": "Select or deselect this region"
 },
 "mangadex.review.translate_region": {
 "zh": "补框翻译",
@@ -802,10 +774,6 @@
 "mangadex.translation.service_error": {
 "zh": "当前 OCR 或翻译服务未能处理气泡。",
 "en": "The selected OCR or translation service could not process the speech bubbles."
-},
-"mangadex.translation.working": {
-"zh": "正在识别并翻译气泡…",
-"en": "Reading and translating speech bubbles…"
 },
 "mangadex.translation.wrong_page": {
 "zh": "请先在 Chrome 中打开漫画网页。",

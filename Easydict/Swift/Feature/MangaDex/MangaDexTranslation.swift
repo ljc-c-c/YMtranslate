@@ -1171,7 +1171,7 @@ private struct TranslationSettings {
                 }
                 try Task.checkCancellation()
                 if let error = translation.error {
-                    if (error as? QueryError)?.type == .noResult { return nil }
+                    if error.type == .noResult { return nil }
                     throw error
                 }
                 let translated = translation.translatedText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

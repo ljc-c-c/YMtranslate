@@ -200,11 +200,6 @@ class DeepLService: QueryService {
         // ymtranslate://writeKeyValue?EZDeepLTranslationAPIKey=xxx
         Defaults[.deepLTranslation]
     }
-
-    private var deepLTranslateEndPoint: String {
-        // ymtranslate://writeKeyValue?EZDeepLTranslateEndPointKey=xxx
-        Defaults[.deepLTranslateEndPointKey]
-    }
 }
 
 // MARK: - DeepLAPIUsagePriority
