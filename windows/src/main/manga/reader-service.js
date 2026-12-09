@@ -22,6 +22,8 @@ const labelKeys = {
   cached: 'mangadex.review.show_cached_translation',
   add: 'mangadex.review.translate_region',
   retry: 'mangadex.review.retry_region',
+  redoPage: 'mangadex.review.redo_page',
+  fixBubbles: 'mangadex.review.fix_bubbles',
   edit: 'mangadex.review.adjust_region',
   adjust: 'mangadex.review.adjust_hint',
   submit: 'mangadex.review.submit_regions',

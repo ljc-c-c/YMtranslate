@@ -6710,6 +6710,74 @@
         }
       }
     },
+    "mangadex.review.fix_bubbles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix bubbles: retranslate or adjust a box"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corregir bocadillos: volver a traducir o ajustar un marco"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مکالمے درست کریں: دوبارہ ترجمہ یا باکس درست کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改气泡：重新翻译或调整识别框"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改氣泡：重新翻譯或調整辨識框"
+          }
+        }
+      }
+    },
+    "mangadex.review.redo_page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate this page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a traducir esta página"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ صفحہ دوبارہ ترجمہ کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新翻译本页"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新翻譯本頁"
+          }
+        }
+      }
+    },
     "mangadex.review.retry_region": {
       "localizations": {
         "en": {

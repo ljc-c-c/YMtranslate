@@ -210,3 +210,5 @@
 "update.open_page" = "去下载";
 "update.skip" = "不再提醒";
 "update.later" = "稍后";
+"mangadex.review.fix_bubbles" = "修改气泡：重新翻译或调整识别框";
+"mangadex.review.redo_page" = "重新翻译本页";

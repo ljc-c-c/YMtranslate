@@ -210,3 +210,5 @@
 "update.open_page" = "Download";
 "update.skip" = "Skip version";
 "update.later" = "Later";
+"mangadex.review.fix_bubbles" = "Fix bubbles: retranslate or adjust a box";
+"mangadex.review.redo_page" = "Retranslate this page";

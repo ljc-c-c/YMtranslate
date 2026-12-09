@@ -727,6 +727,14 @@
 "zh": "正在识别文字",
 "en": "Reading selected text"
 },
+"mangadex.review.fix_bubbles": {
+"zh": "修改气泡：重新翻译或调整识别框",
+"en": "Fix bubbles: retranslate or adjust a box"
+},
+"mangadex.review.redo_page": {
+"zh": "重新翻译本页",
+"en": "Retranslate this page"
+},
 "mangadex.review.retry_region": {
 "zh": "重新翻译这个气泡",
 "en": "Retranslate this bubble"

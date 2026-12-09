@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v42';
+    const styleID = 'ym-reader-style-v43';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -31,6 +31,8 @@
     let autoTurnRestored = false;
     let layer;
     let hovered;
+    // Every translated bubble shows its retranslate / adjust buttons (touch screens have no hover).
+    let fixingBubbles = false;
     let fadingLayer;
     let notice;
     let noticeTimer;
@@ -261,6 +263,12 @@
         toolbar.primary.disabled = working || Boolean(pendingClick) || (drawing && !capture.items.length);
         toolbar.primary.hidden = working;
         toolbar.add.hidden = drawing || working || !canSupplement;
+        const translatedHere = !drawing && !working && canSupplement && readyMode !== 'locate' &&
+            Boolean(layer?.targets.size);
+        toolbar.redo.hidden = !translatedHere;
+        toolbar.redo.disabled = Boolean(pendingClick);
+        toolbar.fix.hidden = !translatedHere;
+        toolbar.fix.setAttribute('aria-pressed', String(fixingBubbles));
         toolbar.add.disabled = Boolean(pendingClick);
         toolbar.cancel.hidden = !drawing && !working;
         toolbar.undo.hidden = !drawing || Boolean(capture.replacementID) || !capture.items.length;
@@ -284,6 +292,7 @@
         toolbar.root.dataset.phase = drawing ? 'drawing' : working ? 'working' : 'idle';
         if (layer) {
             layer.node.toggleAttribute('data-drawing', drawing && !capture.replacementID);
+            layer.node.toggleAttribute('data-fixing', fixingBubbles && !drawing && !working);
             const replacementID = capture?.replacementID;
             if (layer.replacementID !== replacementID) {
                 layer.replacementID = replacementID;
@@ -627,8 +636,8 @@
     color: var(--ym-paper); background: var(--ym-accent);
 }
 /* Icon-only buttons are 36 px circles; text buttons are 36 px capsules (ui-standard §4, size L). */
-#ym-reader-tools .ym-close, #ym-reader-tools .ym-add { width: 36px; padding: 0; border-radius: 50%; }
-#ym-reader-tools .ym-add > span:last-child { display: none; }
+#ym-reader-tools .ym-redo, #ym-reader-tools .ym-fix, #ym-reader-tools .ym-close, #ym-reader-tools .ym-add { width: 36px; padding: 0; border-radius: 50%; }
+#ym-reader-tools .ym-redo > span:last-child, #ym-reader-tools .ym-fix > span:last-child, #ym-reader-tools .ym-add > span:last-child { display: none; }
 #ym-reader-tools .ym-close > span:last-child { display: none; }
 
 #ymtranslate-reader-button {
@@ -665,6 +674,8 @@
     background: #fffdf6; color: #171717; box-shadow: 2px 2px #171717;
     opacity: 0; pointer-events: none; cursor: pointer;
 }
+#ym-reader-tools .ym-fix[aria-pressed="true"] { color: var(--ym-paper); background: var(--ym-ink); }
+.ym-reader-layer[data-fixing] .ym-region-action,
 .ym-reader-region[data-hover="true"] .ym-region-action, .ym-region-action:focus-visible {
     opacity: 1; pointer-events: auto;
 }
@@ -1566,6 +1577,9 @@
         const undo = undoButton.node;
         const close = button('cancel', 'ym-secondary ym-close').node;
         const add = addButton.node;
+        // A translated page: translate it afresh (new boxes, new wording), or fix bubbles one by one.
+        const redo = button('retry', 'ym-secondary ym-redo').node;
+        const fix = button('edit', 'ym-secondary ym-fix').node;
         const cancel = cancelButton.node;
         const autoTurnLabel = document.createElement('label');
         autoTurnLabel.className = 'ym-auto-turn';
@@ -1573,7 +1587,7 @@
         autoTurn.type = 'checkbox';
         const autoTurnCaption = document.createElement('span');
         autoTurnLabel.append(autoTurn, autoTurnCaption);
-        actions.append(autoTurnLabel, primary, add, undo, cancel, close);
+        actions.append(autoTurnLabel, primary, fix, redo, add, undo, cancel, close);
         const ahead = document.createElement('div');
         ahead.className = 'ym-ahead';
         ahead.hidden = true;
@@ -1655,6 +1669,17 @@
             interruptPretranslation();
             if (!capture) startManualSelection();
         });
+        redo.addEventListener('click', event => {
+            if (!event.isTrusted || redo.hidden || pendingClick || capture || !sessionOpen || !onPage()) return;
+            event.stopPropagation();
+            redoVisiblePages();
+        });
+        fix.addEventListener('click', event => {
+            if (!event.isTrusted || fix.hidden || !sessionOpen || !onPage()) return;
+            event.stopPropagation();
+            fixingBubbles = !fixingBubbles;
+            updateReaderButton();
+        });
         cancel.addEventListener('click', event => {
             if (!event.isTrusted || !sessionOpen || !onPage()) return;
             event.stopPropagation();
@@ -1671,7 +1696,7 @@
             dismissed = true;
             suspendReader();
         });
-        return {root, detail, message, count, meter, bar, primary, add, undo, cancel, close, autoTurn, autoTurnCaption,
+        return {root, detail, message, count, meter, bar, primary, add, redo, fix, undo, cancel, close, autoTurn, autoTurnCaption,
             models, ocrModel, translationModel, ahead, aheadLabel, aheadCount, aheadTrack,
             grip, dockHideText, icon: main.glyph, label: main.text, cancelLabel: cancelButton.text};
     }
@@ -2178,6 +2203,13 @@
             toolbar.translationModel.textContent = labels.translationModel;
         }
         if (toolbar.autoTurnCaption.textContent !== labels.autoTurn) toolbar.autoTurnCaption.textContent = labels.autoTurn;
+        for (const [node, text] of [[toolbar.redo, labels.redoPage || '重新翻译本页'],
+            [toolbar.fix, labels.fixBubbles || '修改气泡：重新翻译或调整识别框']]) {
+            if (node.title !== text) {
+                node.title = text;
+                node.setAttribute('aria-label', text);
+            }
+        }
         if (toolbar.add.title !== labels.add) {
             toolbar.add.title = labels.add;
             toolbar.add.setAttribute('aria-label', labels.add);
@@ -3287,6 +3319,37 @@
         updateReaderButton();
     }
 
+    // Drops the visible pages' translations and translates them again from the start: new boxes and new
+    // wording, for a page whose boxes or translation came out wrong. Other pages keep theirs (and so do
+    // the parts of a long strip off screen).
+    function redoVisiblePages() {
+        const {sections} = syncCachedTranslations();
+        if (capture || pendingClick || !sections.length) return;
+        for (const section of sections) {
+            const span = section.area && section.owned ? {
+                top: section.area.y + section.owned.y * section.area.height,
+                bottom: section.area.y + (section.owned.y + section.owned.height) * section.area.height
+            } : undefined;
+            const kept = (pageRegions.get(section.key) ?? []).filter(region => {
+                if (!span || !region.area) return false;
+                const middle = region.area.y + region.area.height / 2;
+                return middle < span.top || middle >= span.bottom;
+            });
+            if (kept.length) pageRegions.set(section.key, kept);
+            else pageRegions.delete(section.key);
+            originalPages.delete(section.key);
+            for (const states of [translatedSections, reviewedSections, automaticallyAttempted, cancelledSections,
+                pretranslationAttempted, pretranslationFailures]) {
+                states.delete(section.section);
+            }
+        }
+        fixingBubbles = false;
+        clearLayer();
+        syncCachedTranslations();
+        pendingClick = 'begin';
+        updateReaderButton();
+    }
+
     function retryRegion(target) {
         if (capture || pendingClick || !sessionOpen || !onPage() || !target.hit || !attached(target.page)) return;
         const readingPages = currentReaderPages();
@@ -3891,6 +3954,7 @@
     }
 
     function dispose() {
+        fixingBubbles = false;
         clearTimeout(dockHideTimer);
         updateDockSnapHint('none');
         lifecycle.abort();

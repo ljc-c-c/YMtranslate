@@ -41,6 +41,8 @@ struct ReaderButton: Encodable {
     let cached = String(localized: "mangadex.review.show_cached_translation")
     let add = String(localized: "mangadex.review.translate_region")
     let retry = String(localized: "mangadex.review.retry_region")
+    let redoPage = String(localized: "mangadex.review.redo_page")
+    let fixBubbles = String(localized: "mangadex.review.fix_bubbles")
     let edit = String(localized: "mangadex.review.adjust_region")
     let adjust = String(localized: "mangadex.review.adjust_hint")
     let submit = String(localized: "mangadex.review.submit_regions")
