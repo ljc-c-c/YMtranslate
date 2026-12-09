@@ -3143,6 +3143,26 @@
 "zh": "移除域名",
 "en": "Remove Domain"
 },
+"setting.manga.glossary.title": {
+"zh": "人名与术语记忆",
+"en": "Names and terms"
+},
+"setting.manga.glossary.footer": {
+"zh": "使用大模型翻译时，会记住每部漫画的人名、称呼和专有名词怎么翻译，之后的页面和章节保持一致。",
+"en": "With a language-model translator, the reader remembers how each manga's names and special terms were translated and keeps them the same on later pages and chapters."
+},
+"setting.manga.glossary.description": {
+"zh": "如果某个名字总是译错，可以清除后重新记忆。",
+"en": "Clear it if a name keeps coming out wrong."
+},
+"setting.manga.glossary.cleared": {
+"zh": "已清除",
+"en": "Cleared"
+},
+"setting.manga.glossary.clear": {
+"zh": "清除",
+"en": "Clear"
+},
 "setting.manga.websites.title": {
 "zh": "漫画网站域名",
 "en": "Manga Website Domains"

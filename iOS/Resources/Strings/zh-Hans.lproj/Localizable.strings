@@ -212,3 +212,5 @@
 "update.later" = "稍后";
 "mangadex.review.fix_bubbles" = "修改气泡：重新翻译或调整识别框";
 "mangadex.review.redo_page" = "重新翻译本页";
+"setting.manga.glossary.clear_names" = "清除人名与术语记忆";
+"setting.manga.glossary.cleared" = "目前没有人名与术语记忆";

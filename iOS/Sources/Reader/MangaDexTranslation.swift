@@ -99,6 +99,8 @@ final class MangaDexTranslation {
     private var isWorking = false
     /// The language the latest translation read the page as, for the OCR menu's "detect automatically".
     private var detectedLanguage: Language?
+    /// The series the reader's tab shows, for its glossary of names.
+    private var series: String?
     private var isPretranslating = false
     private var isSelectingTab = false
     private var readerSession: ReaderTab?
@@ -589,7 +591,9 @@ final class MangaDexTranslation {
             token: token, route: tab.route, manual: action == .manual,
             automatic: action == .pageTurn, pretranslation: action == .pretranslate
         )
-        return try await tab.decode("begin", request)
+        let capture: Capture = try await tab.decode("begin", request)
+        if let series = capture.series, !series.isEmpty { self.series = series }
+        return capture
     }
 
     private func locate(
@@ -755,7 +759,7 @@ final class MangaDexTranslation {
         let tab = review.tab
         let token = review.token
         let regions = review.regions
-        let settings = try TranslationSettings(regionCount: regions.count)
+        let settings = try TranslationSettings(regionCount: regions.count, series: series)
         let started = ContinuousClock.now
         let timing = TranslationTiming()
         let batch = try await translateRegions(regions, using: settings, in: review, timing: timing)
@@ -830,14 +834,27 @@ final class MangaDexTranslation {
             let groupLimit = min(limit, max(1, (regions.count + workerCount - 1) / workerCount))
             var pageRemaining = Dictionary(grouping: regions.indices, by: { regions[$0].page }).mapValues(\.count)
             var single = Set<Int>()
+            // Each page's recognized bubbles, as context for a language model's requests.
+            let waitsForPage = settings.usesLocalOCR
+            var pageTexts: [Int: [Int: String]] = [:]
+            func context(for unit: [(index: Int, query: PreparedQuery)]) -> [String] {
+                guard let page = unit.first.map({ regions[$0.index].page }) else { return [] }
+                let own = Set(unit.map(\.index))
+                return (pageTexts[page] ?? [:]).filter { !own.contains($0.key) }.sorted { $0.key < $1.key }.map(\.value)
+            }
             func nextUnit(for worker: Int) -> [(index: Int, query: PreparedQuery)]? {
                 guard let head = prepared.first else { return nil }
-                if groupLimit == 1 || single.contains(head.index) || !batchable.contains(worker) {
+                if single.contains(head.index) || !batchable.contains(worker) {
                     return [prepared.removeFirst()]
                 }
                 let page = regions[head.index].page
-                let samePage = prepared.filter { regions[$0.index].page == page && !single.contains($0.index) }
                 let complete = pageRemaining[page, default: 0] <= 0
+                // A language model sees the whole page: local OCR finishes it in a moment.
+                if groupLimit == 1 {
+                    guard complete || !waitsForPage else { return nil }
+                    return [prepared.removeFirst()]
+                }
+                let samePage = prepared.filter { regions[$0.index].page == page && !single.contains($0.index) }
                 // Wait for the rest of the page's OCR unless a full group is already waiting.
                 if !complete, samePage.count < groupLimit { return nil }
                 // Spread a finished page evenly: e.g. 5 bubbles with groupLimit 4 go out as 3 + 2.
@@ -854,13 +871,15 @@ final class MangaDexTranslation {
                 while let worker = available.last, let unit = nextUnit(for: worker) {
                     available.removeLast()
                     for item in unit { batch.active.insert(item.index) }
-                    if unit.count > 1 {
+                    if unit.count > 1 || batchable.contains(worker) && !single.contains(unit[0].index) {
+                        let page = context(for: unit)
                         group.addTask { @MainActor in
                             let started = ContinuousClock.now
                             let result: Result<[String?]?, ReaderError>
                             do {
                                 result = .success(try await settings.translateBatch(
                                     unit.map(\.query.model),
+                                    page: page,
                                     worker: worker
                                 ))
                             } catch is CancellationError {
@@ -928,6 +947,7 @@ final class MangaDexTranslation {
                     switch result {
                     case let .success(query?):
                         batch.active.remove(index)
+                        pageTexts[regions[index].page, default: [:]][index] = query.model.text
                         prepared.append((index, query))
                     case .success(nil):
                         _ = batch.finish(index, with: .success(nil))
@@ -992,7 +1012,7 @@ private struct TranslationSlot {
 private struct TranslationSettings {
     // MARK: Lifecycle
 
-    init(regionCount: Int) throws {
+    init(regionCount: Int, series: String?) throws {
         guard let translator = MangaTranslationPreferences.translator() else {
             let id = MangaTranslationPreferences.translationServiceID
             throw id.isEmpty ? ReaderError.noTranslator : ReaderError.translatorUnavailable
@@ -1016,6 +1036,7 @@ private struct TranslationSettings {
         self.languages = LanguageTally()
         self.source = MangaTranslationPreferences.sourceLanguage
         self.target = MangaTranslationPreferences.targetLanguage
+        self.series = series
     }
 
     // MARK: Internal
@@ -1024,6 +1045,7 @@ private struct TranslationSettings {
     static let batchLimit = 4
 
     let translators: [TranslationSlot]
+    let series: String?
 
     /// The languages this run read its bubbles as.
     let languages: LanguageTally
@@ -1041,30 +1063,6 @@ private struct TranslationSettings {
         -> [TranslationSlot] {
         let model = MangaTranslationPreferences.selectedModel(for: service) ?? service.model
         return Array(repeating: TranslationSlot(service: service, model: model, mode: mode), count: max(1, count))
-    }
-
-    static func numberedLines(_ reply: String, count: Int) -> [String]? {
-        var lines: [Int: String] = [:]
-        var current: Int?
-        for raw in reply.components(separatedBy: .newlines) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-            guard !line.isEmpty else { continue }
-            let range = NSRange(line.startIndex..., in: line)
-            if let match = numberedLine?.firstMatch(in: line, range: range),
-               let numberRange = Range(match.range(at: 1), in: line),
-               let textRange = Range(match.range(at: 2), in: line),
-               let number = Int(line[numberRange]) {
-                current = number
-                // Markdown bold around the number leaves stray asterisks.
-                lines[number] = String(line[textRange])
-                    .trimmingCharacters(in: CharacterSet(charactersIn: "*").union(.whitespaces))
-            } else if let current {
-                // A bubble whose translation wrapped onto another line.
-                lines[current, default: ""] += "\n" + line
-            }
-        }
-        guard lines.count == count, (1 ... count).allSatisfy({ !(lines[$0] ?? "").isEmpty }) else { return nil }
-        return (1 ... count).compactMap { lines[$0] }
     }
 
     func recognize(_ region: MangaTextRegion) async throws -> MangaQuery? {
@@ -1104,26 +1102,29 @@ private struct TranslationSettings {
         true
     }
 
-    /// Translates several bubbles of one page in one request as numbered lines. Returns nil when the
-    /// reply does not number every bubble, so the caller can send them one by one instead.
-    func translateBatch(_ models: [MangaQuery], worker: Int) async throws -> [String?]? {
+    /// Translates bubbles of one page in one request as numbered lines, with the page's other bubbles
+    /// and the series' glossary as context; names the reply lists join the glossary. Returns nil when
+    /// the reply does not number every bubble, so the caller can send them one by one instead.
+    func translateBatch(_ models: [MangaQuery], page: [String], worker: Int) async throws -> [String?]? {
         guard let first = models.first else { return nil }
         let base = translators[worker].mode
-        let numbered = models.enumerated().map { offset, model in
-            let text = model.text.components(separatedBy: .newlines)
-                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
-            return "\(offset + 1). \(text)"
-        }.joined(separator: "\n")
-        let page = TranslationPromptMode(
+        let sources = models.map(\.text)
+        let targetCode = first.target.rawValue
+        let glossary = series.map {
+            MangaGlossary.shared.entries(series: $0, target: targetCode, in: sources + page)
+        } ?? []
+        let mode = TranslationPromptMode(
             id: base.id + ".page", name: base.name,
-            systemPrompt: base.systemPrompt + "\n\n" + Self.batchRule, userPrompt: base.userPrompt
+            systemPrompt: base.systemPrompt + "\n\n" + MangaPagePrompt.rule, userPrompt: base.userPrompt
         )
-        let query = MangaQuery(text: numbered, source: first.source, target: first.target)
-        guard let reply = try await translate(query, worker: worker, mode: page) else {
+        let text = MangaPagePrompt.text(bubbles: sources, page: page, glossary: glossary)
+        let query = MangaQuery(text: text, source: first.source, target: first.target)
+        guard let reply = try await translate(query, worker: worker, mode: mode) else {
             return Array(repeating: nil, count: models.count)
         }
-        guard let lines = Self.numberedLines(reply, count: models.count) else { return nil }
-        return lines.map { Self.hasOutputContent($0) ? $0 : nil }
+        let parsed = MangaPagePrompt.reply(reply, sources: sources)
+        if let series { MangaGlossary.shared.remember(parsed.names, series: series, target: targetCode) }
+        return parsed.lines?.map { Self.hasOutputContent($0) ? $0 : nil }
     }
 
     func translate(_ model: MangaQuery, worker: Int) async throws -> String? {
@@ -1131,15 +1132,6 @@ private struct TranslationSettings {
     }
 
     // MARK: Private
-
-    private static let batchRule = """
-    The text holds numbered speech bubbles from one manga page, in reading order. Translate each bubble on its own, \
-    using the others only as context. Reply with exactly one line per bubble that starts with its number and a period, \
-    such as "1. ...", and nothing else. If a bubble has only symbols or unrecognizable text with nothing to translate, \
-    write only "-" after its number (for example, "2. -").
-    """
-
-    private static let numberedLine = try? NSRegularExpression(pattern: #"^[*#\s]*(\d{1,2})[*\s]*[.)．、:：]\s*(.*)$"#)
 
     /// Returns false when OCR text contains only punctuation, symbols, ellipses, dashes, or digits.
     /// "(cid:12)": text a recognition model learned from PDF extractions, read off art or handwriting.
@@ -1338,6 +1330,7 @@ enum ReaderError: LocalizedError, Equatable {
 private struct Capture: Decodable {
     let state: String
     let pages: [Page]?
+    let series: String?
 }
 
 // MARK: - PageScan

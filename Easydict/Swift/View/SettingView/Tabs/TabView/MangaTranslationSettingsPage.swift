@@ -84,6 +84,7 @@ struct MangaTranslationSettingsPage: View {
                     }
                 }
             }
+            MangaGlossarySettings()
             MangaReaderWebsiteSettings()
         }
         .onAppear(perform: refresh)
@@ -207,6 +208,37 @@ private struct MangaTutorialCard: View {
             isCollapsed.toggle()
         }
     }
+}
+
+// MARK: - MangaGlossarySettings
+
+/// The names and terms each manga's translations remember (see `MangaGlossary`), and a way to forget
+/// them when a language model listed some wrongly.
+private struct MangaGlossarySettings: View {
+    // MARK: Internal
+
+    var body: some View {
+        SettingCard(title: "setting.manga.glossary.title", footer: "setting.manga.glossary.footer") {
+            HStack(spacing: 10) {
+                Text(cleared ? "setting.manga.glossary.cleared" : "setting.manga.glossary.description")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SettingActionButton("setting.manga.glossary.clear", role: .destructive) {
+                    MangaGlossary.shared.clear()
+                    cleared = true
+                }
+                .disabled(cleared)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
+        .onAppear { cleared = MangaGlossary.shared.isEmpty }
+    }
+
+    // MARK: Private
+
+    @State private var cleared = false
 }
 
 // MARK: - MangaReaderWebsiteSettings

@@ -4,6 +4,7 @@ const ocr = require('../ocr');
 const models = require('../models');
 const services = require('../services');
 const detect = require('./detect');
+const glossary = require('./glossary');
 const L = require('../../shared/languages');
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -128,6 +129,7 @@ const COMMON_SOURCES = ['Japanese', 'English', 'Korean', 'Simplified-Chinese', '
 const SOURCE_LANGUAGES = [...COMMON_SOURCES, ...L.list.map((l) => l.id).filter((id) => id !== 'auto' && id !== 'Classical-Chinese' && !COMMON_SOURCES.includes(id))];
 
 function createReaderService(store, t) {
+  glossary.init(store.dir);
   const chapters = new Map();
   let analysisQueue = Promise.resolve();
   // The languages the latest bubbles were read as, each weighted by its letters: a few words are easily
@@ -306,7 +308,7 @@ function createReaderService(store, t) {
     return t('win.manga.reader.failed_reason', detail.length > 90 ? `${detail.slice(0, 90)}…` : detail);
   }
 
-  async function translate({ text, lane }, signal) {
+  async function translate({ text, lane, context = [], series = '' }, signal) {
     if (typeof text !== 'string' || text.length > 5000) return '';
     // "(cid:12)": text the recognition model learned from PDF extractions, read off art or handwriting.
     text = text.replace(/\(cid:\d*\)/g, '');
@@ -335,7 +337,24 @@ function createReaderService(store, t) {
       scope.serviceSettings = key => key === id ? { ...store.serviceSettings(key), model: m.readerModel } : store.serviceSettings(key);
     }
     try {
-      const result = await services.translateOnce(scope, id, text, from, store.get('firstLanguage'), signal);
+      const target = store.get('firstLanguage');
+      // A language model gets the page's other bubbles and the series' glossary, and lists the names
+      // it met for the glossary; a reply that loses its numbering falls back to a plain request.
+      if (services.serviceOf(id)?.isAI) {
+        const page = (Array.isArray(context) ? context : []).filter((c) => typeof c === 'string' && c.trim()).slice(0, 40);
+        const known = glossary.entries(series, target, [text, ...page]);
+        const base = services.ai.activePrompt(scope, 'translation');
+        const pageMode = { ...base, id: `${base.id}.page`, systemPrompt: `${base.systemPrompt}\n\n${glossary.PAGE_RULE}` };
+        const paged = Object.create(scope);
+        paged.get = key => key === 'activePromptModes' ? { ...scope.get(key), translation: pageMode.id }
+          : key === 'promptModes' ? { ...scope.get(key), translation: [...services.ai.promptModes(scope, 'translation'), pageMode] }
+            : scope.get(key);
+        const result = await services.translateOnce(paged, id, glossary.requestText([text], page, known), from, target, signal);
+        const parsed = glossary.parseReply(result.translation || '', [text]);
+        glossary.remember(parsed.names, series, target);
+        if (parsed.lines) return parsed.lines[0].trim();
+      }
+      const result = await services.translateOnce(scope, id, text, from, target, signal);
       return (result.translation || '').trim();
     } catch (error) {
       if (signal?.aborted) throw error;
@@ -356,6 +375,7 @@ function createReaderService(store, t) {
         return job;
       }
       case 'translate': return translate(args, signal);
+      case 'clearGlossary': glossary.clear(); return true;
       case 'pageLanguage': {
         const m = store.get('manga');
         const id = m.sourceLanguage && m.sourceLanguage !== 'auto' ? m.sourceLanguage : pageLanguage();

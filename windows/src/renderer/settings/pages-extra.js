@@ -874,7 +874,14 @@
           domains,
         ] }),
         x.card({ title: 'win.manga.chrome.title', order: 2, rows: [extension] }),
-        x.card({ order: 3, rows }));
+        x.card({ order: 3, rows }),
+        x.card({ title: 'setting.manga.glossary.title', footer: 'setting.manga.glossary.footer', order: 4, rows: [
+          x.row({ glyph: 'booksInfo', tint: 'peach', title: t('setting.manga.glossary.description'),
+            control: x.pill(t('setting.manga.glossary.clear'), async () => {
+              await inv('manga:glossary:clear');
+              x.feedback('updated', t('setting.manga.glossary.cleared'));
+            }, { compact: true }) }),
+        ] }));
     }
     draw();
     return pg;

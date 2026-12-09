@@ -60,7 +60,7 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
     const opts = preferences;
     let pause = false;
     try {
-      const { state } = reader.begin({ token, route: route(), manual, automatic: action === 'auto', pretranslation });
+      const { state, series = '' } = reader.begin({ token, route: route(), manual, automatic: action === 'auto', pretranslation });
       if (state !== 'started') {
         if (!pretranslation && ['noImages', 'noBubbles', 'restored'].includes(state)) status(opts.labels[state]);
         return;
@@ -118,8 +118,10 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
           report();
           let translation;
           try {
+            // The page's other bubbles go along as context, with the series for its glossary of names.
             if (region.text) translation = await request('translate', {
-              text: region.text, lane: opts.secondary && worker % 2 ? 'secondary' : 'main',
+              text: region.text, lane: opts.secondary && worker % 2 ? 'secondary' : 'main', series,
+              context: regions.filter((r) => r.page === region.page && r !== region && r.text).map((r) => r.text),
             });
           } catch (error) {
             pause = true;

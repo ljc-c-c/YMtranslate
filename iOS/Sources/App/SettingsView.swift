@@ -51,6 +51,7 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.translationPromptID) private var promptID = TranslationPromptMode.BuiltInID.manga
     @AppStorage(PreferenceKey.concurrency) private var concurrency = 20
     @AppStorage(PreferenceKey.pretranslationPageCount) private var pretranslationPages = 5
+    @State private var glossaryCleared = false
     @AppStorage(PreferenceKey.autoPageTurn) private var autoPageTurn = true
     @AppStorage(PreferenceKey.automaticReaderEnabled) private var automaticReader = true
     @AppStorage(PreferenceKey.fromLanguage) private var fromLanguage = Language.auto.rawValue
@@ -149,6 +150,20 @@ struct SettingsView: View {
             Toggle(isOn: $autoPageTurn) {
                 SettingLabel(String(localized: "mangadex.translation.auto_page_turn"), symbol: "book.pages")
             }
+
+            // Names and terms each manga's translations remember (see MangaGlossary).
+            Button(role: .destructive) {
+                MangaGlossary.shared.clear()
+                glossaryCleared = true
+            } label: {
+                SettingLabel(
+                    String(localized: glossaryCleared ? "setting.manga.glossary.cleared" :
+                        "setting.manga.glossary.clear_names"),
+                    symbol: "person.text.rectangle"
+                )
+            }
+            .disabled(glossaryCleared)
+            .onAppear { glossaryCleared = MangaGlossary.shared.isEmpty }
         } header: {
             Text(String(localized: "setting.manga.title"))
         } footer: {

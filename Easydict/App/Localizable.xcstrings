@@ -29939,6 +29939,176 @@
         }
       }
     },
+    "setting.manga.glossary.clear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صاف کریں"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        }
+      }
+    },
+    "setting.manga.glossary.cleared": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing remembered yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay nada guardado."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابھی کچھ یاد نہیں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前没有记忆。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前沒有記憶。"
+          }
+        }
+      }
+    },
+    "setting.manga.glossary.description": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear it if a name keeps coming out wrong."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bórralo si un nombre sigue saliendo mal."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگر کوئی نام بار بار غلط آئے تو اسے صاف کریں۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果某个名字总是译错，可以清除后重新记忆。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果某個名字總是譯錯，可以清除後重新記憶。"
+          }
+        }
+      }
+    },
+    "setting.manga.glossary.footer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a language-model translator, the reader remembers how each manga's names and special terms were translated and keeps them the same on later pages and chapters."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con un traductor de modelo de lenguaje, el lector recuerda cómo se tradujeron los nombres y términos de cada manga y los mantiene en páginas y capítulos posteriores."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لینگویج ماڈل مترجم کے ساتھ، ریڈر ہر مانگا کے ناموں اور اصطلاحات کا ترجمہ یاد رکھتا ہے اور آگے کے صفحات میں وہی رکھتا ہے۔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用大模型翻译时，会记住每部漫画的人名、称呼和专有名词怎么翻译，之后的页面和章节保持一致。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用大模型翻譯時，會記住每部漫畫的人名、稱呼和專有名詞怎麼翻譯，之後的頁面和章節保持一致。"
+          }
+        }
+      }
+    },
+    "setting.manga.glossary.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names and terms"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombres y términos"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام اور اصطلاحات"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人名与术语记忆"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人名與術語記憶"
+          }
+        }
+      }
+    },
     "setting.manga.websites.title": {
       "localizations": {
         "en": {

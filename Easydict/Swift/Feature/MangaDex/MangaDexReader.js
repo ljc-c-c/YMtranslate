@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v50';
+    const styleID = 'ym-reader-style-v51';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -2784,6 +2784,16 @@
         updateReaderButton();
     }
 
+    // Which manga this is, for its glossary of names: MangaDex's series link, elsewhere the page title
+    // without its numbers (the chapter changes, the series name does not).
+    function seriesKey() {
+        const link = mangaDexChapter && document.querySelector('a[href^="/title/"]')?.getAttribute('href');
+        const id = link && /^\/title\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})/i.exec(link)?.[1];
+        if (id) return `mangadex:${id.toLowerCase()}`;
+        const title = document.title.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 160);
+        return title ? `${location.hostname}:${title}` : '';
+    }
+
     function begin({token, route, manual = false, automatic = false, pretranslation = false}) {
         if (!onPage() || route !== scope.route) return {state: 'stale'};
         if (pretranslation) {
@@ -2794,7 +2804,7 @@
                 touchedAt: performance.now()};
             readPages(background);
             updateReaderButton();
-            return {state: 'started'};
+            return {state: 'started', series: seriesKey()};
         }
         if (manual) {
             if (capture?.phase !== 'queued' || !isReadingPage(capture)) {
@@ -2810,7 +2820,7 @@
             readPages(capture);
             capture.update();
             updateReaderButton();
-            return {state: 'started'};
+            return {state: 'started', series: seriesKey()};
         }
         if (capture) return {state: 'idle'};
         sessionOpen = true;
@@ -2857,7 +2867,7 @@
         updateReaderButton();
         readPages(capture);
         beginPreview(capture);
-        return {state: 'started'};
+        return {state: 'started', series: seriesKey()};
     }
 
     function pages(token) {

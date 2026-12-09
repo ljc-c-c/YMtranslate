@@ -20,6 +20,7 @@ const tts = require('./tts');
 const ipcExtra = require('./ipc-extra');
 const mangaDetect = require('./manga/detect');
 const { createReaderService } = require('./manga/reader-service');
+const mangaGlossary = require('./manga/glossary');
 const { createBrowserServer } = require('./manga/browser-server');
 const { createOCRPreview } = require('./ocr-preview');
 const { createOCRHistory } = require('./ocr-history');
@@ -729,6 +730,7 @@ function setupIPC() {
   });
 
   // Manga translation setup
+  ipcMain.handle('manga:glossary:clear', () => { mangaGlossary.clear(); return true; });
   ipcMain.handle('manga:chrome:pair', async event => {
     if (event.sender !== settingsWin?.webContents) return false;
     clipboard.writeText(await mangaBrowser.pair());
