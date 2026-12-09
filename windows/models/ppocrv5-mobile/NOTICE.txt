@@ -1,6 +1,7 @@
-PP-OCRv5 mobile text detection and recognition models (ONNX)
+PP-OCRv5 mobile text detection and PP-OCRv6 small text recognition models (ONNX)
 Source: https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx (revision e6f4fa85f00e168c862bc462aebca69eef9b3d3d)
-        https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx (revision ed152b8b495f84de93cda5709d768548a9127622)
+        https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx (revision b8f84f0b80c529de40b4fbb3544b84fa7233a513)
+(The folder keeps its ppocrv5-mobile name so existing install paths stay valid.)
 Copyright (c) PaddlePaddle Authors. Licensed under the Apache License, Version 2.0:
 https://www.apache.org/licenses/LICENSE-2.0
 Files are unmodified; det.onnx/det.yml and rec.onnx/rec.yml are the upstream inference.onnx/inference.yml renamed.

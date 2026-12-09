@@ -60,93 +60,12 @@ final class LocalOCREngine {
         .joined()
     }
 
-    // MARK: General (PP-OCRv5 mobile detection + recognition, as on Windows)
+    // MARK: General (PP-OCRv5 mobile detection + PP-OCRv6 small recognition, as on Windows)
 
     /// Finds text lines with the PP-OCRv5 detector and reads each with the recognizer, in reading order.
     func recognizeGeneral(_ image: CGImage) async throws -> [String] {
-        let detector = try generalDetector()
-        let session = try generalSession()
-        let characters = try generalCharacters()
-        // Tight single-line crops are hard for the detector; give them some margin.
-        let margin = min(image.width, image.height) < 96 ? 24 : 0
-        let work = margin > 0 ? (Self.padded(image, by: margin) ?? image) : image
-        // As PaddleOCR's pipeline does: detect at the image's own size (shrunk past 960 px, enlarged
-        // only below 64 px). Enlarging a small crop such as one speech bubble to 960 px thickens the
-        // strokes until neighbouring lines merge into one box. A crop that reads nothing that way, or
-        // leaves whole rows of ink unread (lines the native pass missed), gets a second pass at the
-        // model's 960 px size; the reading that covers more of the ink wins.
-        let longSide = Double(max(work.width, work.height)), shortSide = Double(min(work.width, work.height))
-        let native = min(1, 960 / longSide) * max(1, 64 / shortSide)
-        let lines = try readLines(in: work, ratio: native, detector: detector, session: session, characters: characters)
-        let full = 960 / longSide
-        guard abs(full - native) > 0.05 else { return lines.map(\.text) }
-        // Only the columns the read lines span: an outline or tail beside them is no unread line.
-        let span = lines.map(\.box).reduce(CGRect.null) { $0.union($1) }
-        let ink = span.isNull ? Self.inkRows(work)
-            : Self.inkRows(work, from: Int(span.minX), to: Int(span.maxX.rounded(.up)))
-        let heights = lines.map(\.box.height).sorted()
-        let missed = lines.isEmpty || Self
-            .unreadRun(ink, lines.map(\.box)) >= (heights.isEmpty ? 0 : heights[heights.count / 2]) * 0.4
-        guard missed else { return lines.map(\.text) }
-        if lines.isEmpty {
-            let second = try readLines(
-                in: work,
-                ratio: full,
-                detector: detector,
-                session: session,
-                characters: characters
-            )
-            return second.map(\.text)
-        }
-        // Read again only the rows of ink no line covers, at the 960 px scale, and add what they hold
-        // to the lines already read: re-reading the whole crop cost as much again for one line.
-        let lineHeight = heights[heights.count / 2]
-        let pad = Int((lineHeight * 0.6).rounded())
-        var fresh: [(text: String, box: CGRect)] = []
-        // Padded runs that touch are one band, read once.
-        var bands: [(top: Int, bottom: Int)] = []
-        for run in Self.unreadRuns(ink, lines.map(\.box), least: lineHeight * 0.4) {
-            let top = max(0, run.lowerBound - pad), bottom = min(work.height, run.upperBound + pad)
-            if let last = bands.last, top <= last.bottom {
-                bands[bands.count - 1].bottom = max(last.bottom, bottom)
-            } else {
-                bands.append((top, bottom))
-            }
-        }
-        for (top, bottom) in bands {
-            guard bottom > top, let band = work.cropping(to: CGRect(
-                x: 0,
-                y: top,
-                width: work.width,
-                height: bottom - top
-            ))
-            else { continue }
-            let found = try readLines(
-                in: band, ratio: full, detector: detector, session: session, characters: characters, wholeIfNone: false
-            )
-            fresh += found.map { ($0.text, $0.box.offsetBy(dx: 0, dy: CGFloat(top))) }
-        }
-        // A band reaches into the lines read beside it: keep only lines on rows not read yet (and of two
-        // band lines on the same rows, the taller, more complete one).
-        let overlaps = { (lhs: CGRect, rhs: CGRect) in
-            min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY) >= min(lhs.height, rhs.height) * 0.5
-        }
-        var kept: [(text: String, box: CGRect)] = []
-        for line in fresh.sorted(by: { $0.box.height > $1.box.height })
-            where !lines.contains(where: { overlaps($0.box, line.box) }) && !kept.contains(where: { overlaps(
-                $0.box,
-                line.box
-            ) }) {
-            kept.append(line)
-        }
-        fresh = kept
-        guard !fresh.isEmpty else { return lines.map(\.text) }
-        var merged = lines
-        for line in fresh.sorted(by: { $0.box.midY < $1.box.midY }) {
-            merged.insert(line, at: merged.firstIndex { $0.box.midY > line.box.midY } ?? merged.endIndex)
-        }
-        let better = Self.coveredRows(ink, merged.map(\.box)) > Self.coveredRows(ink, lines.map(\.box))
-        return (better ? merged : lines).map(\.text)
+        // (Again over the passes together: a band re-read can return a stray mark on its own.)
+        try await readGeneral(image).map { (text: $0, box: CGRect.null) }.withoutStrayMarks.map(\.text)
     }
 
     // MARK: Private
@@ -505,7 +424,7 @@ final class LocalOCREngine {
         return context.makeImage()
     }
 
-    /// PP-OCRv5 recognition of one line: height 48, BGR normalised to [-1, 1], padded to ≥ 320 px, CTC decode.
+    /// PP-OCRv6 recognition of one line (same input as PP-OCRv5): height 48, BGR normalised to [-1, 1], padded to ≥ 320 px, CTC decode.
     /// Returns the text and the mean score of its characters.
     private static func recognizeLine(
         _ line: CGImage,
@@ -607,6 +526,92 @@ final class LocalOCREngine {
         }
     }
 
+    private func readGeneral(_ image: CGImage) async throws -> [String] {
+        let detector = try generalDetector()
+        let session = try generalSession()
+        let characters = try generalCharacters()
+        // Tight single-line crops are hard for the detector; give them some margin.
+        let margin = min(image.width, image.height) < 96 ? 24 : 0
+        let work = margin > 0 ? (Self.padded(image, by: margin) ?? image) : image
+        // As PaddleOCR's pipeline does: detect at the image's own size (shrunk past 960 px, enlarged
+        // only below 64 px). Enlarging a small crop such as one speech bubble to 960 px thickens the
+        // strokes until neighbouring lines merge into one box. A crop that reads nothing that way, or
+        // leaves whole rows of ink unread (lines the native pass missed), gets a second pass at the
+        // model's 960 px size; the reading that covers more of the ink wins.
+        let longSide = Double(max(work.width, work.height)), shortSide = Double(min(work.width, work.height))
+        let native = min(1, 960 / longSide) * max(1, 64 / shortSide)
+        let lines = try readLines(in: work, ratio: native, detector: detector, session: session, characters: characters)
+        let full = 960 / longSide
+        guard abs(full - native) > 0.05 else { return lines.map(\.text) }
+        // Only the columns the read lines span: an outline or tail beside them is no unread line.
+        let span = lines.map(\.box).reduce(CGRect.null) { $0.union($1) }
+        let ink = span.isNull ? Self.inkRows(work)
+            : Self.inkRows(work, from: Int(span.minX), to: Int(span.maxX.rounded(.up)))
+        let heights = lines.map(\.box.height).sorted()
+        let missed = lines.isEmpty || Self
+            .unreadRun(ink, lines.map(\.box)) >= (heights.isEmpty ? 0 : heights[heights.count / 2]) * 0.4
+        guard missed else { return lines.map(\.text) }
+        if lines.isEmpty {
+            let second = try readLines(
+                in: work,
+                ratio: full,
+                detector: detector,
+                session: session,
+                characters: characters
+            )
+            return second.map(\.text)
+        }
+        // Read again only the rows of ink no line covers, at the 960 px scale, and add what they hold
+        // to the lines already read: re-reading the whole crop cost as much again for one line.
+        let lineHeight = heights[heights.count / 2]
+        let pad = Int((lineHeight * 0.6).rounded())
+        var fresh: [(text: String, box: CGRect)] = []
+        // Padded runs that touch are one band, read once.
+        var bands: [(top: Int, bottom: Int)] = []
+        for run in Self.unreadRuns(ink, lines.map(\.box), least: lineHeight * 0.4) {
+            let top = max(0, run.lowerBound - pad), bottom = min(work.height, run.upperBound + pad)
+            if let last = bands.last, top <= last.bottom {
+                bands[bands.count - 1].bottom = max(last.bottom, bottom)
+            } else {
+                bands.append((top, bottom))
+            }
+        }
+        for (top, bottom) in bands {
+            guard bottom > top, let band = work.cropping(to: CGRect(
+                x: 0,
+                y: top,
+                width: work.width,
+                height: bottom - top
+            ))
+            else { continue }
+            let found = try readLines(
+                in: band, ratio: full, detector: detector, session: session, characters: characters, wholeIfNone: false
+            )
+            fresh += found.map { ($0.text, $0.box.offsetBy(dx: 0, dy: CGFloat(top))) }
+        }
+        // A band reaches into the lines read beside it: keep only lines on rows not read yet (and of two
+        // band lines on the same rows, the taller, more complete one).
+        let overlaps = { (lhs: CGRect, rhs: CGRect) in
+            min(lhs.maxY, rhs.maxY) - max(lhs.minY, rhs.minY) >= min(lhs.height, rhs.height) * 0.5
+        }
+        var kept: [(text: String, box: CGRect)] = []
+        for line in fresh.sorted(by: { $0.box.height > $1.box.height })
+            where !lines.contains(where: { overlaps($0.box, line.box) }) && !kept.contains(where: { overlaps(
+                $0.box,
+                line.box
+            ) }) {
+            kept.append(line)
+        }
+        fresh = kept
+        guard !fresh.isEmpty else { return lines.map(\.text) }
+        var merged = lines
+        for line in fresh.sorted(by: { $0.box.midY < $1.box.midY }) {
+            merged.insert(line, at: merged.firstIndex { $0.box.midY > line.box.midY } ?? merged.endIndex)
+        }
+        let better = Self.coveredRows(ink, merged.map(\.box)) > Self.coveredRows(ink, lines.map(\.box))
+        return (better ? merged : lines).map(\.text)
+    }
+
     private func readLines(
         in work: CGImage,
         ratio: Double,
@@ -656,7 +661,7 @@ final class LocalOCREngine {
             // (Read less surely, too: "I..." comes back at about 0.5.)
             if !trimmed.isEmpty, confidence >= (word ? 0.4 : 0.6), !iconLike { lines.append((trimmed, box)) }
         }
-        return lines
+        return lines.withoutStrayMarks
     }
 
     // MARK: Manga helpers
@@ -733,5 +738,15 @@ final class LocalOCREngine {
         let value = try make()
         self[keyPath: keyPath] = value
         return value
+    }
+}
+
+extension [(text: String, box: CGRect)] {
+    /// Beside lines of words, a line of a few marks and no letter ("7", "1", "4 / 1") is a bubble's
+    /// edge or a scrap of art the recognizer read surely as digits, not text.
+    fileprivate var withoutStrayMarks: Self {
+        let lettered = { (text: String) in text.unicodeScalars.contains { CharacterSet.letters.contains($0) } }
+        guard contains(where: { lettered($0.text) }) else { return self }
+        return filter { lettered($0.text) || $0.text.filter { !$0.isWhitespace }.count > 4 }
     }
 }

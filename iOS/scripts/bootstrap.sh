@@ -36,9 +36,9 @@ fetch() { # url destination sha256
 }
 
 echo "==> OCR models"
-P=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622
-fetch "$P/inference.onnx" Resources/Models/paddle-general/inference.onnx da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092
-fetch "$P/inference.yml" Resources/Models/paddle-general/inference.yml 5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e
+P=https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/b8f84f0b80c529de40b4fbb3544b84fa7233a513
+fetch "$P/inference.onnx" Resources/Models/paddle-general/inference.onnx 5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634
+fetch "$P/inference.yml" Resources/Models/paddle-general/inference.yml ab078671bb49f06228eadccd34f1bb501e157f7a047095ffb943ba81512c77d1
 M=https://huggingface.co/muscgab/manga-ocr-charspot-small/resolve/72ca29202673880ca9c67b1c02c107535be4472b
 fetch "$M/model.onnx" Resources/Models/manga/model.onnx 05fb79760f8e3dbc989b61f23a34c46b511818a2166573ce7e41d994f4403843
 fetch "$M/vocab.json" Resources/Models/manga/vocab.json 9f72fc7852b1432bcb61b3b94b2e4cd8abef52b01e9051550a6a3070e2b314d5

@@ -10,8 +10,8 @@
 "done" = "完成";
 "language.auto" = "自动检测";
 "local_ocr.general.short" = "通用";
-"local_ocr.general.subtitle" = "PaddleOCR PP-OCRv5 mobile，支持中日英等多种文字，完全离线识别。Apache-2.0 许可。";
-"local_ocr.general.title" = "本地 OCR · 通用（PP-OCRv5）";
+"local_ocr.general.subtitle" = "PaddleOCR PP-OCRv6 small，支持中日英等多种文字，完全离线识别。Apache-2.0 许可。";
+"local_ocr.general.title" = "本地 OCR · 通用（PP-OCRv6）";
 "local_ocr.manga.short" = "日漫（仅日文）";
 "local_ocr.manga.subtitle" = "manga-ocr-charspot-small，仅识别日文漫画对白，支持竖排。其他语言请选择「通用模式」。CC BY-NC-SA 4.0 许可，仅限非商业用途。";
 "local_ocr.manga.title" = "本地 OCR · 日漫（manga-ocr）";

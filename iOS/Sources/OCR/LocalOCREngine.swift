@@ -61,7 +61,7 @@ final class LocalOCREngine {
         .joined()
     }
 
-    // MARK: General (PP-OCRv5 mobile recognition + Vision line detection)
+    // MARK: General (PP-OCRv6 small recognition + Vision line detection)
 
     /// Finds text lines with Vision and recognizes each with PaddleOCR; returns lines top to bottom.
     func recognizeGeneral(_ image: CGImage) async throws -> [String] {
@@ -78,7 +78,11 @@ final class LocalOCREngine {
                 lines.append(text)
             }
         }
-        return lines
+        // Beside lines of words, a line of a few marks and no letter ("7", "1", "4 / 1") is a bubble's
+        // edge or a scrap of art the recognizer read surely as digits, not text.
+        let lettered = { (line: String) in line.unicodeScalars.contains { CharacterSet.letters.contains($0) } }
+        guard lines.contains(where: lettered) else { return lines }
+        return lines.filter { lettered($0) || $0.filter { !$0.isWhitespace }.count > 4 }
     }
 
     /// Loads the model session ahead of the first page (iOS addition).
@@ -242,7 +246,7 @@ final class LocalOCREngine {
         }
     }
 
-    /// PP-OCRv5 recognition of one line: height 48, BGR normalised to [-1, 1], padded to ≥ 320 px, CTC decode.
+    /// PP-OCRv6 recognition of one line (same input as PP-OCRv5): height 48, BGR normalised to [-1, 1], padded to ≥ 320 px, CTC decode.
     private static func recognizeLine(_ line: CGImage, session: EZOnnxSession, characters: [String]) throws -> String {
         let targetHeight = 48
         let ratio = Double(line.width) / Double(max(line.height, 1))

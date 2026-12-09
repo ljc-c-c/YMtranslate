@@ -3,7 +3,7 @@
 //  YMtranslate iOS
 //
 //  The OCR choices of the Mac app's manga reader: Apple OCR and the two on-device ONNX models
-//  (PP-OCRv5 "general" and manga-ocr "Japanese manga"). The models are bundled with the app.
+//  (PP-OCRv6 "general" and manga-ocr "Japanese manga"). The models are bundled with the app.
 //
 
 import CoreGraphics

@@ -544,8 +544,8 @@
 "en": "General"
 },
 "local_ocr.general.subtitle": {
-"zh": "PaddleOCR PP-OCRv5 mobile，支持中日英等多种文字，完全离线识别。Apache-2.0 许可。",
-"en": "PaddleOCR PP-OCRv5 mobile. Chinese, Japanese, English and more, fully offline. Apache-2.0."
+"zh": "PaddleOCR PP-OCRv6 small，支持中日英等多种文字，完全离线识别。Apache-2.0 许可。",
+"en": "PaddleOCR PP-OCRv6 small. Chinese, Japanese, English and more, fully offline. Apache-2.0."
 },
 "local_ocr.general.title": {
 "zh": "通用模式（本地）",

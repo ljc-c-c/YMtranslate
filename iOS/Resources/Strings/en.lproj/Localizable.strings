@@ -10,8 +10,8 @@
 "done" = "Done";
 "language.auto" = "Auto detect";
 "local_ocr.general.short" = "General";
-"local_ocr.general.subtitle" = "PaddleOCR PP-OCRv5 mobile. Chinese, Japanese, English and more, fully offline. Apache-2.0.";
-"local_ocr.general.title" = "On-device OCR · General (PP-OCRv5)";
+"local_ocr.general.subtitle" = "PaddleOCR PP-OCRv6 small. Chinese, Japanese, English and more, fully offline. Apache-2.0.";
+"local_ocr.general.title" = "On-device OCR · General (PP-OCRv6)";
 "local_ocr.manga.short" = "Manga (Japanese only)";
 "local_ocr.manga.subtitle" = "manga-ocr-charspot-small. Recognizes Japanese manga dialogue, including vertical text. Choose General mode for other languages. CC BY-NC-SA 4.0: non-commercial use only.";
 "local_ocr.manga.title" = "On-device OCR · Manga (manga-ocr)";

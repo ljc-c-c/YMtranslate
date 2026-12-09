@@ -116,11 +116,11 @@ else
   echo "    warning: $ORT_DYLIB missing, local OCR models will be unavailable"
 fi
 
-echo "==> Bundling the general OCR model (PP-OCRv5 mobile rec)..."
+echo "==> Bundling the general OCR model (PP-OCRv6 small rec)..."
 # The default OCR service is the local general model, so it ships inside the app and works offline
 # right after install. Downloaded once into a git-ignored cache (vendor/ocr-models, or set
 # YM_OCR_MODEL_CACHE); URLs and SHA-256 match LocalOCRModel.general in LocalOCRModelStore.swift.
-OCR_MODEL_BASE="https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/ed152b8b495f84de93cda5709d768548a9127622"
+OCR_MODEL_BASE="https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/b8f84f0b80c529de40b4fbb3544b84fa7233a513"
 if [ -z "${YM_OCR_MODEL_CACHE:-}" ]; then
   # Same vendor/ folder as ONNX Runtime (in or next to the repository).
   VENDOR_DIR="$SRC_DIR/vendor"
@@ -133,8 +133,8 @@ OCR_MODEL_LOCAL="$HOME/Library/Application Support/$BUNDLE_ID/LocalOCRModels/pad
 OCR_MODEL_DEST="$APP/Contents/Resources/LocalOCRModels/paddle-general"
 mkdir -p "$OCR_MODEL_CACHE" "$OCR_MODEL_DEST"
 for entry in \
-  "inference.onnx da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092" \
-  "inference.yml 5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e"; do
+  "inference.onnx 5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634" \
+  "inference.yml ab078671bb49f06228eadccd34f1bb501e157f7a047095ffb943ba81512c77d1"; do
   name="${entry%% *}"
   sha="${entry##* }"
   cached="$OCR_MODEL_CACHE/$name"

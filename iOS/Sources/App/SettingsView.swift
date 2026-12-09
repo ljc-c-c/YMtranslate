@@ -1170,7 +1170,7 @@ private struct LicensesView: View {
         ("ONNX Runtime (MIT)", "onnxruntime-LICENSE"),
         ("Comic Text Detector (GPL-3.0)", "ComicTextDetector-NOTICE"),
         ("BubblePop", "BubblePop-LICENSE"),
-        ("PP-OCRv5 / manga-ocr", "OCR-Models-NOTICE"),
+        ("PP-OCRv6 / manga-ocr", "OCR-Models-NOTICE"),
     ]
 
     private static func text(_ name: String) -> String {

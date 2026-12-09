@@ -5837,19 +5837,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PaddleOCR PP-OCRv5 mobile. Chinese, Japanese, English and more, fully offline. Apache-2.0."
+            "value": "PaddleOCR PP-OCRv6 small. Chinese, Japanese, English and more, fully offline. Apache-2.0."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "PaddleOCR PP-OCRv5 mobile，支持中日英等多种文字，完全离线识别。Apache-2.0 许可。"
+            "value": "PaddleOCR PP-OCRv6 small，支持中日英等多种文字，完全离线识别。Apache-2.0 许可。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "PaddleOCR PP-OCRv5 mobile，支援中日英等多種文字，完全離線辨識。Apache-2.0 授權。"
+            "value": "PaddleOCR PP-OCRv6 small，支援中日英等多種文字，完全離線辨識。Apache-2.0 授權。"
           }
         }
       }

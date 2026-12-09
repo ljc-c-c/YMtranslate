@@ -1,4 +1,4 @@
-// On-device OCR, "通用模式" of the Mac app: PP-OCRv5 mobile recognition with ONNX Runtime.
+// On-device OCR, "通用模式" of the Mac app: PP-OCRv6 small recognition with ONNX Runtime.
 // The Mac app finds text lines with Apple Vision; Windows has no Vision, so lines come from the
 // PP-OCRv5 mobile detection model (DB). Recognition matches LocalOCREngine.swift: height 48,
 // BGR normalised to [-1, 1], padded to ≥ 320 px, CTC decode with inference.yml's character_dict.
@@ -482,6 +482,10 @@ async function readLines(det, rec, work, ratio, margin, whole = true) {
 }
 
 function finishLines(lines, img) {
+  // Beside lines of words, a line of a few marks and no letter ("7", "1", "4 / 1") is a bubble's edge
+  // or a scrap of art the recognizer read surely as digits, not text.
+  const lettered = (l) => /\p{L}/u.test(l.text);
+  if (lines.some(lettered)) lines = lines.filter((l) => lettered(l) || l.text.replace(/\s/g, '').length > 4);
   return { text: lines.map((l) => l.text).join('\n'), lines, width: img.width, height: img.height };
 }
 

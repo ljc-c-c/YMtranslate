@@ -59,7 +59,7 @@ async function visionOCR(profile, png) {
   return { text: text.trim(), lang: L.detect(text) };
 }
 
-// The Mac app's "通用模式": PP-OCRv5 mobile, fully offline. Returns line boxes too.
+// The Mac app's "通用模式": PP-OCRv5 detection + PP-OCRv6 recognition, fully offline. Returns line boxes too.
 async function localGeneral(png) {
   const { nativeImage } = require('electron');
   const img = nativeImage.createFromBuffer(png);
