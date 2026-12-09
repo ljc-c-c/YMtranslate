@@ -15,6 +15,7 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
   let opening = false;
   let foreground;
   let background;
+  let languageChanged = false;
   let menuAction;
   let selectedAutoTurn;
   let timer;
@@ -195,6 +196,10 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
         await request('autoTurn', { value: autoTurn });
         preferences.labels.autoTurnDefault = autoTurn;
       }
+      if (languageChanged && !foreground) {
+        languageChanged = false;
+        if (reader.forgetTranslations?.() === 'forgotten') opening = true;
+      }
       if (action === 'loadMangaDexPages') {
         const id = chapter();
         if (id) request('index', { chapter: id }).then(index => reader.setMangaDexPages(index)).catch(() => {});
@@ -203,8 +208,8 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
         const chosen = menuAction && key && key !== 'null' ? await request('choose', { action: menuAction.action, key }) : false;
         menuAction = undefined;
         // A new source language: every kept translation was read in the old one. Drop them and
-        // translate the visible pages again.
-        if (chosen === 'language' && reader.forgetTranslations?.() === 'forgotten') opening = true;
+        // translate the visible pages again (once a translation still running has ended).
+        if (chosen === 'language') languageChanged = true;
       } else if (action === 'selectOCR' || action === 'selectTranslator') {
         menuAction = { action, token: newToken() };
         const items = await request('choices', { action });
