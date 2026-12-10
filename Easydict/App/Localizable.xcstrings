@@ -7220,6 +7220,116 @@
         }
       }
     },
+    "mangadex.window.done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done. Click, scroll or press a key to close the translations."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译完成。点击、滚动或按任意键关闭译文。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯完成。點擊、捲動或按任意鍵關閉譯文。"
+          }
+        }
+      }
+    },
+    "mangadex.window.no_text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No text to translate was found in this window."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这块画面里没有找到要翻译的文字。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這塊畫面裡沒有找到要翻譯的文字。"
+          }
+        }
+      }
+    },
+    "mangadex.window.no_window": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No window to translate was found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有找到可以翻译的窗口。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有找到可以翻譯的視窗。"
+          }
+        }
+      }
+    },
+    "mangadex.window.screen_permission": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating the window needs Screen Recording: allow YMtranslate in System Settings › Privacy & Security › Screen & System Audio Recording, then try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译窗口画面需要屏幕录制权限：请在“系统设置 › 隐私与安全性 › 录屏与系统录音”里允许 YMtranslate，然后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯視窗畫面需要螢幕錄製權限：請在「系統設定 › 隱私權與安全性 › 螢幕與系統錄音」裡允許 YMtranslate，然後重試。"
+          }
+        }
+      }
+    },
+    "mangadex.window.translate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate Current Window"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译当前窗口画面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯目前視窗畫面"
+          }
+        }
+      }
+    },
     "mangadex.translation.no_bubbles": {
       "localizations": {
         "en": {

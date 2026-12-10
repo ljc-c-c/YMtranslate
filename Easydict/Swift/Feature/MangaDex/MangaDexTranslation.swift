@@ -1011,7 +1011,7 @@ final class MangaDexTranslation: NSObject {
 // MARK: - TranslationSettings
 
 @MainActor
-private struct TranslationSettings {
+struct TranslationSettings {
     // MARK: Lifecycle
 
     init(regionCount: Int, series: String?) throws {

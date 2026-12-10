@@ -37,6 +37,9 @@ struct MenuItemView: View {
             Button("mangadex.websites.add_current") {
                 Task { await MangaDexTranslation.shared.addCurrentWebsite() }
             }
+            Button("mangadex.window.translate") {
+                MangaWindowTranslation.shared.start()
+            }
             silentScreenshotOCRItem.keyboardShortcut(.silentScreenshotOCR)
 
             if showOCRMenuItems {
