@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v54';
+    const styleID = 'ym-reader-style-v55';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -83,9 +83,42 @@
     const current = request => onPage() && request?.route === scope.route;
     const attached = page => page.mangaDexPage ? Boolean(mangaDexIndex?.files[page.mangaDexPage - 1]) :
         page.image.isConnected && page.image.src === page.src &&
-        page.image.srcset === page.srcset && sourceOf(page.image) === page.source;
+        page.image.srcset === page.srcset && sourceOf(page.image) === page.source &&
+        (page.fingerprint === undefined || canvasFingerprint(page.image) === page.fingerprint);
 
     const mangaDexKey = number => `mangadex:${mangaDexChapter}:${number}`;
+
+    // Canvas viewers (Bilibili Manga) draw each page on a <canvas>. One the page can read stands in for an
+    // image, known by a fingerprint of what it shows, so a page redrawn in place counts as a new page.
+    // A fingerprint is '' for a blank canvas and null for one the page may not read (another site's images).
+    function canvasFingerprint(canvas) {
+        try {
+            const probe = document.createElement('canvas');
+            probe.width = probe.height = 12;
+            const context = probe.getContext('2d', {willReadFrequently: true});
+            context.drawImage(canvas, 0, 0, 12, 12);
+            const data = context.getImageData(0, 0, 12, 12).data;
+            let hash = 2166136261, low = 255, high = 0;
+            for (let index = 0; index < data.length; index += 4) {
+                const tone = (data[index] * 3 + data[index + 1] * 6 + data[index + 2]) / 10;
+                low = Math.min(low, tone);
+                high = Math.max(high, tone);
+                hash = Math.imul(hash ^ data[index] ^ (data[index + 1] << 8) ^ (data[index + 2] << 16), 16777619);
+            }
+            return high - low < 8 ? '' : (hash >>> 0).toString(36);
+        } catch {
+            return null;
+        }
+    }
+
+    function canvasPage(canvas) {
+        if (!('naturalWidth' in canvas)) {
+            const fields = {naturalWidth: () => canvas.width, naturalHeight: () => canvas.height, complete: () => true,
+                currentSrc: () => '', src: () => '', srcset: () => '', alt: () => ''};
+            for (const [name, get] of Object.entries(fields)) Object.defineProperty(canvas, name, {get, configurable: true});
+        }
+        return canvas;
+    }
 
     function mangaDexPageNumber(image) {
         if (!mangaDexChapter) return 0;
@@ -117,6 +150,8 @@
                 key: mangaDexKey(chapterPage), number: chapterPage};
         }
         let identity = source;
+        const fingerprint = image instanceof HTMLCanvasElement ? canvasFingerprint(image) : undefined;
+        if (fingerprint) identity = `canvas:${fingerprint}`;
         // ZebraCk uses a stable page number even when the reader re-creates the image URL.
         const hasNumberedPages = location.hostname === 'zebrack-comic.shueisha.co.jp' || /^(?:blob|data):/.test(source);
         const number = hasNumberedPages && /^page[\s_-]*(\d+)$/i.exec(image.alt.trim())?.[1];
@@ -130,7 +165,7 @@
             identity = `inline-image:${currentInline.id}`;
         }
         const key = `${image.naturalWidth}x${image.naturalHeight}:${identity}`;
-        return {image, source, src: image.src, srcset: image.srcset, key, number: pageNumber(image)};
+        return {image, source, src: image.src, srcset: image.srcset, key, number: pageNumber(image), fingerprint};
     }
 
     function visibleBounds(image, rect = image.getBoundingClientRect()) {
@@ -173,6 +208,21 @@
                 readerImage: mangaDexChapter &&
                     (/^page\s*\d/i.test(image.alt) || /^blob:|\/data(?:-saver)?\//.test(sourceOf(image)))};
         }).filter(candidate => candidate.area > 0);
+        if (!mangaDexChapter) {
+            // A page drawn on canvas: read it when the page may, and never take a smaller picture beside an
+            // unreadable one (a thumbnail next to a protected viewer) for the page.
+            let unreadable = 0;
+            for (const canvas of document.querySelectorAll('canvas')) {
+                if (canvas.width < 240 || canvas.height < 240) continue;
+                const rect = canvas.getBoundingClientRect();
+                const area = visibleBounds(canvas, rect)?.area ?? 0;
+                if (!area) continue;
+                const fingerprint = canvasFingerprint(canvas);
+                if (fingerprint === null) unreadable = Math.max(unreadable, area);
+                else if (fingerprint) candidates.push({image: canvasPage(canvas), rect, area, readerImage: false});
+            }
+            if (unreadable && candidates.every(candidate => candidate.area < unreadable)) return [];
+        }
         const ranked = candidates.sort((a, b) => Number(b.readerImage) - Number(a.readerImage) || b.area - a.area);
         const [first, ...others] = ranked;
         if (!first) return [];
@@ -2184,7 +2234,8 @@
         }
         if (!configureToolbar(newLabels)) return 'inactive';
         dropAbandonedJobs();
-        if (mangaDexChapter && !capture && sessionOpen) {
+        // A canvas viewer redraws the same canvas for the next page, which changes nothing in the document.
+        if ((mangaDexChapter || layer?.pages.some(page => page.fingerprint)) && !capture && sessionOpen) {
             const pages = currentReaderPages();
             // The reader can replace its image before the new source finishes decoding.
             if (pages.length && !layerMatchesPages(pages)) syncCachedTranslations(pages);

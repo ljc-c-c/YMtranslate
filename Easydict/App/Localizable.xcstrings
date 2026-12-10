@@ -7369,19 +7369,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No loaded manga pages could be read. Wait for the images to load and try again."
+            "value": "Couldn't read the manga page. Wait for the images to load and try again; if this site draws pages on a canvas (like Bilibili Manga), use “Translate Current Window” in the menu bar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法读取当前漫画页。请等图片加载完成后再试。"
+            "value": "无法读取当前漫画页。请等图片加载完成后再试；如果这个网站把漫画画在 canvas 上（比如哔哩哔哩漫画），可以用菜单栏的「翻译当前窗口画面」。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法讀取目前的漫畫頁。請等圖片載入完成後再試。"
+            "value": "無法讀取目前漫畫頁。請等圖片載入完成後再試；如果這個網站把漫畫畫在 canvas 上（例如嗶哩嗶哩漫畫），可以用選單列的「翻譯目前視窗畫面」。"
           }
         },
         "es": {
