@@ -35,6 +35,7 @@ app.setAppUserModelId('com.ymtranslate.app');
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(__dirname, '..', 'renderer');
 const PRELOAD = path.join(__dirname, '..', 'preload.js');
+const { guardNavigation } = require('./navigation-guard');
 const ICON = path.join(ROOT, 'assets', 'app-icon.png');
 const MANGA_EXTENSION = path.join(app.isPackaged ? process.resourcesPath : ROOT, 'manga-extension');
 
@@ -804,6 +805,7 @@ app.on('browser-window-created', (_e, win) => {
 });
 
 app.on('web-contents-created', (_e, wc) => {
+  guardNavigation(wc);
   wc.on('before-input-event', (event, input) => {
     if (!wc.ymRecording) return;
     event.preventDefault();
