@@ -44,10 +44,15 @@ globalThis.YMStartMangaReader = function startReader({ request, fetchImage }) {
       for (let part = 0; part < page.chunks; part += 1) data += bridge().chunk({ token, index: page.index, part });
       return { data };
     }
-    if (fetchImage) {
-      const source = new URL(page.source, location.href);
-      if (source.protocol === 'https:') return { data: await fetchImage(source.href), cropPixels: true };
+    const source = new URL(page.source, location.href);
+    if (fetchImage && source.protocol === 'https:') {
+      try {
+        return { data: await fetchImage(source.href), cropPixels: true };
+      } catch {
+        // Another site's image: the app downloads it below.
+      }
     }
+    if (/^https?:$/.test(source.protocol)) return { url: source.href, cropPixels: true };
     return {};
   }
 

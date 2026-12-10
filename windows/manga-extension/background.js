@@ -91,6 +91,11 @@ async function receive(message, sender) {
     if (message.action === 'preferences' && sender.tab && sender.frameId === 0) return getPreferences();
     if (!await onMangaHost(sender)) throw new Error('This website is not authorized for manga translation');
     if (message.action === 'browserImage') return browserImage(message.args, sender);
+    // The app downloads an image the browser could not read with the tab's site as referer, set here and
+    // not by the page.
+    if (message.action === 'analyze' && message.args?.url) {
+      message.args = { ...message.args, referer: `${new URL(sender.url).origin}/` };
+    }
     const result = await readerRequest(message.action, message.args);
     if (message.action === 'choose' || message.action === 'autoTurn') expires = 0;
     return result;

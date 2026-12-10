@@ -123,6 +123,30 @@ function allowedImageSource(url) {
     /(^|\.)(mangadex\.org|mangadex\.network)$/.test(url.hostname);
 }
 
+// A page image the browser could not read (another site's CDN that wants the page as referer, as
+// manhuagui's does): the app downloads it, from public web addresses only, checking every redirect.
+function allowedPageImage(url, http) {
+  if (!(url.protocol === 'https:' || (http && url.protocol === 'http:')) || url.port || url.username || url.password) return false;
+  const labels = url.hostname.toLowerCase().split('.');
+  const suffix = labels[labels.length - 1];
+  return labels.length > 1 && /^[a-z]/.test(suffix) && !['arpa', 'internal', 'lan', 'local', 'localdomain', 'localhost'].includes(suffix);
+}
+
+async function pageImage(raw, referer) {
+  const page = new URL(referer);
+  let url = new URL(raw);
+  const agent = require('electron').app.userAgentFallback.replace(/ (?:Electron|YMtranslate)\/\S+/g, '');
+  for (let hop = 0; hop < 4; hop += 1) {
+    if (!allowedPageImage(url, page.protocol === 'http:')) break;
+    const response = await fetch(url, { headers: { Referer: page.href, 'User-Agent': agent }, redirect: 'manual', signal: AbortSignal.timeout(12000) });
+    const next = response.status >= 300 && response.status < 400 && response.headers.get('location');
+    if (next) { url = new URL(next, url); continue; }
+    if (!response.ok || !/^image\//i.test(response.headers.get('content-type') || '')) break;
+    return readBytes(response, MAX_IMAGE_BYTES);
+  }
+  return null;
+}
+
 // The manga's language in the OCR menu: the usual manga languages first, then every other one.
 const COMMON_SOURCES = ['Japanese', 'English', 'Korean', 'Simplified-Chinese', 'Traditional-Chinese', 'French', 'Spanish', 'Russian'];
 const SOURCE_LANGUAGES = [...COMMON_SOURCES, ...L.list.map((l) => l.id).filter((id) => id !== 'auto' && id !== 'Classical-Chinese' && !COMMON_SOURCES.includes(id))];
@@ -225,6 +249,11 @@ function createReaderService(store, t) {
       url.pathname = url.pathname.replace(/\/$/, '') + '/data/' + entry.hash + '/' + file;
       const response = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: 'error' });
       return imageData(await readBytes(response, MAX_IMAGE_BYTES), args.crop);
+    }
+    if (typeof args.url === 'string' && typeof args.referer === 'string') {
+      const bytes = await pageImage(args.url, args.referer).catch(() => null);
+      if (!bytes) throw new Error(t(labelKeys.noImages));
+      return imageData(bytes, args.crop);
     }
     if (typeof args.data !== 'string' || args.data.length > MAX_IMAGE_BYTES * 4 / 3 || !/^[a-z0-9+/=]+$/i.test(args.data)) {
       throw new Error(t(labelKeys.noImages));
