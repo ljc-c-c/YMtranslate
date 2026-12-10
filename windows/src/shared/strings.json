@@ -2064,8 +2064,8 @@
 "en": "Enable Custom Prompt"
 },
 "service.configuration.openai.endpoint.placeholder": {
-"zh": "完整请求 URL，例如 https://api.openai.com/v1/chat/completions",
-"en": "The full request URL, for example https://api.openai.com/v1/chat/completions"
+"zh": "请求 URL，例如 https://api.openai.com/v1/chat/completions；只填到 /v1 也可以",
+"en": "The request URL, for example https://api.openai.com/v1/chat/completions; ending at /v1 works too"
 },
 "service.configuration.openai.endpoint.title": {
 "zh": "API 请求地址",

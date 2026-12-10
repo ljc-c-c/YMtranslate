@@ -195,7 +195,7 @@ public class BaseOpenAIService: StreamService {
     /// Validates the current stream configuration and returns the provider endpoint.
     @nonobjc
     func validateChatStreamRequest() throws -> URL {
-        guard let url = URL(string: endpoint), url.isValid else {
+        guard let url = URL.chatCompletions(from: endpoint) else {
             throw QueryError(
                 type: .parameter,
                 message: "`\(serviceType().rawValue)` endpoint is invalid"

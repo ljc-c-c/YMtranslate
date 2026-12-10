@@ -133,7 +133,7 @@ class DeepSeekService: OpenAIService {
     )
         -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
-            guard let url = URL(string: endpoint), url.isValid else {
+            guard let url = URL.chatCompletions(from: endpoint) else {
                 continuation.finish(
                     throwing: QueryError(
                         type: .parameter,

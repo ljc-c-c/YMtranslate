@@ -66,7 +66,23 @@ function shortModel(model) {
 }
 
 // OpenAI-compatible chat completions with streaming.
+// The chat completions URL of an OpenAI-compatible endpoint written in full or as its base: one ending at
+// its API version (https://host/v1, /v4, /v1beta/openai) or at the host gets /chat/completions added, a
+// /models URL becomes the chat one, and any other path stays as written (the same rule as the Mac app).
+function chatCompletionsURL(endpoint) {
+  let url;
+  try { url = new URL(String(endpoint).trim()); } catch { return endpoint; }
+  const parts = url.pathname.split('/').filter(Boolean);
+  const last = (parts[parts.length - 1] || '').toLowerCase();
+  if (!parts.length) parts.push('v1');
+  else if (last === 'models') parts.pop();
+  else if (last !== 'openai' && !/^v\d+[a-z]*\d*$/.test(last)) return endpoint;
+  url.pathname = '/' + [...parts, 'chat', 'completions'].join('/');
+  return url.href;
+}
+
 async function openAIChat({ endpoint, apiKey, model, messages, signal, onStream, extraHeaders = {}, temperature }) {
+  endpoint = chatCompletionsURL(endpoint);
   const headers = { Accept: 'text/event-stream', ...extraHeaders };
   // Bilibili's official Index-Translate host expects its client identifier, as on the Mac.
   try { if (new URL(endpoint).host === 'index-translate.bilibili.com') headers['User-Agent'] = 'Index-Translate-Client/1.0'; } catch {}
