@@ -7242,6 +7242,50 @@
         }
       }
     },
+    "mangadex.window.follow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate After Scrolling"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滚动后自动重新翻译"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捲動後自動重新翻譯"
+          }
+        }
+      }
+    },
+    "mangadex.window.following": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done. It translates again after you scroll or turn the page; press Esc to stop."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译完成。滚动或翻页后会自动重新翻译，按 Esc 停止。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯完成。捲動或翻頁後會自動重新翻譯，按 Esc 停止。"
+          }
+        }
+      }
+    },
     "mangadex.window.no_text": {
       "localizations": {
         "en": {

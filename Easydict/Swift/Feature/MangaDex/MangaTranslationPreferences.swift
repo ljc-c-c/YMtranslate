@@ -15,6 +15,8 @@ extension Defaults.Keys {
     /// The reader's "translate after turning the page" switch, kept across reloads and chapters.
     static let mangaAutoPageTurn = Key<Bool>("YMMangaAutoPageTurn", default: false)
     static let mangaTranslationModelIDs = Key<[String: String]>("YMMangaTranslationModelIDs", default: [:])
+    /// Translate Current Window again after the page scrolls or turns.
+    static let mangaWindowFollow = Key<Bool>("YMMangaWindowFollow", default: false)
     static let mangaTranslationPromptID = Key<String>("YMMangaTranslationPromptID", default: "")
     static let mangaTranslationConcurrency = Key<Int>("YMMangaTranslationConcurrency", default: 3)
     static let mangaPretranslationPageCount = Key<Int>("YMMangaPretranslationPageCount", default: 2)

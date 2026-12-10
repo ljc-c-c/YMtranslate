@@ -9,6 +9,7 @@
 
 import AppKit
 import ApplicationServices
+import Defaults
 import ScreenCaptureKit
 
 // MARK: - MangaWindowTranslation
@@ -20,9 +21,16 @@ final class MangaWindowTranslation {
     static let shared = MangaWindowTranslation()
 
     func start() {
-        task?.cancel()
-        overlay?.close()
-        task = Task { await run() }
+        start(again: false)
+    }
+
+    func stopFollowing() {
+        if let follower { NSEvent.removeMonitor(follower) }
+        if let activation { NSWorkspace.shared.notificationCenter.removeObserver(activation) }
+        follower = nil
+        activation = nil
+        followedApp = nil
+        rerun?.cancel()
     }
 
     // MARK: Private
@@ -41,16 +49,36 @@ final class MangaWindowTranslation {
         }
     }
 
+    private static var finishedText: String {
+        Defaults[.mangaWindowFollow] ? String(localized: "mangadex.window.following")
+            : String(localized: "mangadex.window.done")
+    }
+
     private var task: Task<(), Never>?
     private var overlay: MangaWindowOverlay?
     private var models: MangaTextDetector.Models?
     private var releaseModels: Task<(), Never>?
+    /// Translations of this run of the app, by target language and source text: a page scrolled back to,
+    /// or a line said again, shows at once without asking the service.
+    private var cache: [String: String] = [:]
+    private var follower: Any?
+    private var activation: NSObjectProtocol?
+    private var followedApp: pid_t?
+    private var rerun: Task<(), Never>?
 
-    private func run() async {
-        guard let area = Self.frontWindowPage() else {
-            NSSound.beep()
+    private func start(again: Bool) {
+        task?.cancel()
+        overlay?.close()
+        task = Task { await run(again: again) }
+    }
+
+    /// `again`: after a scroll or page turn, when a page with nothing to translate is no news.
+    private func run(again: Bool) async {
+        guard let target = Self.frontWindowPage(), !again || target.app == followedApp else {
+            if !again { NSSound.beep() }
             return
         }
+        let area = target.area, app = target.app
         let overlay = MangaWindowOverlay(area: area)
         self.overlay = overlay
         overlay.onClose = { [weak self, weak overlay] in
@@ -63,12 +91,55 @@ final class MangaWindowTranslation {
             overlay.show()
             overlay.status(String(localized: "mangadex.review.scanning"))
             try await translate(image, into: overlay)
+            if Defaults[.mangaWindowFollow] { follow(app) }
         } catch is CancellationError {
+        } catch Failure.noText where again {
+            overlay.close()
         } catch {
             overlay.show()
             overlay.status(error.localizedDescription, closesAfter: 4)
+            if Defaults[.mangaWindowFollow], case Failure.noText = error { follow(app) }
         }
         scheduleModelRelease()
+    }
+
+    /// Keeps translating the window as its page moves: again a moment after a scroll stops, or after a
+    /// click or key that may turn the page; Escape, another app or the setting turned off ends it.
+    private func follow(_ app: pid_t) {
+        followedApp = app
+        guard follower == nil else { return }
+        follower = NSEvent.addGlobalMonitorForEvents(matching: [
+            .scrollWheel,
+            .leftMouseUp,
+            .keyDown,
+        ]) { [weak self] event in
+            MainActor.assumeIsolated { self?.followed(event) }
+        }
+        activation = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let active = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
+                .processIdentifier
+            MainActor.assumeIsolated {
+                if active != self?.followedApp { self?.stopFollowing() }
+            }
+        }
+    }
+
+    private func followed(_ event: NSEvent) {
+        guard Defaults[.mangaWindowFollow], !(event.type == .keyDown && event.keyCode == 53) else {
+            stopFollowing()
+            return
+        }
+        // Keys that turn or scroll a page (arrows, space, page up/down, home/end), not typing in a field.
+        if event.type == .keyDown, ![49, 115, 116, 119, 121, 123, 124, 125, 126].contains(event.keyCode) { return }
+        rerun?.cancel()
+        let delay: Duration = event.type == .scrollWheel ? .milliseconds(700) : .seconds(1)
+        rerun = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self, followedApp != nil else { return }
+            start(again: true)
+        }
     }
 
     private func translate(_ image: CGImage, into overlay: MangaWindowOverlay) async throws {
@@ -103,8 +174,20 @@ final class MangaWindowTranslation {
                 if next < found.count { read() }
             }
         }
-        let order = queries.keys.sorted()
-        guard !order.isEmpty else { throw Failure.noText }
+        let read = queries.keys.sorted()
+        guard !read.isEmpty else { throw Failure.noText }
+        let key = { (text: String) in "\(settings.targetLanguage.rawValue)|\(text)" }
+        var shown = 0
+        for index in read {
+            guard let text = queries[index]?.inputText, let cached = cache[key(text)] else { continue }
+            overlay.add(found[index].0, erasure: found[index].1, text: cached, in: image)
+            shown += 1
+        }
+        let order = read.filter { queries[$0].map { cache[key($0.inputText)] == nil } ?? false }
+        if order.isEmpty {
+            overlay.status(Self.finishedText, closesAfter: 3)
+            return
+        }
 
         overlay.status(String(localized: "mangadex.review.translating"))
         let size = min(
@@ -113,14 +196,13 @@ final class MangaWindowTranslation {
         )
         var groups = stride(from: 0, to: order.count, by: size).map { Array(order[$0 ..< min($0 + size, order.count)]) }
         var failure: Error?
-        var shown = 0
         typealias Reply = (worker: Int, group: [Int], result: Result<[String?], Error>)
         try await withThrowingTaskGroup(of: Reply.self) { tasks in
             func send(on worker: Int) {
                 guard !groups.isEmpty else { return }
                 let group = groups.removeFirst()
                 let models = group.compactMap { queries[$0] }
-                let others = order.filter { !group.contains($0) }.compactMap { queries[$0]?.inputText }
+                let others = read.filter { !group.contains($0) }.compactMap { queries[$0]?.inputText }
                 let page = MangaPagePrompt.context(others, for: models.map(\.inputText))
                 tasks.addTask { @MainActor in
                     do {
@@ -152,6 +234,8 @@ final class MangaWindowTranslation {
                 case let .success(replies):
                     for (index, reply) in zip(group, replies) {
                         guard let reply, !reply.isEmpty else { continue }
+                        if cache.count > 500 { cache.removeAll() }
+                        if let text = queries[index]?.inputText { cache[key(text)] = reply }
                         overlay.add(found[index].0, erasure: found[index].1, text: reply, in: image)
                         shown += 1
                     }
@@ -162,8 +246,7 @@ final class MangaWindowTranslation {
             }
         }
         if shown == 0 { throw failure.map { ReaderError.translationFailure($0) } ?? Failure.noText }
-        let finished = failure == nil ? String(localized: "mangadex.window.done")
-            : String(localized: "mangadex.translation.partial")
+        let finished = failure != nil ? String(localized: "mangadex.translation.partial") : Self.finishedText
         overlay.status([settings.fallback.note, finished].compactMap { $0 }.joined(separator: " "), closesAfter: 3)
     }
 
@@ -183,7 +266,7 @@ extension MangaWindowTranslation {
     /// The page area of the frontmost window of another app, in screen points from the top left of the
     /// main display: a browser's web area when Accessibility shows it, else what lies below its tab strip
     /// and toolbars, else the whole window.
-    fileprivate static func frontWindowPage() -> CGRect? {
+    fileprivate static func frontWindowPage() -> (area: CGRect, app: pid_t)? {
         let own = ProcessInfo.processInfo.processIdentifier
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] ?? []
@@ -204,7 +287,7 @@ extension MangaWindowTranslation {
         let windows = (value(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
         guard let window = windows.min(by: {
             distance(frame(of: $0), bounds) < distance(frame(of: $1), bounds)
-        }), distance(frame(of: window), bounds) < 40 else { return bounds }
+        }), distance(frame(of: window), bounds) < 40 else { return (bounds, pid) }
 
         var queue: [(AXUIElement, Int)] = [(window, 0)]
         var visited = 0
@@ -228,9 +311,9 @@ extension MangaWindowTranslation {
                 queue += children.map { ($0, depth + 1) }
             }
         }
-        if let page = webAreas.max(by: { $0.width * $0.height < $1.width * $1.height }) { return page }
+        if let page = webAreas.max(by: { $0.width * $0.height < $1.width * $1.height }) { return (page, pid) }
         let below = CGRect(x: bounds.minX, y: barsBottom, width: bounds.width, height: bounds.maxY - barsBottom)
-        return below.height > 120 ? below : bounds
+        return (below.height > 120 ? below : bounds, pid)
     }
 
     /// The area as it is on screen now, at the display's pixel scale (without this app's windows on macOS 14).

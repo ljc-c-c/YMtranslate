@@ -40,6 +40,7 @@ struct MenuItemView: View {
             Button("mangadex.window.translate") {
                 MangaWindowTranslation.shared.start()
             }
+            Toggle("mangadex.window.follow", isOn: $windowFollow)
             silentScreenshotOCRItem.keyboardShortcut(.silentScreenshotOCR)
 
             if showOCRMenuItems {
@@ -78,6 +79,7 @@ struct MenuItemView: View {
     // MARK: Private
 
     @Default(.showOCRMenuItems) private var showOCRMenuItems
+    @Default(.mangaWindowFollow) private var windowFollow
     @Default(.mouseSelectTranslateWindowType) private var mouseSelectTranslateWindowType
     @Default(.shortcutSelectTranslateWindowType) private var shortcutSelectTranslateWindowType
 

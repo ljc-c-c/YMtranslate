@@ -717,6 +717,7 @@
 		AB1205DECA1100000000F2F1 /* MangaSourceLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000F2F0 /* MangaSourceLanguage.swift */; };
 		AB1205DECA1100000000F3F1 /* MangaGlossary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000F3F0 /* MangaGlossary.swift */; };
 		AB1205DECA1100000000F3F3 /* MangaModelFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000F3F2 /* MangaModelFallback.swift */; };
+		AB1205DECA1100000000F3F9 /* MangaTranslationSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000F3F8 /* MangaTranslationSettings.swift */; };
 		AB1205DECA1100000000F3F7 /* MangaWindowOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000F3F6 /* MangaWindowOverlay.swift */; };
 		AB1205DECA1100000000F3F5 /* MangaWindowTranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1205DECA1100000000F3F4 /* MangaWindowTranslation.swift */; };
 		AB1205DECA11000000000007 /* MangaDexReader.js in Resources */ = {isa = PBXBuildFile; fileRef = AB1205DECA11000000000004 /* MangaDexReader.js */; };
@@ -1573,6 +1574,7 @@
 		AB1205DECA1100000000F2F0 /* MangaSourceLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaSourceLanguage.swift; sourceTree = "<group>"; };
 		AB1205DECA1100000000F3F0 /* MangaGlossary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaGlossary.swift; sourceTree = "<group>"; };
 		AB1205DECA1100000000F3F2 /* MangaModelFallback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaModelFallback.swift; sourceTree = "<group>"; };
+		AB1205DECA1100000000F3F8 /* MangaTranslationSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaTranslationSettings.swift; sourceTree = "<group>"; };
 		AB1205DECA1100000000F3F6 /* MangaWindowOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaWindowOverlay.swift; sourceTree = "<group>"; };
 		AB1205DECA1100000000F3F4 /* MangaWindowTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaWindowTranslation.swift; sourceTree = "<group>"; };
 		AB1205DECA11000000000004 /* MangaDexReader.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = MangaDexReader.js; sourceTree = "<group>"; };
@@ -4155,6 +4157,7 @@
 				AB1205DECA1100000000F2F0 /* MangaSourceLanguage.swift */,
 				AB1205DECA1100000000F3F0 /* MangaGlossary.swift */,
 				AB1205DECA1100000000F3F2 /* MangaModelFallback.swift */,
+				AB1205DECA1100000000F3F8 /* MangaTranslationSettings.swift */,
 				AB1205DECA1100000000F3F6 /* MangaWindowOverlay.swift */,
 				AB1205DECA1100000000F3F4 /* MangaWindowTranslation.swift */,
 				AB1205DECA11000000000004 /* MangaDexReader.js */,
@@ -4933,6 +4936,7 @@
 				AB1205DECA1100000000F2F1 /* MangaSourceLanguage.swift in Sources */,
 				AB1205DECA1100000000F3F1 /* MangaGlossary.swift in Sources */,
 				AB1205DECA1100000000F3F3 /* MangaModelFallback.swift in Sources */,
+				AB1205DECA1100000000F3F9 /* MangaTranslationSettings.swift in Sources */,
 				AB1205DECA1100000000F3F7 /* MangaWindowOverlay.swift in Sources */,
 				AB1205DECA1100000000F3F5 /* MangaWindowTranslation.swift in Sources */,
 				8690C51A141D8E9B5ADF4E72 /* OCRTranslationProgress.swift in Sources */,
