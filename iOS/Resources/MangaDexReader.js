@@ -2,7 +2,7 @@
     const pageRoute = () => location.pathname + location.search + location.hash;
     const onPage = () => location.origin === scope.origin && pageRoute() === scope.route;
     if (!onPage()) return 'wrongPage';
-    const styleID = 'ym-reader-style-v46';
+    const styleID = 'ym-reader-style-v47';
     const previousReader = window.__ymMangaDex;
     if (previousReader?.styleID === styleID && previousReader.document?.origin === scope.origin &&
         previousReader.document?.route === scope.route) return 'ready';
@@ -2658,6 +2658,8 @@
         }
         // Background work for pages ahead outlives the page turn; the app checks it is still wanted.
         if (background) background.route = scope.route;
+        // Fixing bubbles is for the page it was turned on for; the next page reads clean.
+        fixingBubbles = false;
         resetPage();
     }, {signal: lifecycle.signal});
     addEventListener('pagehide', dispose, {signal: lifecycle.signal});
