@@ -1192,7 +1192,7 @@ struct TranslationSettings {
                 logInfo(
                     "MangaDex: \(translator.name()) request failed (attempt \(attempt)): \(error.localizedDescription)"
                 )
-                if attempt > 2,
+                if attempt > 2 || ReaderError.translationFailure(error) == .rejected,
                    fallback.move(translators, worker: worker, failed: used, after: error) { attempt = 0; continue }
                 guard attempt <= 2 else { throw ReaderError.translationFailure(error) }
                 try await Task.sleep(for: .milliseconds(attempt == 1 ? 700 : 1800))

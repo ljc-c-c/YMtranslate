@@ -81,4 +81,10 @@ extension ReaderError {
     static var network: ReaderError {
         .translationRefused(String(localized: "mangadex.translation.service_failed_network"))
     }
+
+    /// A refusal (blocked upstream, bad key, no quota): asking the same model again will not change it, so
+    /// the page moves on to the next model at once.
+    static var rejected: ReaderError {
+        .translationRefused(String(localized: "mangadex.translation.service_failed_rejected"))
+    }
 }
