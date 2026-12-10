@@ -1,3 +1,4 @@
+const { readableImage } = require('./image-decode');
 const { nativeImage } = require('electron');
 const localOCR = require('../localOCR');
 const ocr = require('../ocr');
@@ -248,17 +249,17 @@ function createReaderService(store, t) {
       const url = new URL(entry.base);
       url.pathname = url.pathname.replace(/\/$/, '') + '/data/' + entry.hash + '/' + file;
       const response = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: 'error' });
-      return imageData(await readBytes(response, MAX_IMAGE_BYTES), args.crop);
+      return imageData(await readableImage(await readBytes(response, MAX_IMAGE_BYTES), MAX_PIXELS), args.crop);
     }
     if (typeof args.url === 'string' && typeof args.referer === 'string') {
       const bytes = await pageImage(args.url, args.referer).catch(() => null);
       if (!bytes) throw new Error(t(labelKeys.noImages));
-      return imageData(bytes, args.crop);
+      return imageData(await readableImage(bytes, MAX_PIXELS), args.crop);
     }
     if (typeof args.data !== 'string' || args.data.length > MAX_IMAGE_BYTES * 4 / 3 || !/^[a-z0-9+/=]+$/i.test(args.data)) {
       throw new Error(t(labelKeys.noImages));
     }
-    return imageData(Buffer.from(args.data, 'base64'), args.cropPixels ? args.crop : null);
+    return imageData(await readableImage(Buffer.from(args.data, 'base64'), MAX_PIXELS), args.cropPixels ? args.crop : null);
   }
 
   async function analyze(args, signal) {
