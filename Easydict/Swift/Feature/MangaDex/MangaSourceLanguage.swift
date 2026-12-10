@@ -92,6 +92,20 @@ final class LanguageTally: @unchecked Sendable {
 enum MangaOCRText {
     // MARK: Internal
 
+    /// Returns false when OCR text contains only punctuation, symbols, ellipses, dashes, or digits.
+    static func hasTranslatableText(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            CharacterSet.letters.contains(scalar) && scalar.value != 0x30FC
+        }
+    }
+
+    /// Returns false when a model intentionally replies empty or with only a skip symbol like "-".
+    static func hasOutputContent(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            CharacterSet.alphanumerics.contains(scalar) && scalar.value != 0x30FC
+        }
+    }
+
     static func withoutArtifacts(_ text: String) -> String {
         guard let artifact, text.contains("(cid:") else { return text }
         return artifact.stringByReplacingMatches(

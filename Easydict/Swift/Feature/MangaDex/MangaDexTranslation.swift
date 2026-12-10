@@ -799,7 +799,7 @@ final class MangaDexTranslation: NSObject {
             } else {
                 notice = String(localized: "mangadex.review.finished")
             }
-            await tab.status(notice, transient: true)
+            await tab.status([settings.fallback.note, notice].compactMap { $0 }.joined(separator: " "), transient: true)
         case "cancelled":
             throw ReaderError.cancelled
         case "noFit":
@@ -1054,6 +1054,7 @@ private struct TranslationSettings {
 
     let translators: [QueryService]
     let series: String?
+    let fallback = MangaModelFallback()
     /// What the bubbles were read as, for the "done" notice and the OCR menu.
     let languages = LanguageTally()
 
@@ -1074,7 +1075,7 @@ private struct TranslationSettings {
         }
         for case let stream as StreamService in workers {
             if let mode { stream.translationPromptModeOverride = mode }
-            stream.translationModelOverride = MangaTranslationPreferences.selectedModel(for: stream) ?? stream.model
+            stream.translationModelOverride = MangaModelFallback.startModel(for: stream)
         }
         return workers
     }
@@ -1086,7 +1087,7 @@ private struct TranslationSettings {
         }
         guard let result else { return nil }
         var text = MangaOCRText.withoutArtifacts(result.mergedText).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard Self.hasTranslatableText(text) else { return nil }
+        guard MangaOCRText.hasTranslatableText(text) else { return nil }
         // A few Chinese or Japanese characters alone on a page in another script are a sound effect or a
         // piece of art read as text ("3333至" from a giant "HUUUH"), not a line to translate.
         if MangaOCRText.isStrayScript(text, onPageIn: source == .auto ? languages.top(atLeast: 40) : source)
@@ -1150,7 +1151,7 @@ private struct TranslationSettings {
         if let series, asksNames, parsed.lines != nil {
             MangaGlossary.shared.remember(parsed.names, series: series, target: targetCode)
         }
-        return parsed.lines?.map { Self.hasOutputContent($0) ? $0 : nil }
+        return parsed.lines?.map { MangaOCRText.hasOutputContent($0) ? $0 : nil }
     }
 
     /// Translates on the slot's own service. A failed request, often a rate limit, is retried after
@@ -1163,6 +1164,7 @@ private struct TranslationSettings {
             translator.queryType = .translation
             translator.queryModel = model
             translator.resetServiceResult()
+            let used = (translator as? StreamService)?.translationRequestModel
             do {
                 let translation = try await withTaskCancellationHandler {
                     try await translator.startQuery(model)
@@ -1177,7 +1179,7 @@ private struct TranslationSettings {
                     throw error
                 }
                 let translated = translation.translatedText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                return Self.hasOutputContent(translated) ? translated : nil
+                return MangaOCRText.hasOutputContent(translated) ? translated : nil
             } catch is CancellationError {
                 throw CancellationError()
             } catch let error as QueryError where error.type == .noResult {
@@ -1190,6 +1192,8 @@ private struct TranslationSettings {
                 logInfo(
                     "MangaDex: \(translator.name()) request failed (attempt \(attempt)): \(error.localizedDescription)"
                 )
+                if attempt > 2,
+                   fallback.move(translators, worker: worker, failed: used, after: error) { attempt = 0; continue }
                 guard attempt <= 2 else { throw ReaderError.translationFailure(error) }
                 try await Task.sleep(for: .milliseconds(attempt == 1 ? 700 : 1800))
             }
@@ -1201,20 +1205,6 @@ private struct TranslationSettings {
     private let ocr: QueryService
     private let source: Language
     private let target: Language
-
-    /// Returns false when OCR text contains only punctuation, symbols, ellipses, dashes, or digits.
-    private static func hasTranslatableText(_ text: String) -> Bool {
-        text.unicodeScalars.contains { scalar in
-            CharacterSet.letters.contains(scalar) && scalar.value != 0x30FC
-        }
-    }
-
-    /// Returns false when a model intentionally replies empty or with only a skip symbol like "-".
-    private static func hasOutputContent(_ text: String) -> Bool {
-        text.unicodeScalars.contains { scalar in
-            CharacterSet.alphanumerics.contains(scalar) && scalar.value != 0x30FC
-        }
-    }
 
     private func recognize(_ image: CGImage) async throws -> EZOCRResult? {
         let crop = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))

@@ -7198,6 +7198,28 @@
         }
       }
     },
+    "mangadex.translation.model_switched %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kept failing, so this page used %2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 一直出错，这页已改用 %2$@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 一直出錯，這頁已改用 %2$@。"
+          }
+        }
+      }
+    },
     "mangadex.translation.no_bubbles": {
       "localizations": {
         "en": {
